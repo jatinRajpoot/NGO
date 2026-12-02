@@ -54,24 +54,29 @@ export default function PublicInternshipsBoard({ initialInternships = [] }) {
       )}
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))', gap: 20 }}>
-        {internships.map((item) => (
-          <article key={item.id} style={{ background: '#fff', border: '1px solid #e6e2d8', borderRadius: 12, padding: 20, display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span style={{ padding: '4px 10px', borderRadius: 999, background: '#dbeafe', color: '#1e3a8a', fontSize: 11, fontWeight: 700 }}>{item.type}</span>
-              <span style={{ padding: '4px 10px', borderRadius: 999, background: '#dcfce7', color: '#15803d', fontSize: 11, fontWeight: 700 }}>{item.status}</span>
-            </div>
-            <h3 style={{ margin: 0, fontSize: 18 }}>{item.title}</h3>
-            <p style={{ margin: 0, fontSize: 13, color: '#475569' }}>{item.description}</p>
-            <div style={{ fontSize: 12, color: '#64748b', display: 'grid', gap: 4 }}>
-              <div><strong>Duration:</strong> {item.duration} • <strong>Stipend:</strong> {item.stipend}</div>
-              <div><strong>Location:</strong> {item.city}, {item.state} • <strong>Seats:</strong> {item.seats}</div>
-              <div><strong>Min Qualification:</strong> {item.minQualification}</div>
-            </div>
-            <button type="button" className="button button-blue" style={{ marginTop: 'auto', justifyContent: 'center' }} onClick={() => setSelected(item)}>
-              <GraduationCap size={16} /> Apply Online
-            </button>
-          </article>
-        ))}
+        {internships.map((item) => {
+          const workMode = item.workMode || (item.type === 'Online' ? 'Remote' : item.type === 'Hybrid' ? 'Hybrid' : 'Office');
+          const stipendText = item.stipendLabel || (item.stipend === 'Yes' ? (item.stipendAmount || 'Paid') : 'Unpaid');
+          return (
+            <article key={item.id} style={{ background: '#fff', border: '1px solid #e6e2d8', borderRadius: 12, padding: 20, display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                <span style={{ padding: '4px 10px', borderRadius: 999, background: '#dbeafe', color: '#1e3a8a', fontSize: 11, fontWeight: 700 }}>{workMode}</span>
+                <span style={{ padding: '4px 10px', borderRadius: 999, background: '#dcfce7', color: '#15803d', fontSize: 11, fontWeight: 700 }}>{item.status}</span>
+              </div>
+              <h3 style={{ margin: 0, fontSize: 18 }}>{item.title}</h3>
+              <p style={{ margin: 0, fontSize: 13, color: '#475569' }}>{item.description}</p>
+              <div style={{ fontSize: 12, color: '#64748b', display: 'grid', gap: 4 }}>
+                <div><strong>Work Mode:</strong> {workMode} &bull; <strong>Duration:</strong> {item.duration}</div>
+                <div><strong>Stipend:</strong> {stipendText} &bull; <strong>Seats:</strong> {item.seats}</div>
+                <div><strong>Location:</strong> {[item.city, item.state].filter(Boolean).join(', ') || workMode}</div>
+                <div><strong>Min Qualification:</strong> {item.minQualification}</div>
+              </div>
+              <button type="button" className="button button-blue" style={{ marginTop: 'auto', justifyContent: 'center' }} onClick={() => setSelected(item)}>
+                <GraduationCap size={16} /> Apply Online
+              </button>
+            </article>
+          );
+        })}
       </div>
 
       {selected && (

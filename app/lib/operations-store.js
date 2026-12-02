@@ -8,13 +8,14 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { Storage } from '@google-cloud/storage';
-import { EVENT_TYPES, EXPENSE_CATEGORIES, EXPENSE_PAYMENT_MODES, INTERNSHIP_TYPES, PROJECT_CATEGORIES } from './operations-constants';
+import { EVENT_TYPES, EXPENSE_CATEGORIES, EXPENSE_PAYMENT_MODES, INTERNSHIP_TYPES, INTERNSHIP_WORK_MODES, PROJECT_CATEGORIES } from './operations-constants';
 
 export {
   EVENT_TYPES,
   EXPENSE_CATEGORIES,
   EXPENSE_PAYMENT_MODES,
   INTERNSHIP_TYPES,
+  INTERNSHIP_WORK_MODES,
   PROJECT_CATEGORIES,
 };
 
@@ -217,6 +218,7 @@ function buildInitialInternships() {
       id: 'int-2026-01',
       title: 'Community Digital Literacy Field Intern',
       type: 'Offline',
+      workMode: 'Office',
       country: 'India',
       state: 'Bihar',
       city: 'Araria / Raniganj',
@@ -224,6 +226,7 @@ function buildInitialInternships() {
       fee: 0,
       seats: 15,
       stipend: 'No',
+      stipendAmount: '',
       minQualification: '12th Pass / Undergraduate',
       language: 'Hindi / English',
       status: 'Active',
@@ -234,6 +237,7 @@ function buildInitialInternships() {
       id: 'int-2026-02',
       title: 'NGO Research, Fundraising & Impact Documentation Intern',
       type: 'Hybrid',
+      workMode: 'Hybrid',
       country: 'India',
       state: 'Bihar',
       city: 'Patna / Remote',
@@ -241,6 +245,7 @@ function buildInitialInternships() {
       fee: 0,
       seats: 10,
       stipend: 'Yes',
+      stipendAmount: '₹5,000 / month',
       minQualification: 'Graduate / Social Work Student',
       language: 'English / Hindi',
       status: 'Ongoing',
@@ -565,16 +570,64 @@ export async function registerEventApplicant(payload = {}) {
 // Internships, Applications & Certificate Verification
 // ---------------------------------------------------------------------------
 
+function normalizeInternshipWorkMode(raw) {
+  const value = String(raw || '').trim().toLowerCase();
+  if (value === 'office' || value === 'offline' || value === 'in-office' || value === 'onsite' || value === 'on-site') {
+    return 'Office';
+  }
+  if (value === 'remote' || value === 'online' || value === 'wfh' || value === 'work from home') {
+    return 'Remote';
+  }
+  if (value === 'hybrid') return 'Hybrid';
+  return 'Office';
+}
+
+function resolveStoredInternshipType(payload) {
+  if (INTERNSHIP_TYPES.includes(payload.type)) return payload.type;
+  if (INTERNSHIP_WORK_MODES.includes(payload.workMode)) {
+    if (payload.workMode === 'Office') return 'Offline';
+    if (payload.workMode === 'Remote') return 'Online';
+    return 'Hybrid';
+  }
+  return 'Offline';
+}
+
+function normalizeInternshipStipend(stipendRaw, stipendAmountRaw) {
+  const raw = String(stipendRaw || '').trim();
+  const lower = raw.toLowerCase();
+  const amount = String(stipendAmountRaw || '').trim().slice(0, 80);
+  const isPaid = lower === 'yes' || lower === 'paid' || (Boolean(amount) && !/^(unpaid|no|none|0)$/i.test(amount));
+  return {
+    stipend: isPaid ? 'Yes' : 'No',
+    stipendAmount: isPaid ? amount : '',
+    stipendLabel: isPaid ? (amount || 'Paid') : 'Unpaid',
+  };
+}
+
+function formatInternshipRecord(item) {
+  const workMode = normalizeInternshipWorkMode(item.workMode || item.type);
+  const stipendInfo = normalizeInternshipStipend(item.stipend, item.stipendAmount);
+  return {
+    ...item,
+    workMode,
+    stipend: stipendInfo.stipend,
+    stipendAmount: stipendInfo.stipendAmount,
+    stipendLabel: stipendInfo.stipendLabel,
+  };
+}
+
 export async function listInternships({ tab = 'all', publicOnly = false } = {}) {
   const items = await readJson('internships', buildInitialInternships);
   const t = String(tab || 'all').toLowerCase();
-  return items.filter((i) => {
-    if (publicOnly && !['Active', 'Ongoing'].includes(i.status)) return false;
-    if (t === 'active') return i.status === 'Active';
-    if (t === 'ongoing') return i.status === 'Ongoing';
-    if (t === 'completed') return i.status === 'Completed';
-    return true;
-  });
+  return items
+    .filter((i) => {
+      if (publicOnly && !['Active', 'Ongoing'].includes(i.status)) return false;
+      if (t === 'active') return i.status === 'Active';
+      if (t === 'ongoing') return i.status === 'Ongoing';
+      if (t === 'completed') return i.status === 'Completed';
+      return true;
+    })
+    .map(formatInternshipRecord);
 }
 
 export async function createInternship(payload = {}) {
@@ -583,19 +636,24 @@ export async function createInternship(payload = {}) {
   if (!title || !duration) {
     return { ok: false, status: 400, error: 'Internship title and duration are required.' };
   }
+  const workMode = normalizeInternshipWorkMode(payload.workMode || payload.type);
+  const stipendInfo = normalizeInternshipStipend(payload.stipend, payload.stipendAmount);
   return withLock('internships', async () => {
     const list = await readJson('internships', buildInitialInternships);
     const rec = {
       id: `int-${randomUUID().slice(0, 8)}`,
       title,
-      type: INTERNSHIP_TYPES.includes(payload.type) ? payload.type : 'Offline',
+      type: resolveStoredInternshipType(payload),
+      workMode,
       country: String(payload.country || 'India').trim().slice(0, 80),
       state: String(payload.state || 'Bihar').trim().slice(0, 80),
-      city: String(payload.city || 'Araria').trim().slice(0, 80),
+      city: String(payload.city || (workMode === 'Remote' ? 'Remote' : 'Araria')).trim().slice(0, 80),
       duration,
       fee: Math.max(0, Number(payload.fee || 0)),
       seats: Math.max(1, Number(payload.seats || 10)),
-      stipend: payload.stipend === 'Yes' ? 'Yes' : 'No',
+      stipend: stipendInfo.stipend,
+      stipendAmount: stipendInfo.stipendAmount,
+      stipendLabel: stipendInfo.stipendLabel,
       minQualification: String(payload.minQualification || 'Graduate / Pursuing').trim().slice(0, 120),
       language: String(payload.language || 'Hindi / English').trim().slice(0, 80),
       status: ['Active', 'Ongoing', 'Completed'].includes(payload.status) ? payload.status : 'Active',
@@ -676,22 +734,46 @@ export async function issueInternshipCertificate(appId, status = 'Approved') {
 
 export async function verifyInternshipCertificate(code) {
   const clean = String(code || '').trim().toUpperCase();
-  if (!clean) return { found: false };
+  if (!clean) return { found: false, verified: false };
   const apps = await readJson('internship-apps', buildInitialInternshipApps);
-  const match = apps.find((a) => a.certificateId && a.certificateId.toUpperCase() === clean);
-  if (!match || match.status !== 'Approved') return { found: false, verified: false };
-  return {
-    found: true,
-    verified: true,
-    certificate: {
-      certificateId: match.certificateId,
-      internName: match.applicantName,
-      internshipTitle: match.internshipTitle,
-      qualification: match.qualification,
-      issuedAt: match.issuedAt,
-      status: match.status,
-    },
-  };
+  const match = apps.find(
+    (a) =>
+      (a.certificateId && a.certificateId.toUpperCase() === clean) ||
+      (a.id && a.id.toUpperCase() === clean)
+  );
+  if (!match) return { found: false, verified: false };
+  if (match.status === 'Approved' && match.certificateId) {
+    return {
+      found: true,
+      verified: true,
+      certificate: {
+        referenceId: match.id,
+        certificateId: match.certificateId,
+        internName: match.applicantName,
+        internshipTitle: match.internshipTitle,
+        qualification: match.qualification,
+        issuedAt: match.issuedAt,
+        status: match.status,
+      },
+    };
+  }
+  if (match.status === 'Pending' && match.id && match.id.toUpperCase() === clean) {
+    return {
+      found: true,
+      verified: false,
+      pending: true,
+      certificate: {
+        referenceId: match.id,
+        certificateId: null,
+        internName: match.applicantName,
+        internshipTitle: match.internshipTitle,
+        qualification: match.qualification,
+        issuedAt: null,
+        status: match.status,
+      },
+    };
+  }
+  return { found: false, verified: false };
 }
 
 // ---------------------------------------------------------------------------

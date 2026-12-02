@@ -100,4 +100,21 @@ blockedWrites.add('admin-system/admin-profile.json');
 await assert.rejects(system.removeAdminPhoto(), { code: 503 });
 assert.ok(await system.readAdminPhoto(profile.photoFilename));
 assert.equal((await system.getExtendedAdminProfile()).photoFilename, profile.photoFilename);
+
+// Admin credentials JSON in GCS with a leading UTF-8 BOM must still parse and authenticate.
+const { randomBytes, scryptSync } = await import('node:crypto');
+const bomSalt = randomBytes(16).toString('hex');
+const bomPass = 'BomAdminCheck2026!';
+const bomHash = `${bomSalt}:${scryptSync(bomPass, bomSalt, 64).toString('hex')}`;
+files.set('admin/credentials.json', {
+  payload: `\uFEFF${JSON.stringify({ passwordHash: bomHash, updatedAt: '2026-11-12T15:00:00.000Z' })}`,
+  generation: nextGeneration++,
+});
+process.env.ADMIN_USERNAME = 'gsdd-admin';
+process.env.ADMIN_PASSWORD_HASH = bomHash;
+process.env.ADMIN_SESSION_SECRET = randomBytes(32).toString('hex');
+const adminAuth = await import('../app/lib/admin-auth.js');
+assert.equal(await adminAuth.isAdminConfigured(), true, 'UTF-8 BOM in GCS credentials.json must not disable admin login');
+assert.equal(await adminAuth.verifyCredentials('gsdd-admin', bomPass), true);
+
 console.log('PASS: failed metadata writes preserve committed post images and administrator photos.');

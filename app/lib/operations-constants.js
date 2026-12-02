@@ -11,6 +11,7 @@ export const EVENT_TYPES = [
 ];
 
 export const INTERNSHIP_TYPES = ['Offline', 'Online', 'Hybrid'];
+export const INTERNSHIP_WORK_MODES = ['Office', 'Remote', 'Hybrid'];
 
 export const EXPENSE_CATEGORIES = [
   'Food & Refreshment',

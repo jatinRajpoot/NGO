@@ -6,6 +6,10 @@ import path from 'node:path';
 const isMissing = error => Number(error?.code || error?.statusCode || error?.status) === 404;
 const isConflict = error => Number(error?.code || error?.statusCode || error?.status) === 412;
 
+function parseJson(raw) {
+  return JSON.parse(String(raw).replace(/^\uFEFF/, ''));
+}
+
 // Keep the existing object names and JSON schemas. Every write compares the
 // generation read by its operation; a conflict reruns that operation on fresh data.
 export function createJsonStore({ prefix, getBucket, getDirectory, filename = name => `${name}.json`, examples = false }) {
@@ -16,7 +20,7 @@ export function createJsonStore({ prefix, getBucket, getDirectory, filename = na
     const bucket = getBucket();
     if (!bucket) {
       const target = path.join(getDirectory(), filename(name));
-      return existsSync(target) ? { data: JSON.parse(readFileSync(target, 'utf8')), generation: null } : { generation: 0 };
+      return existsSync(target) ? { data: parseJson(readFileSync(target, 'utf8')), generation: null } : { generation: 0 };
     }
     const key = `${prefix}/${filename(name)}`;
     for (let attempt = 0; attempt < 12; attempt++) {
@@ -25,7 +29,7 @@ export function createJsonStore({ prefix, getBucket, getDirectory, filename = na
         const [metadata] = await bucket.file(key).getMetadata();
         generation = metadata.generation;
         const [buffer] = await bucket.file(key, { generation }).download();
-        return { data: JSON.parse(buffer.toString('utf8')), generation };
+        return { data: parseJson(buffer.toString('utf8')), generation };
       } catch (error) {
         if (!isMissing(error)) throw error;
         if (generation === undefined) return { generation: 0 };

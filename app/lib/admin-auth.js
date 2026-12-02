@@ -191,7 +191,7 @@ function getStoredPasswordHash() {
   if (getGcsBucket()) return cloudPasswordHash;
   try {
     const stored = readFileSync(path.join(getCredentialsDir(), 'admin-credentials.json'), 'utf8');
-    return parsePasswordHash(JSON.parse(stored).passwordHash);
+    return parsePasswordHash(JSON.parse(stored.replace(/^\uFEFF/, '')).passwordHash);
   } catch {
     return null;
   }
