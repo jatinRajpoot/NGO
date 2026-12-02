@@ -22,7 +22,7 @@ import {
   EVENT_TYPES,
   EXPENSE_CATEGORIES,
   EXPENSE_PAYMENT_MODES,
-  INTERNSHIP_TYPES,
+  INTERNSHIP_WORK_MODES,
   PROJECT_CATEGORIES,
 } from '../../lib/operations-constants';
 
@@ -71,7 +71,7 @@ export default function OperationsManagementSection({ notify }) {
   const [internModal, setInternModal] = useState(false);
   const [internForm, setInternForm] = useState({
     title: '',
-    type: 'Offline',
+    workMode: 'Office',
     country: 'India',
     state: 'Bihar',
     city: 'Araria',
@@ -79,6 +79,7 @@ export default function OperationsManagementSection({ notify }) {
     fee: '0',
     seats: '15',
     stipend: 'No',
+    stipendAmount: '',
     minQualification: 'Undergraduate / Graduate',
     language: 'Hindi / English',
     status: 'Active',
@@ -362,14 +363,15 @@ export default function OperationsManagementSection({ notify }) {
               <div className="adm-table-wrap">
                 <table className="adm-table">
                   <thead>
-                    <tr><th>Applicant</th><th>Internship</th><th>Qualification</th><th>Certificate ID</th><th>Status</th><th>Action</th></tr>
+                    <tr><th>Reference ID</th><th>Applicant</th><th>Internship</th><th>Qualification</th><th>Certificate ID</th><th>Status</th><th>Action</th></tr>
                   </thead>
                   <tbody>
                     {internApps.map((a) => (
                       <tr key={a.id}>
+                        <td><code>{a.id}</code></td>
                         <td><strong>{a.applicantName}</strong><div><small>{a.email}</small></div></td>
                         <td>{a.internshipTitle}</td>
-                        <td>{a.qualification}</td>
+                        <td>{a.qualification || '—'}</td>
                         <td><code>{a.certificateId || 'Pending'}</code></td>
                         <td><span className={`adm-badge ${a.status === 'Approved' ? 'green' : 'amber'}`}>{a.status}</span></td>
                         <td>
@@ -392,21 +394,32 @@ export default function OperationsManagementSection({ notify }) {
               <div className="adm-table-wrap">
                 <table className="adm-table">
                   <thead>
-                    <tr><th>Role</th><th>Mode &amp; Location</th><th>Duration &amp; Stipend</th><th>Seats</th><th>Status</th><th>Action</th></tr>
+                    <tr><th>Role</th><th>Work Mode</th><th>Location</th><th>Duration</th><th>Stipend</th><th>Seats</th><th>Status</th><th>Action</th></tr>
                   </thead>
                   <tbody>
-                    {internships.map((i) => (
-                      <tr key={i.id}>
-                        <td><strong>{i.title}</strong></td>
-                        <td>{i.type} • {i.city}, {i.state}</td>
-                        <td>{i.duration} • Stipend: {i.stipend}</td>
-                        <td>{i.seats}</td>
-                        <td><span className="adm-badge green">{i.status}</span></td>
-                        <td>
-                          <button type="button" className="adm-btn adm-btn-sm adm-btn-outline" style={{ color: '#dc2626' }} onClick={() => jsonReq('/api/admin/operations/internships/', 'DELETE', { ids: [i.id] }, 'Internship deleted.')}><Trash2 size={13} /></button>
-                        </td>
-                      </tr>
-                    ))}
+                    {internships.map((i) => {
+                      const mode = i.workMode || (i.type === 'Online' ? 'Remote' : i.type === 'Hybrid' ? 'Hybrid' : 'Office');
+                      const stipendText = i.stipend === 'Yes' ? (i.stipendAmount ? `Paid (${i.stipendAmount})` : 'Paid') : 'Unpaid';
+                      return (
+                        <tr key={i.id}>
+                          <td>
+                            <strong>{i.title}</strong>
+                            {i.minQualification ? <div><small style={{ color: '#64748b' }}>{i.minQualification}</small></div> : null}
+                          </td>
+                          <td><span className="adm-badge blue">{mode}</span></td>
+                          <td>{[i.city, i.state].filter(Boolean).join(', ') || '—'}</td>
+                          <td>{i.duration}</td>
+                          <td>
+                            <span className={`adm-badge ${i.stipend === 'Yes' ? 'green' : 'gray'}`}>{stipendText}</span>
+                          </td>
+                          <td>{i.seats}</td>
+                          <td><span className="adm-badge green">{i.status}</span></td>
+                          <td>
+                            <button type="button" className="adm-btn adm-btn-sm adm-btn-outline" style={{ color: '#dc2626' }} onClick={() => jsonReq('/api/admin/operations/internships/', 'DELETE', { ids: [i.id] }, 'Internship deleted.')}><Trash2 size={13} /></button>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -662,22 +675,42 @@ export default function OperationsManagementSection({ notify }) {
       {/* Add Internship Modal */}
       {internModal && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(15,23,42,0.55)', padding: 16 }} onClick={() => setInternModal(false)}>
-          <form onSubmit={async (e) => { e.preventDefault(); if (await jsonReq('/api/admin/operations/internships/', 'POST', internForm, 'Internship created.')) setInternModal(false); }} style={{ width: 'min(520px, 100%)', background: '#fff', borderRadius: 12, padding: 20, display: 'grid', gap: 10 }} onClick={(e) => e.stopPropagation()}>
+          <form onSubmit={async (e) => { e.preventDefault(); if (await jsonReq('/api/admin/operations/internships/', 'POST', internForm, 'Internship created.')) setInternModal(false); }} style={{ width: 'min(540px, 100%)', background: '#fff', borderRadius: 12, padding: 20, display: 'grid', gap: 10, maxHeight: '90vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
             <h3 style={{ margin: 0 }}>Add New Internship</h3>
             <input required placeholder="Internship Title *" value={internForm.title} onChange={(e) => setInternForm({ ...internForm, title: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }} />
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: 8 }}>
-              <select value={internForm.type} onChange={(e) => setInternForm({ ...internForm, type: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }}>
-                {INTERNSHIP_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+              <select aria-label="Work Mode" value={internForm.workMode} onChange={(e) => setInternForm({ ...internForm, workMode: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }}>
+                {INTERNSHIP_WORK_MODES.map((m) => <option key={m} value={m}>{m}</option>)}
               </select>
-              <input required placeholder="Duration *" value={internForm.duration} onChange={(e) => setInternForm({ ...internForm, duration: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }} />
+              <input required placeholder="Duration (e.g. 8 Weeks) *" value={internForm.duration} onChange={(e) => setInternForm({ ...internForm, duration: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }} />
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: 8 }}>
-              <input placeholder="City" value={internForm.city} onChange={(e) => setInternForm({ ...internForm, city: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }} />
-              <select value={internForm.stipend} onChange={(e) => setInternForm({ ...internForm, stipend: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }}>
+              <input placeholder="City (or Remote)" value={internForm.city} onChange={(e) => setInternForm({ ...internForm, city: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }} />
+              <input placeholder="State" value={internForm.state} onChange={(e) => setInternForm({ ...internForm, state: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }} />
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: 8 }}>
+              <select aria-label="Stipend" value={internForm.stipend} onChange={(e) => setInternForm({ ...internForm, stipend: e.target.value, stipendAmount: e.target.value === 'No' ? '' : internForm.stipendAmount })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }}>
                 <option value="No">Unpaid / Volunteer</option>
                 <option value="Yes">Paid Stipend</option>
               </select>
+              <input
+                placeholder={internForm.stipend === 'Yes' ? 'Stipend Amount (e.g. ₹5,000 / month)' : 'Stipend Amount (optional if Paid)'}
+                value={internForm.stipendAmount}
+                disabled={internForm.stipend !== 'Yes'}
+                onChange={(e) => setInternForm({ ...internForm, stipendAmount: e.target.value })}
+                style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1', background: internForm.stipend === 'Yes' ? '#fff' : '#f8fafc' }}
+              />
             </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))', gap: 8 }}>
+              <input type="number" min="1" placeholder="Seats" value={internForm.seats} onChange={(e) => setInternForm({ ...internForm, seats: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }} />
+              <input placeholder="Min Qualification" value={internForm.minQualification} onChange={(e) => setInternForm({ ...internForm, minQualification: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }} />
+              <select aria-label="Status" value={internForm.status} onChange={(e) => setInternForm({ ...internForm, status: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }}>
+                <option value="Active">Active</option>
+                <option value="Ongoing">Ongoing</option>
+                <option value="Completed">Completed</option>
+              </select>
+            </div>
+            <textarea rows={2} placeholder="Description / Responsibilities" value={internForm.description} onChange={(e) => setInternForm({ ...internForm, description: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }} />
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
               <button type="button" className="adm-btn adm-btn-outline" onClick={() => setInternModal(false)}>Cancel</button>
               <button type="submit" className="adm-btn adm-btn-primary">Save Internship</button>

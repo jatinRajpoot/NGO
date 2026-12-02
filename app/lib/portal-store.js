@@ -11,6 +11,7 @@ import { Storage } from '@google-cloud/storage';
 import { organization } from '../data/site-data';
 import { hashPassword, verifyPassword } from './portal-auth';
 import { dispatchNotification } from './notifier';
+import { verifyInternshipCertificate } from './operations-store';
 
 let cachedGcsClient = null;
 const collectionStore = createJsonStore({ prefix: 'portal', getBucket: getGcsBucket, getDirectory: getDataDir });
@@ -1624,6 +1625,27 @@ export async function verifyDocumentCode(rawCode) {
         purpose: `${member.category} • Fee Status: ${feeStatus}`,
         authority: 'Executive Body, GSDD Foundation',
         status: member.status,
+        isVerifiedOfficial: verified,
+      },
+    };
+  }
+
+  const internResult = await verifyInternshipCertificate(code);
+  if (internResult.found && internResult.certificate) {
+    const cert = internResult.certificate;
+    const verified = Boolean(internResult.verified);
+    return {
+      found: true,
+      verified,
+      status: cert.status,
+      document: {
+        code: cert.certificateId || cert.referenceId,
+        type: 'Foundation Internship Certificate',
+        recipient: cert.internName,
+        date: cert.issuedAt || 'Pending approval',
+        purpose: cert.internshipTitle,
+        authority: 'Governing Council, GSDD Foundation',
+        status: cert.status,
         isVerifiedOfficial: verified,
       },
     };

@@ -146,15 +146,30 @@ async function main() {
     const appsRes = await (await req('/api/admin/operations/events/?tab=applicants', { useAdmin: true })).json();
     assert.ok(appsRes.applicants.some((a) => a.email === 'pooja@example.org'));
 
-    // 5. Internships + Apply + Cert Issue & Verify
+    // 5. Internships + Work Mode / Stipend + Apply + Cert Issue & Verify (Cert ID & Reference ID)
     const intCreate = await req('/api/admin/operations/internships/', {
       method: 'POST',
       useAdmin: true,
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ title: 'Field Research Intern', type: 'Hybrid', duration: '6 Weeks', stipend: 'Yes' }),
+      body: JSON.stringify({
+        title: 'Field Research Intern',
+        workMode: 'Remote',
+        duration: '6 Weeks',
+        stipend: 'Yes',
+        stipendAmount: '₹6,000 / month',
+      }),
     });
     assert.equal(intCreate.status, 201);
     const { internship } = await intCreate.json();
+    assert.equal(internship.workMode, 'Remote');
+    assert.equal(internship.stipend, 'Yes');
+    assert.equal(internship.stipendAmount, '₹6,000 / month');
+
+    const publicInternList = await (await req('/api/public/internships/')).json();
+    const listedInt = publicInternList.internships.find((i) => i.id === internship.id);
+    assert.ok(listedInt);
+    assert.equal(listedInt.workMode, 'Remote');
+    assert.equal(listedInt.stipendLabel, '₹6,000 / month');
 
     const intApply = await req('/api/public/internships/', {
       method: 'POST',
@@ -163,6 +178,15 @@ async function main() {
     });
     assert.equal(intApply.status, 201);
     const { application: intApp } = await intApply.json();
+
+    // Reference ID lookup before approval returns pending status cleanly
+    const pendingVerify = await req(`/api/public/internships/?verifyCert=${encodeURIComponent(intApp.id)}`);
+    assert.equal(pendingVerify.status, 200);
+    const pendingData = await pendingVerify.json();
+    assert.equal(pendingData.found, true);
+    assert.equal(pendingData.verified, false);
+    assert.equal(pendingData.pending, true);
+    assert.equal(pendingData.certificate.referenceId, intApp.id);
 
     const certIssue = await req('/api/admin/operations/internships/', {
       method: 'PATCH',
@@ -177,6 +201,21 @@ async function main() {
     const certVerify = await req(`/api/public/internships/?verifyCert=${encodeURIComponent(certifiedApp.certificateId)}`);
     assert.equal(certVerify.status, 200);
     assert.equal((await certVerify.json()).certificate.internName, 'Aarav Jha');
+
+    // Reference ID lookup after approval resolves the issued certificate
+    const refVerify = await req(`/api/public/internships/?verifyCert=${encodeURIComponent(intApp.id)}`);
+    assert.equal(refVerify.status, 200);
+    const refData = await refVerify.json();
+    assert.equal(refData.verified, true);
+    assert.equal(refData.certificate.certificateId, certifiedApp.certificateId);
+    assert.equal(refData.certificate.internName, 'Aarav Jha');
+
+    // Unified /api/certificates/verify/ also resolves both Certificate ID and Reference ID
+    const unifiedRefVerify = await req(`/api/certificates/verify/?code=${encodeURIComponent(intApp.id)}`);
+    assert.equal(unifiedRefVerify.status, 200);
+    const unifiedRefData = await unifiedRefVerify.json();
+    assert.equal(unifiedRefData.verified, true);
+    assert.equal(unifiedRefData.document.recipient, 'Aarav Jha');
 
     // 6. Expenses + Attachment + Spoof Check + CSV
     const badExp = new FormData();
