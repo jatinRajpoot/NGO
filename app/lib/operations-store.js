@@ -78,12 +78,15 @@ function normalizeVideoEmbedUrl(rawUrl) {
     const host = parsed.hostname.toLowerCase();
     if (host === 'youtu.be') {
       const id = parsed.pathname.replace(/^\/+/, '').split('/')[0];
-      return id ? `https://www.youtube.com/embed/${id}` : '';
+      return id && /^[A-Za-z0-9_-]{6,20}$/.test(id) ? `https://www.youtube.com/embed/${id}` : '';
     }
     if (host === 'www.youtube.com' || host === 'youtube.com' || host === 'www.youtube-nocookie.com') {
-      if (parsed.pathname.startsWith('/embed/')) return clean;
+      if (parsed.pathname.startsWith('/embed/')) {
+        const embedId = parsed.pathname.slice('/embed/'.length).split('/')[0];
+        return /^[A-Za-z0-9_-]{6,20}$/.test(embedId) ? `https://www.youtube.com/embed/${embedId}` : '';
+      }
       const vid = parsed.searchParams.get('v');
-      return vid ? `https://www.youtube.com/embed/${vid}` : '';
+      return vid && /^[A-Za-z0-9_-]{6,20}$/.test(vid) ? `https://www.youtube.com/embed/${vid}` : '';
     }
     if (host === 'vimeo.com') {
       const id = parsed.pathname.replace(/^\/+/, '').split('/')[0];
@@ -125,13 +128,7 @@ function matchesDatePreset(isoDate, preset, fromDate, toDate) {
   return true;
 }
 
-export function toCsv(headers, rows) {
-  const esc = (v) => {
-    const s = String(v ?? '');
-    return /[,"\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-  };
-  return [headers.map(esc).join(','), ...rows.map((r) => r.map(esc).join(','))].join('\r\n');
-}
+export { toCsv } from './csv-safe.js';
 
 // ---------------------------------------------------------------------------
 // Seeds

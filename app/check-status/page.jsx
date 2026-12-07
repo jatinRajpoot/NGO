@@ -8,19 +8,27 @@ export default function CheckComplaintStatusPage() {
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState(null);
+  const [error, setError] = useState('');
 
   const handleCheck = async (e) => {
     e.preventDefault();
     if (!query.trim()) return;
     setLoading(true);
+    setError('');
     try {
       const res = await fetch(`/api/public/complaints/?query=${encodeURIComponent(query.trim())}`, {
         cache: 'no-store',
       });
       const data = await res.json();
-      setResults(data.complaints || []);
+      if (!res.ok) {
+        setError(data?.error || 'Could not look up complaint status.');
+        setResults(null);
+      } else {
+        setResults(data.complaints || []);
+      }
     } catch {
-      setResults([]);
+      setError('Unable to reach the server. Please try again.');
+      setResults(null);
     } finally {
       setLoading(false);
     }
@@ -38,15 +46,22 @@ export default function CheckComplaintStatusPage() {
           <form onSubmit={handleCheck} style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 24 }}>
             <input
               required
+              aria-label="Complaint ticket number"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Enter your ticket number"
               style={{ flex: '1 1 260px', padding: '12px 14px', borderRadius: 10, border: '1px solid #cbd5e1' }}
             />
             <button type="submit" disabled={loading} className="button button-blue">
-              {loading ? <Loader2 size={15} className="spin" /> : <Search size={15} />} Track Complaint
+              {loading ? <Loader2 size={15} className="spin" aria-hidden="true" /> : <Search size={15} aria-hidden="true" />} Track Complaint
             </button>
           </form>
+
+          {error && (
+            <div role="alert" style={{ marginBottom: 18, padding: 14, borderRadius: 10, background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b', fontSize: 13 }}>
+              {error}
+            </div>
+          )}
 
           {Array.isArray(results) && results.length === 0 && (
             <p style={{ color: '#64748b' }}>No matching complaint tickets found.</p>

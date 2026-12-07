@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Calendar, MapPin, Users, CheckCircle2, X, Loader2 } from 'lucide-react';
 
 export default function PublicEventsBoard({ initialEvents = [] }) {
@@ -12,6 +12,15 @@ export default function PublicEventsBoard({ initialEvents = [] }) {
   const [busy, setBusy] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+
+  useEffect(() => {
+    if (!selectedEvent) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setSelectedEvent(null);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [selectedEvent]);
 
   const filtered = events.filter((e) => {
     if (tab !== 'All' && e.status !== tab) return false;
@@ -78,13 +87,19 @@ export default function PublicEventsBoard({ initialEvents = [] }) {
           ))}
         </div>
         <input
+          aria-label="Search events by title, date, or venue"
           value={dateSearch}
           onChange={(e) => setDateSearch(e.target.value)}
           placeholder="Search events by title, date (YYYY-MM-DD), venue..."
-          style={{ minWidth: 260, padding: '8px 12px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13 }}
+          style={{ minWidth: 'min(260px, 100%)', flex: '1 1 240px', padding: '8px 12px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13 }}
         />
       </div>
 
+      {filtered.length === 0 ? (
+        <div style={{ padding: 28, borderRadius: 12, background: '#fff', border: '1px solid #e6e2d8', textAlign: 'center', color: '#475569', fontSize: 14 }}>
+          No events match your current filter.
+        </div>
+      ) : (
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))', gap: 20 }}>
         {filtered.map((evt) => (
           <article key={evt.id} style={{ background: '#fff', border: '1px solid #e6e2d8', borderRadius: 12, padding: 20, display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -107,19 +122,20 @@ export default function PublicEventsBoard({ initialEvents = [] }) {
           </article>
         ))}
       </div>
+      )}
 
       {selectedEvent && (
-        <div role="dialog" aria-modal="true" style={{ position: 'fixed', inset: 0, zIndex: 1300, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(9,21,47,0.7)', padding: 16 }} onClick={() => setSelectedEvent(null)}>
+        <div role="dialog" aria-modal="true" aria-labelledby="event-modal-title" style={{ position: 'fixed', inset: 0, zIndex: 1300, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(9,21,47,0.7)', padding: 16 }} onClick={() => setSelectedEvent(null)}>
           <form onSubmit={handleRegister} style={{ width: 'min(440px, 100%)', background: '#fff', borderRadius: 12, padding: 22, display: 'grid', gap: 10 }} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h3 style={{ margin: 0, fontSize: 17 }}>Register: {selectedEvent.title}</h3>
-              <button type="button" onClick={() => setSelectedEvent(null)} style={{ background: 'transparent', border: 0, cursor: 'pointer' }}><X size={16} /></button>
+              <h2 id="event-modal-title" style={{ margin: 0, fontSize: 17 }}>Register: {selectedEvent.title}</h2>
+              <button type="button" onClick={() => setSelectedEvent(null)} aria-label="Close registration modal" style={{ background: 'transparent', border: 0, cursor: 'pointer', minWidth: 36, minHeight: 36, display: 'grid', placeItems: 'center' }}><X size={16} aria-hidden="true" /></button>
             </div>
             {errorMsg && <div role="alert" style={{ padding: 10, borderRadius: 8, background: '#fef2f2', color: '#991b1b', fontSize: 13 }}>{errorMsg}</div>}
-            <input required placeholder="Full Name *" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} style={{ padding: 10, borderRadius: 8, border: '1px solid #cbd5e1' }} />
-            <input required type="email" placeholder="Email Address *" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} style={{ padding: 10, borderRadius: 8, border: '1px solid #cbd5e1' }} />
-            <input required placeholder="Mobile Number *" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} style={{ padding: 10, borderRadius: 8, border: '1px solid #cbd5e1' }} />
-            <input placeholder="City / District" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} style={{ padding: 10, borderRadius: 8, border: '1px solid #cbd5e1' }} />
+            <input required aria-label="Full Name" placeholder="Full Name *" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} style={{ padding: 10, borderRadius: 8, border: '1px solid #cbd5e1' }} />
+            <input required type="email" aria-label="Email Address" placeholder="Email Address *" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} style={{ padding: 10, borderRadius: 8, border: '1px solid #cbd5e1' }} />
+            <input required aria-label="Mobile Number" placeholder="Mobile Number *" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} style={{ padding: 10, borderRadius: 8, border: '1px solid #cbd5e1' }} />
+            <input aria-label="City or District" placeholder="City / District" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} style={{ padding: 10, borderRadius: 8, border: '1px solid #cbd5e1' }} />
             <button type="submit" disabled={busy} className="button button-blue" style={{ justifyContent: 'center' }}>
               {busy ? <Loader2 size={15} className="spin" /> : null} Confirm Registration
             </button>

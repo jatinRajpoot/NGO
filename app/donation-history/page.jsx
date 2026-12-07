@@ -8,10 +8,12 @@ export default function PublicDonationHistoryPage() {
   const [query, setQuery] = useState('');
   const [donations, setDonations] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [selectedReceipt, setSelectedReceipt] = useState(null);
 
   const loadDonations = useCallback(async (q = '') => {
     setLoading(true);
+    setError('');
     try {
       const res = await fetch(`/api/public/donations/?q=${encodeURIComponent(q)}`, {
         cache: 'no-store',
@@ -19,14 +21,27 @@ export default function PublicDonationHistoryPage() {
       const data = await res.json();
       if (res.ok && data.ok) {
         setDonations(data.donations || []);
+      } else {
+        setError(data?.error || 'Could not load donation records.');
       }
-    } catch {}
+    } catch {
+      setError('Unable to reach the server. Please try again.');
+    }
     setLoading(false);
   }, []);
 
   useEffect(() => {
     loadDonations('');
   }, [loadDonations]);
+
+  useEffect(() => {
+    if (!selectedReceipt) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setSelectedReceipt(null);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [selectedReceipt]);
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -44,15 +59,22 @@ export default function PublicDonationHistoryPage() {
         <div className="container">
           <form onSubmit={handleSearch} style={{ display: 'flex', gap: 10, maxWidth: 520, marginBottom: 24 }}>
             <input
+              aria-label="Search donation history by receipt number or donor name"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search receipt no (GSDD-RCP-...) or donor name..."
               style={{ flex: 1, padding: '10px 14px', borderRadius: 10, border: '1px solid #cbd5e1' }}
             />
             <button type="submit" className="button button-blue">
-              <Search size={15} /> Search
+              <Search size={15} aria-hidden="true" /> Search
             </button>
           </form>
+
+          {error && (
+            <div role="alert" style={{ marginBottom: 20, padding: 14, borderRadius: 10, background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b', fontSize: 13 }}>
+              {error}
+            </div>
+          )}
 
           {loading ? (
             <div style={{ padding: 40, textAlign: 'center' }}><Loader2 size={24} className="spin" /></div>
@@ -109,6 +131,7 @@ export default function PublicDonationHistoryPage() {
             <div
               role="dialog"
               aria-modal="true"
+              aria-labelledby="public-receipt-modal-title"
               style={{
                 position: 'fixed',
                 inset: 0,
@@ -125,7 +148,7 @@ export default function PublicDonationHistoryPage() {
                 style={{ width: 'min(520px, 100%)', background: '#fff', borderRadius: 12, padding: 28 }}
                 onClick={(e) => e.stopPropagation()}
               >
-                <h2 style={{ margin: '0 0 6px', fontSize: 18 }}>OFFICIAL DONATION RECEIPT</h2>
+                <h2 id="public-receipt-modal-title" style={{ margin: '0 0 6px', fontSize: 18 }}>OFFICIAL DONATION RECEIPT</h2>
                 <p style={{ margin: '0 0 16px', fontSize: 12, color: '#64748b' }}>
                   Global Skills &amp; Digital Development Foundation (CIN: U88900BR2026NPL086114)
                 </p>

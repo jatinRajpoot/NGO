@@ -347,23 +347,25 @@ export default function MembershipPlans() {
                 </label>
 
                 <label>
-                  <span>District &amp; State *</span>
-                  <div style={{ display: 'flex', gap: '8px' }}>
-                    <input
-                      type="text"
-                      required
-                      placeholder="District"
-                      value={district}
-                      onChange={(e) => setDistrict(e.target.value)}
-                    />
-                    <input
-                      type="text"
-                      required
-                      placeholder="State"
-                      value={state}
-                      onChange={(e) => setState(e.target.value)}
-                    />
-                  </div>
+                  <span>District *</span>
+                  <input
+                    type="text"
+                    required
+                    placeholder="District"
+                    value={district}
+                    onChange={(e) => setDistrict(e.target.value)}
+                  />
+                </label>
+
+                <label>
+                  <span>State *</span>
+                  <input
+                    type="text"
+                    required
+                    placeholder="State"
+                    value={state}
+                    onChange={(e) => setState(e.target.value)}
+                  />
                 </label>
 
                 <label>

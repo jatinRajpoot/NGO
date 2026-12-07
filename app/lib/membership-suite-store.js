@@ -70,13 +70,7 @@ function getGcsBucket() {
 const readJson = (name, seed) => name === 'members-ext' ? memberAccountStore.read() : name === 'certificates-ext' ? certificateRecordStore.read() : collectionStore.read(name, seed);
 const writeJson = (name, data) => name === 'members-ext' ? memberAccountStore.write(data) : name === 'certificates-ext' ? certificateRecordStore.write(data) : collectionStore.write(name, data);
 
-export function toCsv(headers, rows) {
-  const esc = (v) => {
-    const s = String(v ?? '');
-    return /[,"\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-  };
-  return [headers.map(esc).join(','), ...rows.map((r) => r.map(esc).join(','))].join('\r\n');
-}
+export { toCsv } from './csv-safe.js';
 
 function maskAadhaar(raw) {
   const digits = String(raw || '').replace(/\D/g, '');
@@ -451,13 +445,6 @@ export async function createExtendedMember(payload = {}, { isPublicApply = false
     return { ok: false, status: 400, error: 'Name, email, and mobile number are required.' };
   }
 
-  let photoSrc = null;
-  if (photoFile) {
-    const saved = await saveMemberPhoto(photoFile);
-    if (!saved.ok) return { ok: false, status: 400, error: saved.error };
-    photoSrc = saved.src;
-  }
-
   if (isPublicApply && (typeof payload.password !== 'string' || payload.password.length < 8 || payload.password.length > 1024)) return { ok: false, status: 400, error: 'Password must be 8 to 1024 characters.' };
   let passwordHash = null;
   if (typeof payload.password === 'string' && payload.password.length >= 8 && payload.password.length <= 1024) {
@@ -472,6 +459,13 @@ export async function createExtendedMember(payload = {}, { isPublicApply = false
     const list = await readJson('members-ext', buildInitialMembersExt);
     if (list.some((m) => m.email.toLowerCase() === email)) {
       return { ok: false, status: 409, error: 'A member with this email already exists.' };
+    }
+
+    let photoSrc = null;
+    if (photoFile) {
+      const saved = await saveMemberPhoto(photoFile);
+      if (!saved.ok) return { ok: false, status: 400, error: saved.error };
+      photoSrc = saved.src;
     }
 
     const regNo = publicReference('NGO');

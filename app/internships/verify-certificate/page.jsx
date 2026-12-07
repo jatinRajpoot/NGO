@@ -56,6 +56,7 @@ export default function VerifyInternshipCertificatePage() {
           <form onSubmit={handleVerify} style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 24 }}>
             <input
               required
+              aria-label="Internship certificate ID or reference ID"
               value={certId}
               onChange={(e) => setCertId(e.target.value)}
               placeholder="Enter Certificate ID or Reference ID (e.g. GSDD-INT-2026-001 or intapp-...)"

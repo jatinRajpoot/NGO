@@ -114,7 +114,7 @@ export default function AdminOverviewSection({ onNavigate, notify }) {
       value: kpis.beneficiaries.count,
       sub: `${kpis.beneficiaries.activeCount} active assisted`,
       icon: HeartHandshake,
-      target: 'reports',
+      target: 'support',
     },
     {
       label: 'Active Interns',
@@ -149,7 +149,7 @@ export default function AdminOverviewSection({ onNavigate, notify }) {
       value: formatRs(kpis.totalCrowdfundingDonation.amount),
       sub: 'Direct cause fundraising',
       icon: TrendingUp,
-      target: 'reports',
+      target: 'donations',
     },
   ];
 

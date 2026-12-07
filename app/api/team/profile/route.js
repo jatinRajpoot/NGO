@@ -14,19 +14,30 @@ export async function PATCH(request) {
 
   try {
     const body = await request.json();
+    const cleanEmail = typeof body?.email === 'string' ? body.email.trim().slice(0, 160) : '';
+    if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleanEmail)) {
+      return NextResponse.json({ error: 'Please enter a valid email address.' }, { status: 400 });
+    }
+    const cleanPhotoUrl = typeof body?.photoUrl === 'string' ? body.photoUrl.trim().slice(0, 500) : '';
+    if (cleanPhotoUrl && !/^https:\/\/\S+$/i.test(cleanPhotoUrl) && !/^\/(?!\/|\\)\S+$/.test(cleanPhotoUrl)) {
+      return NextResponse.json(
+        { error: 'Photo URL must start with https:// or a relative / path.' },
+        { status: 400 }
+      );
+    }
+
     const updated = await updateTeamMemberRecord(auth.member.id, (current) => {
       const next = { ...current };
       if (typeof body?.name === 'string' && body.name.trim()) next.name = body.name.trim().slice(0, 120);
       if (typeof body?.phone === 'string' && body.phone.trim()) next.phone = body.phone.trim().slice(0, 40);
-      if (typeof body?.email === 'string' && body.email.trim()) next.email = body.email.trim().slice(0, 160);
+      if (cleanEmail) next.email = cleanEmail;
       if (typeof body?.address === 'string') next.address = body.address.trim().slice(0, 240);
       if (typeof body?.qualifications === 'string') next.qualifications = body.qualifications.trim().slice(0, 200);
       if (typeof body?.bio === 'string') next.bio = body.bio.trim().slice(0, 1000);
 
-      if (typeof body?.photoUrl === 'string' && body.photoUrl.trim()) {
-        const cleanUrl = body.photoUrl.trim().slice(0, 500);
+      if (cleanPhotoUrl) {
         next.photoPending = {
-          requestedUrl: cleanUrl,
+          requestedUrl: cleanPhotoUrl,
           status: 'Pending Admin Review',
           date: new Date().toISOString().split('T')[0],
         };

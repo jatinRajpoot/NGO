@@ -62,12 +62,13 @@ export async function dispatchNotification({ channel, recipient, subject, text, 
         detail: `Email provider rejected request (${res.status})`,
       };
     } catch (err) {
+      console.warn('Email delivery failed:', err?.message || 'network error');
       return {
         delivered: false,
         status: 'provider_error',
         provider: 'resend',
         timestamp,
-        detail: `Email delivery failed: ${err?.message || 'network error'}`,
+        detail: 'Email delivery failed due to a provider network or timeout error.',
       };
     }
   }
@@ -104,12 +105,13 @@ export async function dispatchNotification({ channel, recipient, subject, text, 
         detail: `Notification webhook returned status ${res.status}`,
       };
     } catch (err) {
+      console.warn('Webhook delivery failed:', err?.message || 'network error');
       return {
         delivered: false,
         status: 'provider_error',
         provider: 'webhook',
         timestamp,
-        detail: `Webhook delivery failed: ${err?.message || 'network error'}`,
+        detail: 'Notification webhook delivery failed due to a network or timeout error.',
       };
     }
   }

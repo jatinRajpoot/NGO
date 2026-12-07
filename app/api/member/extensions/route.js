@@ -29,13 +29,16 @@ export async function POST(request) {
     if (!entry || typeof entry !== 'object' || typeof entry.arrayBuffer !== 'function') {
       return jsonNoStore({ ok: false, error: 'Select a valid image file.' }, 400);
     }
+    if (entry.size > 2 * 1024 * 1024) {
+      return jsonNoStore({ ok: false, error: 'Photo size must be 2 MB or less.' }, 413);
+    }
     const saved = await saveMemberPhoto({
       buffer: Buffer.from(await entry.arrayBuffer()),
       filename: entry.name || 'avatar.png',
       contentType: entry.type || '',
     });
     if (!saved.ok) return jsonNoStore({ ok: false, error: saved.error }, 400);
-    await updateMemberProfile(member.id, { photoSrc: saved.src });
+    await updateMemberProfile(member.id, { photoSrc: saved.src }, { allowPhotoUpdate: true });
     return jsonNoStore({ ok: true, photoSrc: saved.src }, 200);
   }
 

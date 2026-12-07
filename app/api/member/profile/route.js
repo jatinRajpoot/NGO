@@ -18,7 +18,7 @@ export async function PATCH(request) {
     if (!body || typeof body !== 'object') {
       return jsonNoStore({ ok: false, error: 'invalid_json' }, 400);
     }
-    const res = await updateMemberProfile(member.id, body);
+    const res = await updateMemberProfile(member.id, body, { allowPhotoUpdate: false });
     if (!res.ok) {
       return jsonNoStore({ ok: false, error: res.error }, res.status);
     }

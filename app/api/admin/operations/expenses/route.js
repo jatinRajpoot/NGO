@@ -63,6 +63,9 @@ export async function POST(request) {
     };
     const file = fd.get('attachment');
     if (file && typeof file === 'object' && typeof file.arrayBuffer === 'function' && file.size > 0) {
+      if (file.size > 5 * 1024 * 1024) {
+        return jsonResponse({ ok: false, error: 'Attachment size must be 5 MB or less.' }, 413);
+      }
       attachmentFile = {
         buffer: Buffer.from(await file.arrayBuffer()),
         filename: file.name || 'receipt.png',

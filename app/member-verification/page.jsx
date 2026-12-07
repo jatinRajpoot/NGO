@@ -39,6 +39,7 @@ export default function MemberVerificationPage() {
           <form onSubmit={handleVerify} style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 24 }}>
             <input
               required
+              aria-label="Member registration number or full name"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Enter Reg No (NGO-2026-...) or Full Name..."

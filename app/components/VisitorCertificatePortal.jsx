@@ -245,7 +245,7 @@ export default function VisitorCertificatePortal() {
               <div className="cert-border-inner">
                 <div className="cert-header">
                   <div className="cert-logo-mark">GSDD</div>
-                  <h1 className="cert-org-title">{organization.legalName}</h1>
+                  <p className="cert-org-title">{organization.legalName}</p>
                   <p className="cert-org-sub">A Registered Section 8 Non-Profit Organization &bull; Govt. of India</p>
                   <p className="cert-reg-details">CIN: {organization.cin} &bull; NGO Darpan: {organization.darpan} &bull; 80G: {organization.tax80g}</p>
                 </div>

@@ -406,9 +406,9 @@ export default function CertificateRecipientHub() {
               <span style={{ fontSize: '11px', fontWeight: '800', letterSpacing: '0.08em', textTransform: 'uppercase', color: '#B45309', background: '#FEF3C7', padding: '3px 8px', borderRadius: '4px' }}>
                 Online Certificate Viewer
               </span>
-              <h3 style={{ margin: '4px 0 0', fontSize: '18px', color: '#0F172A' }}>
+              <h2 style={{ margin: '4px 0 0', fontSize: '18px', color: '#0F172A' }}>
                 Verified Certificate: {currentCert.id}
-              </h3>
+              </h2>
             </div>
 
             <div style={{ display: 'flex', gap: '10px' }}>
@@ -453,9 +453,9 @@ export default function CertificateRecipientHub() {
               <div style={{ width: '56px', height: '56px', borderRadius: '50%', background: '#FEF3C7', border: '2px solid #D97706', display: 'grid', placeItems: 'center', margin: '0 auto 12px', color: '#D97706' }}>
                 <Award size={32} />
               </div>
-              <h1 style={{ fontSize: '22px', fontWeight: '800', color: '#78350F', margin: '0 0 4px', letterSpacing: '0.04em' }}>
+              <p style={{ fontSize: '22px', fontWeight: '800', color: '#78350F', margin: '0 0 4px', letterSpacing: '0.04em' }}>
                 GLOBAL SKILLS & DIGITAL DEVELOPMENT WELFARE FOUNDATION
-              </h1>
+              </p>
               <p style={{ fontSize: '12px', color: '#92400E', margin: '0 0 6px', fontWeight: '600' }}>
                 A Registered Section 8 Non-Profit Organization • Ministry of Corporate Affairs, Govt. of India
               </p>
@@ -535,9 +535,9 @@ export default function CertificateRecipientHub() {
       {activeTab === 'email' && (
         <div>
           <div style={{ marginBottom: '20px' }}>
-            <h3 style={{ margin: '0 0 6px', fontSize: '18px', color: '#0F172A' }}>
+            <h2 style={{ margin: '0 0 6px', fontSize: '18px', color: '#0F172A' }}>
               Receive Your Certificate via Email
-            </h3>
+            </h2>
             <p style={{ margin: 0, fontSize: '13px', color: '#64748B' }}>
               Sign in to your member account, then enter your account email to view its issued certificates.
             </p>
@@ -545,8 +545,9 @@ export default function CertificateRecipientHub() {
 
           <form onSubmit={handleEmailLookup} style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', maxWidth: '520px', marginBottom: '24px' }}>
             <input
-              type="text"
+              type="email"
               required
+              aria-label="Account email address"
               placeholder="Enter your account email"
               value={recipientEmail}
               onChange={(e) => setRecipientEmail(e.target.value)}
@@ -632,9 +633,9 @@ export default function CertificateRecipientHub() {
       {activeTab === 'search' && (
         <div>
           <div style={{ marginBottom: '20px' }}>
-            <h3 style={{ margin: '0 0 6px', fontSize: '18px', color: '#0F172A' }}>
+            <h2 style={{ margin: '0 0 6px', fontSize: '18px', color: '#0F172A' }}>
               Certificate ID Search & Statutory Details
-            </h3>
+            </h2>
             <p style={{ margin: 0, fontSize: '13px', color: '#64748B' }}>
               Enter any official certificate code or reference number to retrieve full recipient details and issuing organization records.
             </p>
@@ -644,6 +645,7 @@ export default function CertificateRecipientHub() {
             <input
               type="text"
               required
+              aria-label="Certificate ID or reference number"
               placeholder="e.g. GSDD-ACH-2026-081 or GSDD-APT-2026-001"
               value={searchId}
               onChange={(e) => setSearchId(e.target.value)}
@@ -756,9 +758,9 @@ export default function CertificateRecipientHub() {
       {activeTab === 'qr' && (
         <div>
           <div style={{ marginBottom: '20px' }}>
-            <h3 style={{ margin: '0 0 6px', fontSize: '18px', color: '#0F172A' }}>
+            <h2 style={{ margin: '0 0 6px', fontSize: '18px', color: '#0F172A' }}>
               QR Code Verification & Authenticity Integrity Scanner
-            </h3>
+            </h2>
             <p style={{ margin: 0, fontSize: '13px', color: '#64748B' }}>
               Scan the physical QR code printed on any GSDD certificate or upload a QR image to detect genuine vs counterfeit documents.
             </p>
@@ -830,9 +832,9 @@ export default function CertificateRecipientHub() {
             <div style={{ background: '#F8FAFC', border: '1px solid #CBD5E1', borderRadius: '12px', padding: '24px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
                 <ShieldCheck size={22} color="#16A34A" />
-                <h4 style={{ margin: 0, fontSize: '16px', color: '#0F172A' }}>
+                <h3 style={{ margin: 0, fontSize: '16px', color: '#0F172A' }}>
                   Cryptographic Authenticity Engine (Original vs Fake Check)
-                </h4>
+                </h3>
               </div>
               <p style={{ fontSize: '13px', color: '#475569', lineHeight: '1.6', marginBottom: '16px' }}>
                 Every genuine GSDD Foundation certificate is digitally signed and cryptographically matched against our Section 8 ledger. Counterfeit or tampered credentials fail verification instantly.

@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { hindiTranslations } from '../data/language-translations';
 
 const LanguageContext = createContext(null);
@@ -98,6 +98,7 @@ export function LanguageToggle() {
 
 export default function LanguageProvider({ children }) {
   const [language, setLanguageState] = useState('en');
+  const hasTranslatedRef = useRef(false);
 
   const setLanguage = useCallback((nextLanguage) => {
     if (nextLanguage !== 'en' && nextLanguage !== 'hi') return;
@@ -132,6 +133,16 @@ export default function LanguageProvider({ children }) {
     const root = document.documentElement;
     root.lang = language;
     root.dataset.language = language;
+
+    if (language === 'en') {
+      if (hasTranslatedRef.current) {
+        translateTree(root, 'en');
+        hasTranslatedRef.current = false;
+      }
+      return undefined;
+    }
+
+    hasTranslatedRef.current = true;
     translateTree(root, language);
 
     const observer = new MutationObserver((records) => {

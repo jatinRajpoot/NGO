@@ -745,10 +745,11 @@ export async function resetWebsiteSystemData({ confirmationText, targets = [] })
 // ---------------------------------------------------------------------------
 
 export async function getAdminOverviewData() {
-  const [allMembers, allDonations, campaigns, events, beneficiaries, interns, expenses, projects, inquiries, complaints, fees, pending] = await Promise.all([
+  const [allMembers, allDonations, campaigns, events, beneficiaries, interns, expenses, projects, inquiries, complaints, fees] = await Promise.all([
     memberAccountStore.read(), listFinanceDonations(), listCampaigns(), listEvents(), listBeneficiaries(), listInternshipApps(),
-    listExpenses(), listProjects(), listEnquiries(), listComplaints(), readPortalRecords('fee-payments'), listPendingReconciliations(),
+    listExpenses(), listProjects(), listEnquiries(), listComplaints(), readPortalRecords('fee-payments'),
   ]);
+  const pending = await listPendingReconciliations({ feePayments: fees });
   const members = allMembers.filter(m => !m.isDemoAccount && !m.isDemoRecord);
   const donations = allDonations.filter(d => !d.isSandbox && !d.isDemoRecord && !d.isDemoSample && ['success', 'verified', 'paid', 'completed'].includes(String(d.status).toLowerCase()));
   const sum = rows => rows.reduce((total, row) => total + Number(row.amount || 0), 0);

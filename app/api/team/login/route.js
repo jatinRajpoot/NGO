@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { isSameOrigin } from '../../../lib/admin-auth';
+import { createRateLimiter, getClientIpKey } from '../../../lib/rate-limit';
 import {
   TEAM_COOKIE_NAME,
   authenticateTeamMember,
@@ -7,9 +8,19 @@ import {
   teamCookieOptions,
 } from '../../../lib/team-session';
 
+const teamLoginLimiter = createRateLimiter({ windowMs: 10 * 60 * 1000, maxAttempts: 20 });
+
 export async function POST(request) {
   if (!isSameOrigin(request)) {
     return NextResponse.json({ error: 'Invalid request origin.' }, { status: 403 });
+  }
+
+  const ipKey = getClientIpKey(request);
+  if (teamLoginLimiter.isBlocked(ipKey)) {
+    return NextResponse.json(
+      { error: 'Too many login attempts. Please wait a few minutes and try again.' },
+      { status: 429 }
+    );
   }
 
   try {
@@ -23,6 +34,7 @@ export async function POST(request) {
 
     const result = await authenticateTeamMember(identifier, password);
     if (!result) {
+      teamLoginLimiter.recordFailure(ipKey);
       return NextResponse.json(
         {
           error:
@@ -32,6 +44,7 @@ export async function POST(request) {
       );
     }
 
+    teamLoginLimiter.clear(ipKey);
     const token = createTeamSessionToken(result.member.id, result.tokenVersion);
     const response = NextResponse.json({ member: result.member }, { status: 200 });
     response.cookies.set(TEAM_COOKIE_NAME, token, teamCookieOptions(request));

@@ -8,6 +8,7 @@ import { aims, organization, visionPillars } from '../data/site-data';
 export const metadata = {
   title: 'About GSDD Foundation',
   description: 'Learn about GSDD Foundation, its mission, vision, goals, 13 aims and founding leadership.',
+  alternates: { canonical: '/about/' },
 };
 
 export default function AboutPage() {

@@ -17,6 +17,7 @@ export async function GET(request, context) {
       ...NO_STORE,
       'Content-Type': data.contentType,
       'Content-Disposition': 'inline',
+      'Content-Security-Policy': "default-src 'none'; sandbox",
     },
   });
 }

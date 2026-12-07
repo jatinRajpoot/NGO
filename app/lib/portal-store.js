@@ -884,7 +884,7 @@ export async function getMemberWorkspace(memberId) {
   };
 }
 
-export async function updateMemberProfile(memberId, patch) {
+export async function updateMemberProfile(memberId, patch, { allowPhotoUpdate = true } = {}) {
   return withLock('members', async () => {
     const members = await readCollection('members', buildInitialMembers);
     const idx = members.findIndex((m) => m.id === memberId);
@@ -896,7 +896,7 @@ export async function updateMemberProfile(memberId, patch) {
     const address = typeof patch?.address === 'string' ? patch.address.trim().slice(0, 300) : current.address;
     const bio = typeof patch?.bio === 'string' ? patch.bio.trim().slice(0, 500) : current.bio;
 
-    const photoSrc = typeof patch?.photoSrc === 'string' && /^\/api\/members\/photo\/[A-Za-z0-9_.-]+\/$/.test(patch.photoSrc) ? patch.photoSrc : current.photoSrc;
+    const photoSrc = allowPhotoUpdate && typeof patch?.photoSrc === 'string' && /^\/api\/members\/photo\/[A-Za-z0-9_.-]+\/$/.test(patch.photoSrc) ? patch.photoSrc : current.photoSrc;
     members[idx] = { ...current, name, phone, mobile: phone, address, bio, photoSrc };
     await writeCollection('members', members);
     return { ok: true, status: 200, member: await getMemberWorkspace(memberId) };
@@ -1749,11 +1749,13 @@ export async function createMembershipApplication(input, { requireApproval = tru
 // Admin Reconciliation (Verify & Settle Donations, Fee Payments, Certificates)
 // ---------------------------------------------------------------------------
 
-export async function listPendingReconciliations() {
-  const donations = await readCollection('donations', buildInitialDonations);
-  const feePayments = await readCollection('fee-payments', async () => []);
-  const certificates = await readCollection('certificates', buildInitialCertificates);
-  const inquiries = await readCollection('inquiries', async () => []);
+export async function listPendingReconciliations({ feePayments: preloadedFeePayments } = {}) {
+  const [donations, feePayments, certificates, inquiries] = await Promise.all([
+    readCollection('donations', buildInitialDonations),
+    preloadedFeePayments ? Promise.resolve(preloadedFeePayments) : readCollection('fee-payments', async () => []),
+    readCollection('certificates', buildInitialCertificates),
+    readCollection('inquiries', async () => []),
+  ]);
 
   return {
     pendingDonations: donations.filter((d) => d.status === 'Pending Verification' || d.status === 'Pending Settlement'),

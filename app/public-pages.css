@@ -147,6 +147,7 @@
 .foundation-details-section { background: #FAF9F6; border-top: 1px solid #ECE7DE; border-bottom: 1px solid #ECE7DE; padding: clamp(32px, 5vw, 54px) 0; }
 .foundation-details-card { background: #FFFFFF; border: 1px solid #E4DFD5; border-radius: 8px; padding: clamp(20px, 3.5vw, 36px); box-shadow: 0 4px 16px rgba(18, 30, 49, 0.04); }
 .foundation-details-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 24px; padding-bottom: 18px; border-bottom: 1px solid #EFECE6; }
+.foundation-details-header h2,
 .foundation-details-header h3 { font-family: var(--display); font-size: clamp(20px, 2.5vw, 26px); color: var(--gsdd-navy-dark); margin: 0; }
 .foundation-details-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; margin-bottom: 24px; }
 .detail-item { background: #F8F7F4; border: 1px solid #EBE7DF; border-radius: 6px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
@@ -164,18 +165,18 @@
 .social-pill { display: inline-flex; align-items: center; gap: 8px; padding: 9px 15px; border-radius: 6px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid transparent; transition: all 0.2s ease; }
 .social-pill .external-indicator { opacity: 0.6; }
 .social-pill:hover .external-indicator { opacity: 1; transform: translate(1px, -1px); }
-.social-facebook { background: #EBF2FE; color: #1877F2; border-color: #D3E2FB; }
-.social-facebook:hover { background: #1877F2; color: #FFF; }
-.social-instagram { background: #FDEEF3; color: #E1306C; border-color: #F8D3DF; }
-.social-instagram:hover { background: #E1306C; color: #FFF; }
-.social-youtube { background: #FEEDEE; color: #FF0000; border-color: #FDC6C6; }
-.social-youtube:hover { background: #FF0000; color: #FFF; }
-.social-linkedin { background: #E9F4FB; color: #0077B5; border-color: #CDE6F7; }
-.social-linkedin:hover { background: #0077B5; color: #FFF; }
-.social-telegram { background: #E7F6FD; color: #0088CC; border-color: #BBE6FA; }
-.social-telegram:hover { background: #0088CC; color: #FFF; }
-.social-whatsapp-channel { background: #EAF8F1; color: #25D366; border-color: #C3EED7; }
-.social-whatsapp-channel:hover { background: #25D366; color: #FFF; }
+.social-facebook { background: #EBF2FE; color: #1256B8; border-color: #D3E2FB; }
+.social-facebook:hover { background: #1256B8; color: #FFF; }
+.social-instagram { background: #FDEEF3; color: #A61B4D; border-color: #F8D3DF; }
+.social-instagram:hover { background: #A61B4D; color: #FFF; }
+.social-youtube { background: #FEEDEE; color: #B91C1C; border-color: #FDC6C6; }
+.social-youtube:hover { background: #B91C1C; color: #FFF; }
+.social-linkedin { background: #E9F4FB; color: #005582; border-color: #CDE6F7; }
+.social-linkedin:hover { background: #005582; color: #FFF; }
+.social-telegram { background: #E7F6FD; color: #005C8F; border-color: #BBE6FA; }
+.social-telegram:hover { background: #005C8F; color: #FFF; }
+.social-whatsapp-channel { background: #EAF8F1; color: #116B32; border-color: #C3EED7; }
+.social-whatsapp-channel:hover { background: #116B32; color: #FFF; }
 .social-x { background: #F2F2F2; color: #111; border-color: #DDD; }
 .social-x:hover { background: #111; color: #FFF; }
 

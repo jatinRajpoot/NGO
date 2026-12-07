@@ -380,14 +380,7 @@ function matchesDatePreset(isoDate, preset, fromDate, toDate) {
   return true;
 }
 
-export function toCsv(headers, rows) {
-  const esc = (v) => {
-    const s = String(v ?? '');
-    if (/[,"\r\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
-    return s;
-  };
-  return [headers.map(esc).join(','), ...rows.map((r) => r.map(esc).join(','))].join('\r\n');
-}
+export { toCsv } from './csv-safe.js';
 
 // ---------------------------------------------------------------------------
 // Donations & Receipts CRUD
@@ -454,8 +447,8 @@ export async function createFinanceDonation(payload = {}) {
   const amount = Number(payload.amount);
   const donorName = String(payload.donorName || '').trim().slice(0, 140);
   if (!donorName) return { ok: false, status: 400, error: 'Donor name is required.' };
-  if (!Number.isFinite(amount) || amount < 1) {
-    return { ok: false, status: 400, error: 'Donation amount must be at least Rs. 1.' };
+  if (!Number.isFinite(amount) || amount < 1 || amount > 1e9) {
+    return { ok: false, status: 400, error: 'Donation amount must be between Rs. 1 and Rs. 1,000,000,000.' };
   }
 
   return withLock('donations', async () => {
@@ -713,7 +706,7 @@ export async function createCampaign(payload = {}) {
       title,
       category,
       goalAmount: Math.round(goalAmount),
-      raisedAmount: Math.max(0, Math.round(Number(payload.raisedAmount || 0))),
+      raisedAmount: Math.max(0, Math.round(Number.isFinite(Number(payload.raisedAmount)) ? Number(payload.raisedAmount) : 0)),
       donorsCount: 0,
       balanceFromLedger: true,
       status: ['Active', 'Draft', 'Completed'].includes(payload.status) ? payload.status : 'Active',
@@ -874,11 +867,11 @@ export async function verifyCoordinatorCredentials(identifier, password) {
       c.status === 'Active' &&
       (c.email.toLowerCase() === cleanId || c.code.toLowerCase() === cleanId)
   );
-  if (!coord || !coord.passwordHash) return null;
-
-  const [salt, hex] = coord.passwordHash.split(':');
-  if (!salt || !hex) return null;
+  const parts = coord?.passwordHash ? coord.passwordHash.split(':') : [];
+  const salt = parts[0] || '00000000000000000000000000000000';
+  const hex = parts[1] || '';
   const derived = await scryptAsync(cleanPw, salt, 64);
+  if (!coord || !hex) return null;
   const expected = Buffer.from(hex, 'hex');
   if (expected.length !== derived.length || !timingSafeEqual(derived, expected)) {
     return null;
@@ -922,8 +915,8 @@ export async function createCoordinatorDonation(payload = {}) {
   if (!donorName || !coordinatorId) {
     return { ok: false, status: 400, error: 'Donor name and coordinator are required.' };
   }
-  if (!Number.isFinite(amount) || amount < 1) {
-    return { ok: false, status: 400, error: 'Amount must be at least Rs. 1.' };
+  if (!Number.isFinite(amount) || amount < 1 || amount > 1e9) {
+    return { ok: false, status: 400, error: 'Amount must be between Rs. 1 and Rs. 1,000,000,000.' };
   }
 
   return withLock('coordinator-donations', async () => {
@@ -998,7 +991,7 @@ export async function createOtherDonation(payload = {}) {
   const cleanItems = rawItems
     .map((it) => ({
       itemName: String(it?.itemName || '').trim().slice(0, 120),
-      quantity: Math.max(1, Number(it?.quantity || 1)),
+      quantity: Math.max(1, Number.isFinite(Number(it?.quantity)) ? Math.round(Number(it.quantity)) : 1),
       unit: String(it?.unit || 'Units').trim().slice(0, 32),
     }))
     .filter((it) => it.itemName);
@@ -1062,8 +1055,8 @@ export async function registerAutoPayMandate(payload = {}) {
   const donorName = String(payload.donorName || '').trim().slice(0, 140);
   const email = String(payload.email || '').trim().toLowerCase().slice(0, 160);
   const amount = Number(payload.amount);
-  if (!donorName || !email || !Number.isFinite(amount) || amount < 50) {
-    return { ok: false, status: 400, error: 'Donor name, email, and monthly amount >= Rs. 50 required.' };
+  if (!donorName || !email || !Number.isFinite(amount) || amount < 50 || amount > 1e8) {
+    return { ok: false, status: 400, error: 'Donor name, email, and monthly amount between Rs. 50 and Rs. 100,000,000 required.' };
   }
 
   return withLock('autopay-mandates', async () => {

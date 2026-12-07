@@ -24,6 +24,7 @@ export async function GET(request) {
     headers: {
       ...NO_STORE,
       'Content-Type': data.contentType,
+      'Content-Security-Policy': "default-src 'none'; sandbox",
     },
   });
 }

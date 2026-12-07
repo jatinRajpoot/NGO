@@ -481,12 +481,14 @@ export default function DonorDashboardPage() {
     }
   }
 
-  function copyToClipboard(text, key) {
-    if (navigator?.clipboard) {
-      navigator.clipboard.writeText(text);
-      setCopiedKey(key);
-      setTimeout(() => setCopiedKey(null), 2000);
-    }
+  async function copyToClipboard(text, key) {
+    try {
+      if (navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        setCopiedKey(key);
+        setTimeout(() => setCopiedKey(null), 2000);
+      }
+    } catch {}
   }
 
   function numberToWords(num) {
@@ -749,30 +751,44 @@ export default function DonorDashboardPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {(donor.donations || []).slice(0, 4).map((d) => (
+                    {(donor.donations || []).slice(0, 4).map((d) => {
+                      const isVerified = d.status === 'Verified' && (d.receiptNo || d.id?.startsWith('GSDD-REC-'));
+                      const displayCode = d.receiptNo || d.trackingId || d.id;
+                      return (
                       <tr key={d.id}>
-                        <td style={{ fontWeight: '700', fontFamily: 'monospace' }}>{d.id}</td>
+                        <td style={{ fontWeight: '700', fontFamily: 'monospace' }}>{displayCode}</td>
                         <td>{d.date}</td>
                         <td style={{ fontWeight: '600' }}>{d.program}</td>
                         <td style={{ fontWeight: '800', color: '#0F172A' }}>₹{d.amount.toLocaleString('en-IN')}</td>
                         <td>{d.method}</td>
                         <td>
-                          <span className="status-verified">
-                            <CheckCircle2 size={12} /> {d.status}
-                          </span>
+                          {isVerified ? (
+                            <span className="status-verified">
+                              <CheckCircle2 size={12} aria-hidden="true" /> {d.status}
+                            </span>
+                          ) : (
+                            <span style={{ fontSize: '11px', fontWeight: 700, color: '#92400E', background: '#FEF3C7', padding: '4px 8px', borderRadius: '4px' }}>
+                              {d.status || 'Pending Verification'}
+                            </span>
+                          )}
                         </td>
                         <td>
-                          <button
-                            type="button"
-                            className="donor-chip-btn"
-                            onClick={() => setSelectedReceipt(d)}
-                            style={{ margin: 0, padding: '4px 8px', fontSize: '11px' }}
-                          >
-                            <Printer size={12} /> 80G Receipt
-                          </button>
+                          {isVerified ? (
+                            <button
+                              type="button"
+                              className="donor-chip-btn"
+                              onClick={() => setSelectedReceipt({ ...d, id: displayCode })}
+                              style={{ margin: 0, padding: '6px 10px', fontSize: '11px' }}
+                            >
+                              <Printer size={12} aria-hidden="true" /> 80G Receipt
+                            </button>
+                          ) : (
+                            <span style={{ fontSize: '11px', color: '#64748b' }}>Awaiting verification</span>
+                          )}
                         </td>
                       </tr>
-                    ))}
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -910,12 +926,14 @@ export default function DonorDashboardPage() {
                   </div>
 
                   <div className="donor-form-group">
-                    <label>Email Address</label>
+                    <label htmlFor="donor-profile-email">Registered Email Address</label>
                     <input
+                      id="donor-profile-email"
                       type="email"
-                      required
                       value={profileForm.email}
-                      onChange={(e) => setProfileForm({ ...profileForm, email: e.target.value })}
+                      readOnly
+                      aria-readonly="true"
+                      title="Contact the foundation office to change your registered email"
                     />
                   </div>
 
@@ -1953,6 +1971,7 @@ export default function DonorDashboardPage() {
                   </div>
                 </div>
 
+                <div className="table-responsive">
                 <table className="receipt-table-box">
                   <thead>
                     <tr>
@@ -1979,6 +1998,7 @@ export default function DonorDashboardPage() {
                     </tr>
                   </tbody>
                 </table>
+                </div>
 
                 <div className="receipt-statutory-notice">
                   <strong>Statutory Declaration:</strong> This is to certify that the above donations were received exclusively as voluntary philanthropic contributions for educational, healthcare, and humanitarian social welfare projects. The donor is entitled to claim income tax deduction under Section 80G of the Indian Income Tax Act, 1961.
@@ -2321,11 +2341,13 @@ export default function DonorDashboardPage() {
               </div>
 
               <div className="donor-form-group" style={{ marginBottom: '14px' }}>
-                <label>New Password (Min 6 chars)</label>
+                <label htmlFor="donor-new-password">New Password (Min 8 chars)</label>
                 <input
+                  id="donor-new-password"
                   type="password"
                   required
-                  placeholder="Enter new password"
+                  minLength={8}
+                  placeholder="Enter new password (min 8 characters)"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                 />
@@ -2491,6 +2513,7 @@ export default function DonorDashboardPage() {
                 </div>
               </div>
 
+              <div className="table-responsive">
               <table className="receipt-table-box">
                 <thead>
                   <tr>
@@ -2517,6 +2540,7 @@ export default function DonorDashboardPage() {
                   </tr>
                 </tbody>
               </table>
+              </div>
 
               <div className="receipt-statutory-notice">
                 <strong>Tax Exemption Note:</strong> Donations to Global Skills & Digital Development Foundation are eligible for 50% tax deduction under Section 80G(5)(vi) of the Income Tax Act, 1961 vide Order No. {donorTaxDetails.section80GNumber}. Donor PAN is required to file Form 10BD with the Income Tax portal.

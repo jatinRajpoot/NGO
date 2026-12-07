@@ -71,8 +71,12 @@ export function PortalAccessibilityControls() {
     const nextFont = fontSizes.includes(savedFont) ? savedFont : defaultFontSize;
     setFontSize(nextFont);
     setHighContrast(savedContrast);
-    document.documentElement.style.setProperty('--base-font-size', `${nextFont}px`);
-    document.body.classList.toggle('high-contrast', savedContrast);
+    if (nextFont !== defaultFontSize) {
+      document.documentElement.style.setProperty('--base-font-size', `${nextFont}px`);
+    }
+    if (savedContrast) {
+      document.body.classList.add('high-contrast');
+    }
   }, []);
 
   function changeFont(delta) {
@@ -97,9 +101,9 @@ export function PortalAccessibilityControls() {
 
   return <div className="portal-accessibility" role="group" aria-label="Accessibility controls">
     <span className="portal-control-label">Text size</span>
-    <button type="button" onClick={() => changeFont(-1)} aria-label="Decrease text size" disabled={fontSize <= 12}>A−</button>
-    <button type="button" onClick={resetFont} aria-label={`Reset text size to ${defaultFontSize} pixels`}>A</button>
-    <button type="button" onClick={() => changeFont(1)} aria-label="Increase text size" disabled={fontSize >= 16}>A+</button>
+    <button type="button" onClick={() => changeFont(-1)} aria-label="Decrease text size" disabled={fontSize <= 12}><span aria-hidden="true">A−</span></button>
+    <button type="button" onClick={resetFont} aria-label={`Reset text size to ${defaultFontSize} pixels`}><span aria-hidden="true">A</span></button>
+    <button type="button" onClick={() => changeFont(1)} aria-label="Increase text size" disabled={fontSize >= 16}><span aria-hidden="true">A+</span></button>
     <button type="button" className="portal-contrast-toggle" onClick={toggleContrast} aria-pressed={highContrast}>{highContrast ? 'Standard view' : 'High contrast'}</button>
     <span className="sr-only" role="status">
       {`Text size ${fontSize} pixels. ${highContrast ? 'High contrast on.' : 'Standard contrast.'}`}

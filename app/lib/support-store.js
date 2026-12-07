@@ -1,5 +1,5 @@
 import { enquiryRecordStore } from './portal-store';
-import { createJsonStore, publicReference } from './json-store';
+import { createJsonStore, publicReference, toCsv } from './json-store';
 // Server-only durable store for Beneficiaries (+ Benefits Provided & Direct Requests),
 // Complaints (+ Admin Remarks & Status Tracking), and Enquiries Management.
 
@@ -59,13 +59,7 @@ function getGcsBucket() {
 const readJson = (name, seed) => name === 'enquiries' ? enquiryRecordStore.read() : collectionStore.read(name, seed);
 const writeJson = (name, records) => name === 'enquiries' ? enquiryRecordStore.write(records) : collectionStore.write(name, records);
 
-export function toCsv(headers, rows) {
-  const esc = (v) => {
-    const s = String(v ?? '');
-    return /[,"\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-  };
-  return [headers.map(esc).join(','), ...rows.map((r) => r.map(esc).join(','))].join('\r\n');
-}
+export { toCsv };
 
 // ---------------------------------------------------------------------------
 // Seeds

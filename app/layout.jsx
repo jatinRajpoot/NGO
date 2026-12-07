@@ -1,14 +1,36 @@
+import { Inter, Plus_Jakarta_Sans, Noto_Sans_Devanagari } from 'next/font/google';
 import './globals.css';
 import './mobile-layout.css';
 import './public-pages.css';
 import './classic-portal.css';
 import './redesign.css';
-import './admin/admin-dashboard.css';
 import SiteHeader from './components/SiteHeader';
 import SiteFooter from './components/SiteFooter';
 import LanguageProvider from './components/LanguageProvider';
 import FloatingWhatsApp from './components/FloatingWhatsApp';
 import { organization } from './data/site-data';
+
+const inter = Inter({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  display: 'swap',
+  variable: '--font-inter',
+});
+
+const plusJakartaSans = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['500', '600', '700', '800'],
+  display: 'swap',
+  variable: '--font-display',
+});
+
+const notoSansDevanagari = Noto_Sans_Devanagari({
+  subsets: ['devanagari'],
+  weight: ['400', '600', '700'],
+  display: 'swap',
+  preload: false,
+  variable: '--font-devanagari',
+});
 
 const organizationSchema = {
   '@context': 'https://schema.org',
@@ -41,19 +63,38 @@ export const metadata = {
   metadataBase: new URL('https://gsddfoundation.org'),
   title: 'GSDD Foundation | Empowering People. Developing Skills.',
   description: 'Global Skills & Digital Development Foundation supports education, skill development, digital inclusion, health awareness, women’s empowerment and community welfare.',
+  alternates: { canonical: '/' },
   icons: { icon: '/logo.png', apple: '/logo.png' },
   openGraph: {
-    title: 'GSDD Foundation',
-    description: 'Empowering People. Developing Skills. Transforming Communities.',
+    title: 'GSDD Foundation | Empowering People. Developing Skills.',
+    description: 'Global Skills & Digital Development Foundation supports education, skill development, digital inclusion, health awareness, women’s empowerment and community welfare.',
     siteName: 'GSDD Foundation',
     type: 'website',
     locale: 'en_IN',
+    images: [
+      {
+        url: '/media/community-classroom.jpg',
+        width: 1600,
+        height: 900,
+        alt: 'Learners taking part in a GSDD Foundation classroom session',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'GSDD Foundation | Empowering People. Developing Skills.',
+    description: 'Empowering People. Developing Skills. Transforming Communities.',
+    images: ['/media/community-classroom.jpg'],
   },
 };
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" data-scroll-behavior="smooth">
+    <html
+      lang="en"
+      data-scroll-behavior="smooth"
+      className={`${inter.variable} ${plusJakartaSans.variable} ${notoSansDevanagari.variable}`}
+    >
       <body>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema).replace(/</g, '\\u003c') }} />
         <a className="skip-link" href="#main">Skip to content</a>

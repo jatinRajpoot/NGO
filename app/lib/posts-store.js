@@ -197,7 +197,7 @@ export async function readPostImage(filename) {
 function isSafeHttpOrRelativeUrl(url) {
   const clean = String(url || '').trim();
   if (!clean || /[\u0000-\u001f\u007f]/.test(clean)) return false;
-  if (clean.startsWith('/') && !clean.startsWith('//')) return true;
+  if (clean.startsWith('/') && !clean.startsWith('//') && !clean.startsWith('/\\')) return true;
   try {
     const parsed = new URL(clean);
     return parsed.protocol === 'https:' || parsed.protocol === 'http:';
@@ -235,9 +235,14 @@ export function sanitizeRichHtml(rawHtml) {
   let html = String(rawHtml || '').trim();
   if (!html) return '';
 
-  // Remove dangerous block tags entirely including their inner content
-  html = html.replace(/<\s*(script|style|object|embed|svg|math|form|textarea|select|option|button|input)\b[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, '');
-  html = html.replace(/<\s*(script|style|object|embed|svg|math|form|input|meta|link|base)\b[^>]*\/?>/gi, '');
+  // Strip HTML comments and dangerous block/void tags repeatedly until fixed point
+  let prev;
+  do {
+    prev = html;
+    html = html.replace(/<!--[\s\S]*?-->/g, '');
+    html = html.replace(/<\s*(script|style|object|embed|svg|math|form|textarea|select|option|button|input)\b[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, '');
+    html = html.replace(/<\s*(script|style|object|embed|svg|math|form|input|meta|link|base)\b[^>]*\/?>/gi, '');
+  } while (html !== prev);
 
   // Filter every remaining tag against the allowlist and sanitize attributes
   html = html.replace(/<\s*(\/?)\s*([a-zA-Z0-9-]+)([^>]*)>/g, (full, slash, rawTag, rawAttrs) => {

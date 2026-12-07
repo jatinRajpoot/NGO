@@ -76,6 +76,8 @@ export default function MemberDashboardPage() {
   const [passwordError, setPasswordError] = useState('');
   const [passwordSuccess, setPasswordSuccess] = useState('');
   const [passwordSubmitting, setPasswordSubmitting] = useState(false);
+  const [referralOrigin, setReferralOrigin] = useState('https://gsddfoundation.org');
+  const [currentYear, setCurrentYear] = useState(2026);
   const [profileForm, setProfileForm] = useState({
     name: defaultMembers[0].name,
     phone: defaultMembers[0].phone,
@@ -83,6 +85,11 @@ export default function MemberDashboardPage() {
     address: defaultMembers[0].address,
     bio: defaultMembers[0].bio,
   });
+
+  useEffect(() => {
+    setReferralOrigin(window.location.origin);
+    setCurrentYear(new Date().getFullYear());
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -445,12 +452,14 @@ export default function MemberDashboardPage() {
                     </div>
 
                     <div className="member-form-group">
-                      <label>Email Address</label>
+                      <label htmlFor="member-profile-email">Registered Email Address</label>
                       <input
+                        id="member-profile-email"
                         type="email"
                         value={profileForm.email}
-                        onChange={(e) => setProfileForm({ ...profileForm, email: e.target.value })}
-                        required
+                        readOnly
+                        aria-readonly="true"
+                        title="Contact the foundation office to change your registered email"
                       />
                     </div>
 
@@ -990,7 +999,7 @@ export default function MemberDashboardPage() {
                 </div>
 
                 <div className="apt-ref-row">
-                  <span><strong>Ref:</strong> GSDD/APT/{member.id}/{new Date().getFullYear()}</span>
+                  <span><strong>Ref:</strong> GSDD/APT/{member.id}/{currentYear}</span>
                   <span><strong>Date:</strong> {member.joinDate}</span>
                 </div>
 
@@ -1479,40 +1488,35 @@ export default function MemberDashboardPage() {
               <div className="referral-link-input-group">
                 <input
                   type="text"
+                  aria-label="Your personal referral link"
                   readOnly
-                  value={
-                    typeof window !== 'undefined'
-                      ? `${window.location.origin}/member/register?ref=${member.referralCode || member.id}`
-                      : `https://gsddfoundation.org/member/register?ref=${member.referralCode || member.id}`
-                  }
+                  value={`${referralOrigin}/member/register?ref=${member.referralCode || member.id}`}
                 />
                 <button
                   type="button"
                   className="btn-action-primary"
-                  onClick={() => {
-                    const link = typeof window !== 'undefined'
-                      ? `${window.location.origin}/member/register?ref=${member.referralCode || member.id}`
-                      : `https://gsddfoundation.org/member/register?ref=${member.referralCode || member.id}`;
-                    navigator.clipboard?.writeText(link);
-                    setReferralCopied(true);
-                    setTimeout(() => setReferralCopied(false), 2500);
+                  onClick={async () => {
+                    const link = `${referralOrigin}/member/register?ref=${member.referralCode || member.id}`;
+                    try {
+                      await navigator.clipboard?.writeText(link);
+                      setReferralCopied(true);
+                      setTimeout(() => setReferralCopied(false), 2500);
+                    } catch {}
                   }}
                   style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
                 >
-                  {referralCopied ? <Check size={16} /> : <Copy size={16} />}
+                  {referralCopied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
                   <span>{referralCopied ? 'Copied Link!' : 'Copy Link'}</span>
                 </button>
                 <a
                   href={`https://api.whatsapp.com/send?text=${encodeURIComponent(
-                    `Namaste! Join me as an active member of Global Skills & Digital Development Foundation. Register here: ${
-                      typeof window !== 'undefined' ? window.location.origin : 'https://gsddfoundation.org'
-                    }/member/register?ref=${member.referralCode || member.id}`
+                    `Namaste! Join me as an active member of Global Skills & Digital Development Foundation. Register here: ${referralOrigin}/member/register?ref=${member.referralCode || member.id}`
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn-whatsapp-share"
                 >
-                  <Share2 size={16} />
+                  <Share2 size={16} aria-hidden="true" />
                   <span>Share on WhatsApp</span>
                 </a>
               </div>
@@ -1758,7 +1762,7 @@ export default function MemberDashboardPage() {
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.2fr', gap: '24px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '24px' }}>
               {/* Compose Form */}
               <div style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '8px', padding: '20px' }}>
                 <h3 style={{ margin: '0 0 14px', fontSize: '15px', color: 'var(--gsdd-navy-dark)' }}>

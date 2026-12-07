@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
 import {
   LayoutGrid, Globe, Users, UserCog, Award, HandHeart, CalendarClock,
   MessageSquare, CalendarCheck, TrendingUp, User, Lock, LogOut,
@@ -10,23 +11,30 @@ import {
 
 import './sections/admin-sections.css';
 import { AdminUtilityHeader, AdminBottomQuickBar } from './sections/AdminChromeBar';
-import AdminOverviewSection from './sections/AdminOverviewSection';
 import WebsiteManagement from './sections/WebsiteManagement';
-import PostsActivitySection from './sections/PostsActivitySection';
-import NewsManagementSection from './sections/NewsManagementSection';
-import OperationsManagementSection from './sections/OperationsManagementSection';
-import BeneficiariesSupportSection from './sections/BeneficiariesSupportSection';
-import BirthdayWishesSection from './sections/BirthdayWishesSection';
-import WebsiteQrSection from './sections/WebsiteQrSection';
-import LetterHeadSection from './sections/LetterHeadSection';
-import SoftwareUpdateSection from './sections/SoftwareUpdateSection';
-import MembershipSuiteSection from './sections/MembershipSuiteSection';
-import CoordinatorSection from './sections/CoordinatorSection';
-import DonationManagement from './sections/DonationManagement';
-import RecurringDonations from './sections/RecurringDonations';
-import AdminProfileSection from './sections/AdminProfileSection';
-import SecuritySection from './sections/SecuritySection';
 import AdminUnavailable from './sections/AdminUnavailable';
+
+const SectionFallback = () => (
+  <div style={{ padding: '48px 24px', textAlign: 'center', color: '#64748b', fontSize: 13 }}>
+    Loading module…
+  </div>
+);
+
+const AdminOverviewSection = dynamic(() => import('./sections/AdminOverviewSection'), { loading: SectionFallback });
+const PostsActivitySection = dynamic(() => import('./sections/PostsActivitySection'), { loading: SectionFallback });
+const NewsManagementSection = dynamic(() => import('./sections/NewsManagementSection'), { loading: SectionFallback });
+const OperationsManagementSection = dynamic(() => import('./sections/OperationsManagementSection'), { loading: SectionFallback });
+const BeneficiariesSupportSection = dynamic(() => import('./sections/BeneficiariesSupportSection'), { loading: SectionFallback });
+const BirthdayWishesSection = dynamic(() => import('./sections/BirthdayWishesSection'), { loading: SectionFallback });
+const WebsiteQrSection = dynamic(() => import('./sections/WebsiteQrSection'), { loading: SectionFallback });
+const LetterHeadSection = dynamic(() => import('./sections/LetterHeadSection'), { loading: SectionFallback });
+const SoftwareUpdateSection = dynamic(() => import('./sections/SoftwareUpdateSection'), { loading: SectionFallback });
+const MembershipSuiteSection = dynamic(() => import('./sections/MembershipSuiteSection'), { loading: SectionFallback });
+const CoordinatorSection = dynamic(() => import('./sections/CoordinatorSection'), { loading: SectionFallback });
+const DonationManagement = dynamic(() => import('./sections/DonationManagement'), { loading: SectionFallback });
+const RecurringDonations = dynamic(() => import('./sections/RecurringDonations'), { loading: SectionFallback });
+const AdminProfileSection = dynamic(() => import('./sections/AdminProfileSection'), { loading: SectionFallback });
+const SecuritySection = dynamic(() => import('./sections/SecuritySection'), { loading: SectionFallback });
 
 const navItems = [
   { key: 'overview', label: 'Dashboard Overview', icon: LayoutGrid },
@@ -233,8 +241,8 @@ export default function AdminDashboard() {
                 <div className="admin-notification-popover">
                   <div>
                     <strong>System Notifications</strong>
-                    <button type="button" onClick={() => setNotificationsOpen(false)}>
-                      <X size={15} />
+                    <button type="button" onClick={() => setNotificationsOpen(false)} aria-label="Close notifications">
+                      <X size={15} aria-hidden="true" />
                     </button>
                   </div>
                   <p>
@@ -255,7 +263,7 @@ export default function AdminDashboard() {
               )}
             </div>
 
-            <a className="admin-view-site" href="/" target="_blank" rel="noreferrer">
+            <a className="admin-view-site" href="/" target="_blank" rel="noopener noreferrer">
               <span>View website</span>
               <ArrowUpRight size={14} />
             </a>

@@ -28,7 +28,7 @@ export default function SiteFooter() {
 
     <div className="home-container redesign-footer-main">
       <div className="redesign-footer-about">
-        <Link href="/" className="footer-brand">
+        <Link href="/" prefetch={false} className="footer-brand">
           <Image src="/logo.png" alt="" width={52} height={52} />
           <span><strong>GSDD FOUNDATION</strong><small>{organization.legalName}</small></span>
         </Link>
@@ -37,15 +37,15 @@ export default function SiteFooter() {
       </div>
       <div className="redesign-footer-links">
         <h2>Useful links</h2>
-        <div>{usefulLinks.map(([label, href]) => <Link href={href} key={href}>{label}</Link>)}</div>
+        <div>{usefulLinks.map(([label, href]) => <Link href={href} prefetch={false} key={href}>{label}</Link>)}</div>
       </div>
       <div className="redesign-footer-follow">
         <h2>Follow us</h2>
         <p>Connect with GSDD Foundation through our social channels.</p>
-        <div className="footer-socials" aria-label="Social channels">
-          {socialLinks.map((social) => <a key={social.label} href={social.href} target="_blank" rel="noreferrer">{social.label}<ArrowUpRight size={12} aria-hidden="true" /></a>)}
-        </div>
-        <Link className="redesign-footer-join" href="/get-involved">Get involved <ArrowUpRight size={15} aria-hidden="true" /></Link>
+        <nav className="footer-socials" aria-label="Social channels">
+          {socialLinks.map((social) => <a key={social.label} href={social.href} target="_blank" rel="noopener noreferrer">{social.label}<ArrowUpRight size={12} aria-hidden="true" /></a>)}
+        </nav>
+        <Link className="redesign-footer-join" href="/get-involved" prefetch={false}>Get involved <ArrowUpRight size={15} aria-hidden="true" /></Link>
       </div>
     </div>
 
@@ -54,12 +54,12 @@ export default function SiteFooter() {
         <span>© {new Date().getFullYear()} {organization.legalName}</span>
         <span>CIN {organization.cin} · NGO Darpan ID {organization.darpan}</span>
         <nav aria-label="Legal policies">
-          <Link href="/terms">Terms</Link>
-          <Link href="/privacy-policy">Privacy</Link>
-          <Link href="/refund-policy">Refund policy</Link>
+          <Link href="/terms" prefetch={false}>Terms</Link>
+          <Link href="/privacy-policy" prefetch={false}>Privacy</Link>
+          <Link href="/refund-policy" prefetch={false}>Refund policy</Link>
         </nav>
       </div>
     </div>
-    <p className="home-container redesign-photo-credit">Representative community imagery. Photo credits: <a href="https://unsplash.com/@haseebmodi" target="_blank" rel="noreferrer">Haseeb Modi</a>, <a href="https://unsplash.com/@vitgar" target="_blank" rel="noreferrer">Vitaly Gariev</a>, <a href="https://unsplash.com/@kedige" target="_blank" rel="noreferrer">Vasanth Kedige</a> and <a href="https://unsplash.com/@rohitdey" target="_blank" rel="noreferrer">Rohit Dey</a> via Unsplash. Images illustrate community themes and are not presented as records of foundation-led activities.</p>
+    <p className="home-container redesign-photo-credit">Representative community imagery. Photo credits: <a href="https://unsplash.com/@haseebmodi" target="_blank" rel="noopener noreferrer">Haseeb Modi</a>, <a href="https://unsplash.com/@vitgar" target="_blank" rel="noopener noreferrer">Vitaly Gariev</a>, <a href="https://unsplash.com/@kedige" target="_blank" rel="noopener noreferrer">Vasanth Kedige</a> and <a href="https://unsplash.com/@rohitdey" target="_blank" rel="noopener noreferrer">Rohit Dey</a> via Unsplash. Images illustrate community themes and are not presented as records of foundation-led activities.</p>
   </footer>;
 }

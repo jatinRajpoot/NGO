@@ -38,6 +38,10 @@ export async function POST(request) {
   if (!isSameOrigin(request)) {
     return jsonResponse({ ok: false, error: 'forbidden_origin' }, 403);
   }
+  const access = (await getSoftwareSettings('access-settings')) || {};
+  if (access.allowPublicRegistration === false) {
+    return jsonResponse({ ok: false, error: 'Online membership registration is currently closed.' }, 403);
+  }
   const ctype = (request.headers.get('content-type') || '').toLowerCase();
   let fields = {};
   let photoFile = null;
@@ -49,6 +53,9 @@ export async function POST(request) {
     }
     const entry = fd.get('photo');
     if (entry && typeof entry === 'object' && typeof entry.arrayBuffer === 'function' && entry.size > 0) {
+      if (entry.size > 2 * 1024 * 1024) {
+        return jsonResponse({ ok: false, error: 'Photo size must be 2 MB or less.' }, 413);
+      }
       photoFile = {
         buffer: Buffer.from(await entry.arrayBuffer()),
         filename: entry.name || 'avatar.png',
@@ -61,10 +68,6 @@ export async function POST(request) {
     fields = body;
   }
 
-  const access = await getSoftwareSettings('access-settings') || {};
-  if (access.allowPublicRegistration === false) {
-    return jsonResponse({ ok: false, error: 'Online membership registration is currently closed.' }, 403);
-  }
   const res = await createExtendedMember(fields, { isPublicApply: true, photoFile, requireApproval: access.requireAdminApproval !== false });
   if (!res.ok) return jsonResponse({ ok: false, error: res.error }, res.status);
   return jsonResponse({ ok: true, member: res.member }, 201);

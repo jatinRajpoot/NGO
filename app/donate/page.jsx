@@ -8,6 +8,7 @@ import { organization } from '../data/site-data';
 export const metadata = {
   title: 'Donate & Support | GSDD Foundation',
   description: 'Choose a contribution amount and contact GSDD Foundation for official payment instructions and 80G documentation details.',
+  alternates: { canonical: '/donate/' },
 };
 
 const steps = [
@@ -19,7 +20,7 @@ const steps = [
 export default function DonatePage() {
   return <>
     <PageHero eyebrow="Support our mission" title="A contribution can help open a door to opportunity." description="Support community learning, digital inclusion, health awareness, and livelihood opportunities. Contact the foundation for its current, official donation process." image="/hero-bg.jpg" imageAlt="Children learning together in a village" />
-    <section className="donate-trust-band"><div className="container"><span><ShieldCheck size={16} aria-hidden="true" /> 80G identifier supplied: {organization.tax80g}</span><span><BadgeCheck size={16} aria-hidden="true" /> PAN: {organization.pan}</span><span><MessageCircle size={16} aria-hidden="true" /> Official assistance: {organization.phone}</span></div></section>
+    <section className="donate-trust-band" aria-label="Registration and helpline summary"><div className="container"><span><ShieldCheck size={16} aria-hidden="true" /> 80G identifier supplied: {organization.tax80g}</span><span><BadgeCheck size={16} aria-hidden="true" /> PAN: {organization.pan}</span><span><MessageCircle size={16} aria-hidden="true" /> Official assistance: {organization.phone}</span></div></section>
     <section className="section-pad donate-checkout-section">
       <div className="container donate-layout">
         <div className="donate-assurance">

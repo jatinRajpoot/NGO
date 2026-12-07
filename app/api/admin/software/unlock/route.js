@@ -9,9 +9,12 @@ import {
   verifyPanelPassword,
 } from '../../../../lib/admin-system-store';
 import { PANEL_UNLOCK_COOKIE, PANEL_UNLOCK_TTL_SECONDS } from '../../../../lib/panel-token';
+import { createRateLimiter, getClientIpKey } from '../../../../lib/rate-limit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+
+const unlockLimiter = createRateLimiter({ maxAttempts: 10 });
 
 export async function GET(request) {
   const err = await requireAdminApi(request);
@@ -26,6 +29,11 @@ export async function POST(request) {
   const err = await requireAdminApi(request, { checkOrigin: true });
   if (err) return err;
 
+  const clientKey = getClientIpKey(request);
+  if (unlockLimiter.isBlocked(clientKey)) {
+    return jsonResponse({ ok: false, error: 'Too many unlock attempts. Please wait a few minutes.' }, 429);
+  }
+
   const body = await request.json().catch(() => null);
   if (!body || typeof body !== 'object') {
     return jsonResponse({ ok: false, error: 'invalid_json' }, 400);
@@ -36,13 +44,18 @@ export async function POST(request) {
       currentPassword: body.currentPassword,
       newPassword: body.newPassword,
     });
-    if (!res.ok) return jsonResponse({ ok: false, error: res.error }, res.status);
+    if (!res.ok) {
+      unlockLimiter.recordFailure(clientKey);
+      return jsonResponse({ ok: false, error: res.error }, res.status);
+    }
   } else {
     const valid = await verifyPanelPassword(body.panelPassword || body.password || '');
     if (!valid) {
+      unlockLimiter.recordFailure(clientKey);
       return jsonResponse({ ok: false, error: 'Invalid Software Panel Password.' }, 403);
     }
   }
+  unlockLimiter.clear(clientKey);
 
   const token = await createPanelUnlockCookieValue();
   if (!token) {

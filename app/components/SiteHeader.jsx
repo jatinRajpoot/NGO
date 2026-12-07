@@ -133,6 +133,7 @@ function DesktopNavItem({ item, activeHref, currentPath }) {
         <Link
           className="nav-link"
           href={item.href}
+          prefetch={false}
           aria-current={isActive ? 'page' : undefined}
         >
           {item.label}
@@ -201,6 +202,7 @@ function DesktopNavItem({ item, activeHref, currentPath }) {
         ref={triggerRef}
         className="nav-link"
         href={item.href}
+        prefetch={false}
         aria-current={isActive ? 'page' : undefined}
         aria-haspopup="true"
         aria-expanded={isOpen && !isDismissed}
@@ -226,6 +228,7 @@ function DesktopNavItem({ item, activeHref, currentPath }) {
             <Link
               href={href}
               key={href}
+              prefetch={false}
               aria-current={isChildActive ? 'page' : undefined}
               className={isChildActive ? 'active' : undefined}
             >
@@ -251,6 +254,7 @@ function MobileNavItem({ item, activeHref, currentPath }) {
         <Link
           className="nav-link"
           href={item.href}
+          prefetch={false}
           aria-current={isDirectActive ? 'page' : undefined}
         >
           {item.label}
@@ -276,6 +280,7 @@ function MobileNavItem({ item, activeHref, currentPath }) {
       <div className="nav-dropdown-menu">
         <Link
           href={item.href}
+          prefetch={false}
           aria-current={isDirectActive ? 'page' : undefined}
           className={isDirectActive ? 'active' : undefined}
         >
@@ -288,6 +293,7 @@ function MobileNavItem({ item, activeHref, currentPath }) {
             <Link
               href={href}
               key={href}
+              prefetch={false}
               aria-current={isChildActive ? 'page' : undefined}
               className={isChildActive ? 'active' : undefined}
             >
@@ -353,11 +359,11 @@ export default function SiteHeader() {
                 key={social.label}
                 href={social.href}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 aria-label={social.label}
                 title={social.label}
               >
-                {socialAbbreviations[social.label]}
+                <span aria-hidden="true">{socialAbbreviations[social.label]}</span>
               </a>
             ))}
           </nav>
@@ -375,7 +381,7 @@ export default function SiteHeader() {
 
       <div className="main-header redesign-main-header">
         <div className="home-container main-header-inner redesign-brand-row">
-          <Link className="brand" href="/" aria-label={`${organization.shortName} home`}>
+          <Link className="brand" href="/" prefetch={false}>
             <span className="brand-logo-wrap">
               <Image
                 className="brand-logo"
@@ -383,13 +389,13 @@ export default function SiteHeader() {
                 alt=""
                 width={58}
                 height={58}
-                priority
               />
             </span>
             <span className="brand-copy">
               <strong>GSDD <span>FOUNDATION</span></strong>
               <small>GLOBAL SKILLS &amp; DIGITAL DEVELOPMENT FOUNDATION</small>
               <small className="brand-hindi" lang="hi">ग्लोबल स्किल्स एवं डिजिटल डेवलपमेंट फाउंडेशन</small>
+              <span className="sr-only"> home</span>
             </span>
           </Link>
           <div className="portal-header-actions redesign-header-actions">
@@ -397,6 +403,7 @@ export default function SiteHeader() {
             <Link
               className="button button-donate header-donate"
               href="/donate"
+              prefetch={false}
               aria-current={isDonate ? 'page' : undefined}
             >
               <Heart size={15} fill="currentColor" aria-hidden="true" /> Donate
@@ -407,6 +414,7 @@ export default function SiteHeader() {
               <Link
                 className="button button-donate mobile-donate"
                 href="/donate"
+                prefetch={false}
                 aria-current={isDonate ? 'page' : undefined}
               >
                 <Heart size={15} fill="currentColor" aria-hidden="true" /> Donate
@@ -425,6 +433,7 @@ export default function SiteHeader() {
           <Link
             className="redesign-nav-donate"
             href="/donate"
+            prefetch={false}
             aria-current={isDonate ? 'page' : undefined}
           >
             <Heart size={14} fill="currentColor" aria-hidden="true" /> Donate

@@ -7,6 +7,7 @@ import { organization, socialLinks } from '../data/site-data';
 export const metadata = {
   title: 'Get Involved | GSDD Foundation',
   description: 'Volunteer, join the youth community, or explore CSR and institutional partnerships with GSDD Foundation.',
+  alternates: { canonical: '/get-involved/' },
 };
 
 export default function GetInvolvedPage() {
@@ -27,7 +28,7 @@ export default function GetInvolvedPage() {
     <section className="section-pad community-section" id="community">
       <div className="container">
         <div className="section-heading section-heading-row"><div><p className="eyebrow"><span /> Join our digital community</p><h2>Stay connected with GSDD.</h2></div><p>Follow the foundation’s official channels for announcements and updates.</p></div>
-        <div className="social-card-grid">{socialLinks.map((social, index) => <a href={social.href} target="_blank" rel="noreferrer" className="social-card" key={social.label}><span>{String(index + 1).padStart(2, '0')}</span><strong>{social.label}</strong><ArrowRight size={16} aria-hidden="true" /></a>)}</div>
+        <div className="social-card-grid">{socialLinks.map((social, index) => <a href={social.href} target="_blank" rel="noopener noreferrer" className="social-card" key={social.label}><span>{String(index + 1).padStart(2, '0')}</span><strong>{social.label}</strong><ArrowRight size={16} aria-hidden="true" /></a>)}</div>
         <div className="involved-bottom"><HandHeart size={24} aria-hidden="true" /><p>Want to support the mission financially? Contact the foundation for official donation instructions and receipt information.</p><Link href="/donate">Contribution information <ArrowRight size={15} aria-hidden="true" /></Link></div>
       </div>
     </section>

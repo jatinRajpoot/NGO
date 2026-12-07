@@ -8,14 +8,24 @@ import {
 } from '../../../lib/portal-auth';
 import { authenticateDonorAccount, getDonorWorkspace } from '../../../lib/portal-store';
 import { jsonNoStore } from '../../../lib/donor-session';
+import { createRateLimiter, getClientIpKey } from '../../../lib/rate-limit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+
+const donorLoginLimiter = createRateLimiter({ windowMs: 10 * 60 * 1000, maxAttempts: 20 });
 
 export async function POST(request) {
   try {
     if (!isSameOrigin(request)) {
       return jsonNoStore({ ok: false, error: 'forbidden_origin' }, 403);
+    }
+    const ipKey = getClientIpKey(request);
+    if (donorLoginLimiter.isBlocked(ipKey)) {
+      return jsonNoStore(
+        { ok: false, error: 'Too many login attempts. Please wait a few minutes and try again.' },
+        429
+      );
     }
     const body = await request.json().catch(() => null);
     const identifier =
@@ -35,9 +45,11 @@ export async function POST(request) {
 
     const donor = await authenticateDonorAccount(identifier, password);
     if (!donor) {
+      donorLoginLimiter.recordFailure(ipKey);
       return jsonNoStore({ ok: false, error: 'Invalid Donor ID, email, or password.' }, 401);
     }
 
+    donorLoginLimiter.clear(ipKey);
     const workspace = await getDonorWorkspace(donor.id);
     const token = createPortalSessionToken('donor', donor.id, donor.tokenVersion || 1);
     const response = jsonNoStore({ ok: true, donor: workspace || donor }, 200);

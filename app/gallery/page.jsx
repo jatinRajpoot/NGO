@@ -8,6 +8,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = {
   title: 'Photo Gallery | GSDD Foundation',
   description: 'Browse photographs in the GSDD Foundation media gallery.',
+  alternates: { canonical: '/gallery/' },
 };
 
 export default async function GalleryPage({ searchParams }) {

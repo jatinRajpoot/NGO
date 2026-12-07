@@ -126,7 +126,7 @@ export default function MobileNavigation({ children }) {
         aria-label="Mobile navigation"
         onClick={handleNavClick}
       >
-        {children}
+        {isOpen ? children : null}
       </nav>
     </details>
   );

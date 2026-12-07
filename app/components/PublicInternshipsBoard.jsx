@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { GraduationCap, CheckCircle2, ShieldCheck, X, Loader2 } from 'lucide-react';
 
@@ -11,6 +11,15 @@ export default function PublicInternshipsBoard({ initialInternships = [] }) {
   const [busy, setBusy] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+
+  useEffect(() => {
+    if (!selected) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setSelected(null);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [selected]);
 
   const handleApply = async (e) => {
     e.preventDefault();
@@ -53,6 +62,11 @@ export default function PublicInternshipsBoard({ initialInternships = [] }) {
         </div>
       )}
 
+      {internships.length === 0 ? (
+        <div style={{ padding: 28, borderRadius: 12, background: '#fff', border: '1px solid #e6e2d8', textAlign: 'center', color: '#475569', fontSize: 14 }}>
+          No internships are open right now. Please check back soon.
+        </div>
+      ) : (
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))', gap: 20 }}>
         {internships.map((item) => {
           const workMode = item.workMode || (item.type === 'Online' ? 'Remote' : item.type === 'Hybrid' ? 'Hybrid' : 'Office');
@@ -78,20 +92,21 @@ export default function PublicInternshipsBoard({ initialInternships = [] }) {
           );
         })}
       </div>
+      )}
 
       {selected && (
-        <div role="dialog" aria-modal="true" style={{ position: 'fixed', inset: 0, zIndex: 1300, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(9,21,47,0.7)', padding: 16 }} onClick={() => setSelected(null)}>
+        <div role="dialog" aria-modal="true" aria-labelledby="internship-modal-title" style={{ position: 'fixed', inset: 0, zIndex: 1300, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(9,21,47,0.7)', padding: 16 }} onClick={() => setSelected(null)}>
           <form onSubmit={handleApply} style={{ width: 'min(460px, 100%)', background: '#fff', borderRadius: 12, padding: 22, display: 'grid', gap: 10 }} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h3 style={{ margin: 0, fontSize: 17 }}>Apply: {selected.title}</h3>
-              <button type="button" onClick={() => setSelected(null)} style={{ background: 'transparent', border: 0 }}><X size={16} /></button>
+              <h2 id="internship-modal-title" style={{ margin: 0, fontSize: 17 }}>Apply: {selected.title}</h2>
+              <button type="button" onClick={() => setSelected(null)} aria-label="Close application modal" style={{ background: 'transparent', border: 0, cursor: 'pointer', minWidth: 36, minHeight: 36, display: 'grid', placeItems: 'center' }}><X size={16} aria-hidden="true" /></button>
             </div>
             {errorMsg && <div role="alert" style={{ padding: 10, borderRadius: 8, background: '#fef2f2', color: '#991b1b', fontSize: 13 }}>{errorMsg}</div>}
-            <input required placeholder="Full Name *" value={form.applicantName} onChange={(e) => setForm({ ...form, applicantName: e.target.value })} style={{ padding: 10, borderRadius: 8, border: '1px solid #cbd5e1' }} />
-            <input required type="email" placeholder="Email Address *" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} style={{ padding: 10, borderRadius: 8, border: '1px solid #cbd5e1' }} />
-            <input required placeholder="Mobile Number *" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} style={{ padding: 10, borderRadius: 8, border: '1px solid #cbd5e1' }} />
-            <input placeholder="Current Qualification (e.g. B.A. / B.C.A.)" value={form.qualification} onChange={(e) => setForm({ ...form, qualification: e.target.value })} style={{ padding: 10, borderRadius: 8, border: '1px solid #cbd5e1' }} />
-            <input placeholder="City / District" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} style={{ padding: 10, borderRadius: 8, border: '1px solid #cbd5e1' }} />
+            <input required aria-label="Full Name" placeholder="Full Name *" value={form.applicantName} onChange={(e) => setForm({ ...form, applicantName: e.target.value })} style={{ padding: 10, borderRadius: 8, border: '1px solid #cbd5e1' }} />
+            <input required type="email" aria-label="Email Address" placeholder="Email Address *" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} style={{ padding: 10, borderRadius: 8, border: '1px solid #cbd5e1' }} />
+            <input required aria-label="Mobile Number" placeholder="Mobile Number *" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} style={{ padding: 10, borderRadius: 8, border: '1px solid #cbd5e1' }} />
+            <input aria-label="Current Qualification" placeholder="Current Qualification (e.g. B.A. / B.C.A.)" value={form.qualification} onChange={(e) => setForm({ ...form, qualification: e.target.value })} style={{ padding: 10, borderRadius: 8, border: '1px solid #cbd5e1' }} />
+            <input aria-label="City or District" placeholder="City / District" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} style={{ padding: 10, borderRadius: 8, border: '1px solid #cbd5e1' }} />
             <button type="submit" disabled={busy} className="button button-blue" style={{ justifyContent: 'center' }}>
               {busy ? <Loader2 size={15} className="spin" /> : null} Submit Internship Application
             </button>

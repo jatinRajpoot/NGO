@@ -7,6 +7,7 @@ import { organization } from '../data/site-data';
 export const metadata = {
   title: 'Contact GSDD Foundation',
   description: 'Contact Global Skills & Digital Development Foundation in Raniganj, Araria, Bihar.',
+  alternates: { canonical: '/contact/' },
 };
 
 export default function ContactPage() {
@@ -16,8 +17,8 @@ export default function ContactPage() {
       <div className="container contact-page-grid">
         <div className="contact-details-panel">
           <p className="eyebrow"><span /> Get in touch</p><h2>We’d be glad to hear from you.</h2>
-          <div className="contact-detail-item"><span><MapPin size={19} aria-hidden="true" /></span><div><strong>Office address</strong><address>{organization.address}</address><a className="detail-small-link" href={`https://maps.google.com/?q=${encodeURIComponent(organization.address)}`} target="_blank" rel="noreferrer">Open Google Maps directions</a></div></div>
-          <div className="contact-detail-item"><span><Phone size={19} aria-hidden="true" /></span><div><strong>Telephone &amp; WhatsApp</strong><a href={`tel:${organization.phoneHref}`}>{organization.phone}</a><a className="detail-small-link" href={`https://wa.me/${organization.phoneHref.replace('+', '')}`} target="_blank" rel="noreferrer">Start direct WhatsApp chat</a></div></div>
+          <div className="contact-detail-item"><span><MapPin size={19} aria-hidden="true" /></span><div><strong>Office address</strong><address>{organization.address}</address><a className="detail-small-link" href={`https://maps.google.com/?q=${encodeURIComponent(organization.address)}`} target="_blank" rel="noopener noreferrer">Open Google Maps directions</a></div></div>
+          <div className="contact-detail-item"><span><Phone size={19} aria-hidden="true" /></span><div><strong>Telephone &amp; WhatsApp</strong><a href={`tel:${organization.phoneHref}`}>{organization.phone}</a><a className="detail-small-link" href={`https://wa.me/${organization.phoneHref.replace('+', '')}`} target="_blank" rel="noopener noreferrer">Start direct WhatsApp chat</a></div></div>
           <div className="contact-detail-item"><span><Mail size={19} aria-hidden="true" /></span><div><strong>Official inquiries</strong><a href={`mailto:${organization.email}`}>{organization.email}</a></div></div>
           <div className="contact-detail-item"><span><Clock size={19} aria-hidden="true" /></span><div><strong>Office working hours</strong><p>Monday to Saturday: 9:00 AM – 6:00 PM IST<br /><small style={{ color: 'var(--gsdd-text-muted)' }}>Emergency community desk open 24/7</small></p></div></div>
           <div className="contact-detail-item"><span><UserRound size={19} aria-hidden="true" /></span><div><strong>Founding leadership</strong><p>Manoj Kumar Bishwas · Founder / CEO<br />Arvind Kumar · Founder / MD</p></div></div>

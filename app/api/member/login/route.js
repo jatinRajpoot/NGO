@@ -8,14 +8,24 @@ import {
 } from '../../../lib/portal-auth';
 import { authenticateMemberAccount, getMemberWorkspace } from '../../../lib/portal-store';
 import { jsonNoStore } from '../../../lib/member-session';
+import { createRateLimiter, getClientIpKey } from '../../../lib/rate-limit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+
+const memberLoginLimiter = createRateLimiter({ windowMs: 10 * 60 * 1000, maxAttempts: 20 });
 
 export async function POST(request) {
   try {
     if (!isSameOrigin(request)) {
       return jsonNoStore({ ok: false, error: 'forbidden_origin' }, 403);
+    }
+    const ipKey = getClientIpKey(request);
+    if (memberLoginLimiter.isBlocked(ipKey)) {
+      return jsonNoStore(
+        { ok: false, error: 'Too many login attempts. Please wait a few minutes and try again.' },
+        429
+      );
     }
     const body = await request.json().catch(() => null);
     const identifier =
@@ -35,9 +45,11 @@ export async function POST(request) {
 
     const member = await authenticateMemberAccount(identifier, password);
     if (!member) {
+      memberLoginLimiter.recordFailure(ipKey);
       return jsonNoStore({ ok: false, error: 'Invalid email/mobile or password.' }, 401);
     }
 
+    memberLoginLimiter.clear(ipKey);
     const workspace = await getMemberWorkspace(member.id);
     const token = createPortalSessionToken('member', member.id, member.tokenVersion || 1);
     const response = jsonNoStore({ ok: true, member: workspace || member }, 200);

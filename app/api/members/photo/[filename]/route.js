@@ -14,6 +14,7 @@ export async function GET(_request, context) {
     headers: {
       ...NO_STORE,
       'Content-Type': data.contentType,
+      'Content-Security-Policy': "default-src 'none'; sandbox",
     },
   });
 }

@@ -72,7 +72,7 @@ export default function ExtendedMembershipForm() {
     return (
       <div style={{ padding: 26, background: '#ecfdf5', border: '1px solid #a7f3d0', borderRadius: 12, marginTop: 28 }}>
         <CheckCircle2 size={36} color="#059669" style={{ marginBottom: 8 }} />
-        <h3 style={{ margin: '0 0 6px' }}>Membership Application Submitted!</h3>
+        <h2 style={{ margin: '0 0 6px' }}>Membership Application Submitted!</h2>
         <p style={{ margin: '0 0 10px', fontSize: 13 }}>
           Registration No: <strong>{created.regNo}</strong> • Designation: {created.designation} • Status: {created.accountStatus}
         </p>
@@ -108,19 +108,20 @@ export default function ExtendedMembershipForm() {
           style={{ display: 'grid', gap: 12 }}
         >
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 210px), 1fr))', gap: 10 }}>
-            <input required placeholder="Full Name *" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }} />
-            <input required type="email" placeholder="Email Address *" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }} />
-            <input required type="password" autoComplete="new-password" minLength={8} maxLength={1024} placeholder="Password (at least 8 characters) *" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }} />
-            <input required placeholder="Mobile Number *" value={form.mobile} onChange={(e) => setForm({ ...form, mobile: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }} />
-            <input placeholder="Referral Code (Optional)" value={form.referralCode} onChange={(e) => setForm({ ...form, referralCode: e.target.value.toUpperCase() })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }} />
-            <select value={form.gender} onChange={(e) => setForm({ ...form, gender: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }}><option>Male</option><option>Female</option><option>Other</option></select>
-            <select value={form.maritalStatus} onChange={(e) => setForm({ ...form, maritalStatus: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }}><option>Single</option><option>Married</option></select>
-            <input placeholder="Blood Group (e.g. O+)" value={form.bloodGroup} onChange={(e) => setForm({ ...form, bloodGroup: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }} />
-            <input placeholder="Occupation" value={form.occupation} onChange={(e) => setForm({ ...form, occupation: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }} />
-            <input placeholder="Aadhaar No (Last 4 or 12 digits)" value={form.aadhaarNumber} onChange={(e) => setForm({ ...form, aadhaarNumber: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }} />
-            <input required placeholder="District *" value={form.district} onChange={(e) => setForm({ ...form, district: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }} />
-            <input required placeholder="State *" value={form.state} onChange={(e) => setForm({ ...form, state: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }} />
+            <input required aria-label="Full Name" placeholder="Full Name *" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }} />
+            <input required type="email" aria-label="Email Address" placeholder="Email Address *" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }} />
+            <input required type="password" aria-label="Password (at least 8 characters)" autoComplete="new-password" minLength={8} maxLength={1024} placeholder="Password (at least 8 characters) *" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }} />
+            <input required aria-label="Mobile Number" placeholder="Mobile Number *" value={form.mobile} onChange={(e) => setForm({ ...form, mobile: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }} />
+            <input aria-label="Referral Code (Optional)" placeholder="Referral Code (Optional)" value={form.referralCode} onChange={(e) => setForm({ ...form, referralCode: e.target.value.toUpperCase() })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }} />
+            <select aria-label="Gender" value={form.gender} onChange={(e) => setForm({ ...form, gender: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }}><option>Male</option><option>Female</option><option>Other</option></select>
+            <select aria-label="Marital Status" value={form.maritalStatus} onChange={(e) => setForm({ ...form, maritalStatus: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }}><option>Single</option><option>Married</option></select>
+            <input aria-label="Blood Group" placeholder="Blood Group (e.g. O+)" value={form.bloodGroup} onChange={(e) => setForm({ ...form, bloodGroup: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }} />
+            <input aria-label="Occupation" placeholder="Occupation" value={form.occupation} onChange={(e) => setForm({ ...form, occupation: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }} />
+            <input aria-label="Aadhaar Number" placeholder="Aadhaar No (Last 4 or 12 digits)" value={form.aadhaarNumber} onChange={(e) => setForm({ ...form, aadhaarNumber: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }} />
+            <input required aria-label="District" placeholder="District *" value={form.district} onChange={(e) => setForm({ ...form, district: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }} />
+            <input required aria-label="State" placeholder="State *" value={form.state} onChange={(e) => setForm({ ...form, state: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }} />
             <select
+              aria-label="Membership Designation"
               value={form.designation}
               onChange={(e) => {
                 const d = designations.find((x) => x.title === e.target.value);
@@ -136,8 +137,8 @@ export default function ExtendedMembershipForm() {
             </select>
           </div>
           <div>
-            <label style={{ fontSize: 12, fontWeight: 700, display: 'block', marginBottom: 4 }}>Profile Photo (JPG/PNG/WebP &le; 2 MB)</label>
-            <input type="file" accept="image/jpeg,image/png,image/gif,image/webp" onChange={(e) => setPhoto(e.target.files?.[0] || null)} />
+            <label htmlFor="ext-member-photo" style={{ fontSize: 12, fontWeight: 700, display: 'block', marginBottom: 4 }}>Profile Photo (JPG/PNG/WebP &le; 2 MB)</label>
+            <input id="ext-member-photo" type="file" accept="image/jpeg,image/png,image/gif,image/webp" onChange={(e) => setPhoto(e.target.files?.[0] || null)} />
           </div>
           <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
             <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />

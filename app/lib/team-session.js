@@ -137,7 +137,7 @@ export function sanitizeTeamMember(account) {
 export async function authenticateTeamMember(identifier, password) {
   const term = String(identifier || '').trim().toLowerCase();
   const normalizedPhone = term.replace(/\s+/g, '');
-  if (!term || typeof password !== 'string' || password.length === 0) return null;
+  if (!term || typeof password !== 'string' || password.length === 0 || password.length > 512) return null;
 
   const accounts = await getTeamAccounts();
   const account = accounts.find(
@@ -146,23 +146,24 @@ export async function authenticateTeamMember(identifier, password) {
       String(m.id || '').toLowerCase() === term ||
       String(m.phone || '').replace(/\s+/g, '').toLowerCase() === normalizedPhone
   );
-  if (!account) return null;
 
-  // Check per-account stored hash first
-  if (account.passwordHash) {
-    const ok = await verifyTeamPassword(password, account.passwordHash);
-    return ok ? { member: sanitizeTeamMember(account), tokenVersion: Number(account.tokenVersion || 1) } : null;
+  // Per-account stored hash takes precedence; run constant-time scrypt even when missing.
+  if (!account || account.passwordHash) {
+    const ok = await verifyTeamPassword(password, account?.passwordHash || null);
+    return account && ok ? { member: sanitizeTeamMember(account), tokenVersion: Number(account.tokenVersion || 1) } : null;
   }
 
   // Otherwise check explicitly configured server secret for executive portal
   const envMemberKey = `TEAM_PASSWORD_${String(account.id || '').replace(/[^A-Za-z0-9]/g, '_').toUpperCase()}`;
   const configuredSecret = (process.env[envMemberKey] || process.env.TEAM_PORTAL_PASSWORD || '').trim();
+  await deriveKey(password, '00000000000000000000000000000000');
   if (configuredSecret.length < 8) {
     return null;
   }
 
-  const expectedHash = await hashTeamPassword(configuredSecret);
-  const ok = await verifyTeamPassword(password, expectedHash);
+  const a = Buffer.from(password, 'utf8');
+  const b = Buffer.from(configuredSecret, 'utf8');
+  const ok = a.length === b.length && timingSafeEqual(a, b);
   return ok ? { member: sanitizeTeamMember(account), tokenVersion: Number(account.tokenVersion || 1) } : null;
 }
 

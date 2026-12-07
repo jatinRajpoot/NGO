@@ -6,6 +6,7 @@ import { credentials, organization } from '../data/site-data';
 export const metadata = {
   title: 'Transparency & Governance | GSDD Foundation',
   description: 'Statutory identifiers and governance information for Global Skills & Digital Development Foundation.',
+  alternates: { canonical: '/transparency/' },
 };
 
 export default function TransparencyPage() {

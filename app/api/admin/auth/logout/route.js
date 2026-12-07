@@ -6,6 +6,7 @@ import {
   isSameOrigin,
   revokeAdminSession,
 } from '../../../../lib/admin-auth';
+import { PANEL_UNLOCK_COOKIE } from '../../../../lib/panel-token';
 
 export const runtime = 'nodejs';
 
@@ -45,6 +46,14 @@ export async function POST(request) {
     const response = send({ ok: true }, 200);
     response.cookies.set({
       name: ADMIN_COOKIE_NAME,
+      value: '',
+      ...baseCookieOpts,
+      secure: Boolean(baseCookieOpts.secure || isHttps),
+      maxAge: 0,
+      expires: new Date(0),
+    });
+    response.cookies.set({
+      name: PANEL_UNLOCK_COOKIE,
       value: '',
       ...baseCookieOpts,
       secure: Boolean(baseCookieOpts.secure || isHttps),

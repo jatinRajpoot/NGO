@@ -202,7 +202,7 @@ export default function PublicPostsFeed({
                       >
                         <img
                           src={normalizeAssetUrl(hero.src)}
-                          alt={hero.originalName || post.title}
+                          alt={hero.caption || `${post.title} cover photograph`}
                           loading="lazy"
                         />
                         {imgs.length > 1 && (
@@ -337,7 +337,7 @@ export default function PublicPostsFeed({
               <img
                 src={normalizeAssetUrl(lightbox.images[lightbox.index]?.src)}
                 alt={
-                  lightbox.images[lightbox.index]?.originalName ||
+                  lightbox.images[lightbox.index]?.caption ||
                   `${lightbox.title} photo ${lightbox.index + 1}`
                 }
               />

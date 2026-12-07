@@ -36,11 +36,12 @@ export async function confirmMemberPasswordReset({ token, newPassword }) {
   if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(token) || typeof newPassword !== 'string' || newPassword.length < 8 || newPassword.length > 1024) {
     return { ok: false, status: 400, error: 'A valid emailed reset code and a password of 8 to 1024 characters are required.' };
   }
-  const passwordHash = await hashPassword(newPassword);
+  const tokenHash = digest(token);
   return portalRecordStore.run(collection, async () => {
     const resets = await portalRecordStore.read(collection, () => []);
-    const record = resets.find(r => r.tokenHash === digest(token) && !r.used && r.expiresAt > Date.now() && r.memberId);
+    const record = resets.find(r => r.tokenHash === tokenHash && !r.used && r.expiresAt > Date.now() && r.memberId);
     if (!record) return { ok: false, status: 400, error: 'This reset code is invalid, expired or already used. Request another code.' };
+    const passwordHash = await hashPassword(newPassword);
     record.used = true;
     await portalRecordStore.write(collection, resets);
     return memberAccountStore.run(async () => {

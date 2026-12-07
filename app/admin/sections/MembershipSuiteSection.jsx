@@ -411,7 +411,16 @@ export default function MembershipSuiteSection({ notify, initialModule = 'member
                   </button>
                 )}
                 <a href="/api/admin/membership-suite/designations/?export=csv" className="adm-btn adm-btn-sm adm-btn-outline"><Download size={13} /> Export</a>
-                <button type="button" className="adm-btn adm-btn-primary adm-btn-sm" onClick={() => setDesModal(true)}><Plus size={14} /> Add Designation</button>
+                <button
+                  type="button"
+                  className="adm-btn adm-btn-primary adm-btn-sm"
+                  onClick={() => {
+                    setDesForm({ id: '', title: '', feeRs: 500, validityYears: 1, renewalFeeRs: 500, benefitsSummary: '', status: 1 });
+                    setDesModal(true);
+                  }}
+                >
+                  <Plus size={14} aria-hidden="true" /> Add Designation
+                </button>
               </div>
             </div>
             <div className="adm-table-wrap">
@@ -432,7 +441,7 @@ export default function MembershipSuiteSection({ notify, initialModule = 'member
                       <td>Rs. {d.renewalFeeRs}</td>
                       <td><span className={`adm-badge ${Number(d.status) === 1 ? 'green' : 'gray'}`}>{Number(d.status) === 1 ? 'Active' : 'Inactive'}</span></td>
                       <td>
-                        <button type="button" className="adm-btn adm-btn-sm adm-btn-outline" onClick={() => { setDesForm(d); setDesModal(true); }}><Edit2 size={13} /></button>
+                        <button type="button" aria-label={`Edit designation ${d.title}`} className="adm-btn adm-btn-sm adm-btn-outline" onClick={() => { setDesForm(d); setDesModal(true); }}><Edit2 size={13} aria-hidden="true" /></button>
                       </td>
                     </tr>
                   ))}
@@ -670,7 +679,7 @@ export default function MembershipSuiteSection({ notify, initialModule = 'member
           <form
             onSubmit={async (e) => {
               e.preventDefault();
-              if (await jsonReq('/api/admin/membership-suite/designations/', 'POST', desForm, 'Designation saved.')) setDesModal(false);
+              if (await jsonReq('/api/admin/membership-suite/designations/', desForm.id ? 'PATCH' : 'POST', desForm, 'Designation saved.')) setDesModal(false);
             }}
             style={{ width: 'min(440px, 100%)', background: '#fff', borderRadius: 12, padding: 20, display: 'grid', gap: 10 }}
             onClick={(e) => e.stopPropagation()}

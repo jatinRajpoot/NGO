@@ -7,6 +7,7 @@ import { organization } from '../data/site-data';
 export const metadata = {
   title: 'Certificate Verification & Recipient Portal | GSDD Foundation',
   description: 'Verify GSDD Foundation visitor certificates, member IDs, receipts, and appointment letters via QR code or official registry lookup.',
+  alternates: { canonical: '/verify/' },
 };
 
 export default function VerifyPage() {
@@ -34,9 +35,9 @@ export default function VerifyPage() {
             <span style={{ fontSize: '11px', fontWeight: '800', letterSpacing: '0.08em', textTransform: 'uppercase', color: '#1E40AF', display: 'block', marginBottom: '4px' }}>
               Statutory Quick Lookup
             </span>
-            <h3 style={{ margin: '0 0 6px', fontSize: '18px', color: '#0F172A' }}>
+            <h2 style={{ margin: '0 0 6px', fontSize: '18px', color: '#0F172A' }}>
               Direct Document Reference Check
-            </h3>
+            </h2>
             <p style={{ margin: 0, fontSize: '13px', color: '#64748B' }}>
               Check appointment letters, volunteer certificates, and donation receipt numbers.
             </p>

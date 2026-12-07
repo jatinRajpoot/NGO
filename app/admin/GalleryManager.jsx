@@ -320,6 +320,7 @@ export default function GalleryManager({ id = 'gallery', className = '' } = {}) 
   const uploadAbortRef = useRef(null);
   const deleteAbortRef = useRef(null);
   const previewUrlRef = useRef(null);
+  const editPreviewUrlRef = useRef(null);
   const uploadErrorRef = useRef(null);
   const deleteErrorRef = useRef(null);
 
@@ -327,6 +328,10 @@ export default function GalleryManager({ id = 'gallery', className = '' } = {}) 
   useEffect(() => {
     previewUrlRef.current = previewUrl;
   }, [previewUrl]);
+
+  useEffect(() => {
+    editPreviewUrlRef.current = editPreviewUrl;
+  }, [editPreviewUrl]);
 
   // Track mount status and cleanup on unmount
   useEffect(() => {
@@ -337,6 +342,9 @@ export default function GalleryManager({ id = 'gallery', className = '' } = {}) 
       if (uploadAbortRef.current) uploadAbortRef.current.abort();
       if (deleteAbortRef.current) deleteAbortRef.current.abort();
       if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+      if (editPreviewUrlRef.current && editPreviewUrlRef.current.startsWith('blob:')) {
+        URL.revokeObjectURL(editPreviewUrlRef.current);
+      }
     };
   }, []);
 
@@ -735,6 +743,9 @@ export default function GalleryManager({ id = 'gallery', className = '' } = {}) 
     }
 
     setEditFile(selectedFile);
+    if (editPreviewUrlRef.current && editPreviewUrlRef.current.startsWith('blob:')) {
+      URL.revokeObjectURL(editPreviewUrlRef.current);
+    }
     try {
       const url = URL.createObjectURL(selectedFile);
       setEditPreviewUrl(url);

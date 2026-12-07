@@ -1,8 +1,9 @@
 import GalleryPage from '../gallery/page';
 
 export const metadata = {
-  title: 'Photo Gallery | GSDD Foundation',
-  description: 'Browse photographs in the GSDD Foundation media gallery.',
+  title: 'Activities & Community Media | GSDD Foundation',
+  description: 'Explore photographs and community activity highlights from GSDD Foundation.',
+  alternates: { canonical: '/activities/' },
 };
 
 export default function ActivitiesPage() {

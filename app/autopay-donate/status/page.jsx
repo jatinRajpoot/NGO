@@ -48,6 +48,7 @@ export default function AutoPayStatusPage() {
           >
             <input
               required
+              aria-label="Auto-Pay mandate reference"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Enter your mandate reference"

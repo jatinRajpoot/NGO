@@ -1,14 +1,30 @@
 'use client';
 
-import { useState } from 'react';
-import { Phone, MessageCircle, X, ShieldCheck, ArrowRight, Clock } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import { Phone, MessageCircle, X, ArrowRight, Clock } from 'lucide-react';
 import { organization } from '../data/site-data';
 
 export default function FloatingWhatsApp() {
   const [isOpen, setIsOpen] = useState(false);
+  const triggerRef = useRef(null);
+  const closeBtnRef = useRef(null);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    closeBtnRef.current?.focus();
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setIsOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [isOpen]);
 
   const cleanPhone = organization.phoneHref.replace(/\+/g, '');
-  
+
   function getWhatsAppHref(message) {
     return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
   }
@@ -16,21 +32,25 @@ export default function FloatingWhatsApp() {
   return (
     <div className="floating-whatsapp-container no-print" data-no-translate>
       {isOpen && (
-        <div className="floating-whatsapp-popup" role="dialog" aria-modal="true" aria-label="WhatsApp & Helpline Direct Connect">
+        <div className="floating-whatsapp-popup" role="dialog" aria-label="WhatsApp & Helpline Direct Connect">
           <div className="fwa-header">
             <div className="fwa-avatar-row">
-              <div className="fwa-avatar">GSDD</div>
+              <div className="fwa-avatar" aria-hidden="true">GSDD</div>
               <div>
-                <h4>GSDD Foundation</h4>
+                <p style={{ margin: 0, fontWeight: 700, fontSize: '15px', lineHeight: 1.25 }}>GSDD Foundation</p>
                 <span className="fwa-status">
                   <span className="online-dot" aria-hidden="true" /> Official NGO Support
                 </span>
               </div>
             </div>
             <button
+              ref={closeBtnRef}
               type="button"
               className="fwa-close-btn"
-              onClick={() => setIsOpen(false)}
+              onClick={() => {
+                setIsOpen(false);
+                triggerRef.current?.focus();
+              }}
               aria-label="Close WhatsApp chat popup"
             >
               <X size={18} aria-hidden="true" />
@@ -49,7 +69,7 @@ export default function FloatingWhatsApp() {
               <a
                 href={getWhatsAppHref('Hello GSDD Foundation, I would like information regarding Membership and Registration.')}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="fwa-option-chip"
               >
                 <span>Membership &amp; Registration</span>
@@ -59,7 +79,7 @@ export default function FloatingWhatsApp() {
               <a
                 href={getWhatsAppHref('Hello GSDD Foundation, I want to make an online donation and receive my 80G tax receipt.')}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="fwa-option-chip"
               >
                 <span>Donation &amp; 80G Tax Exemption</span>
@@ -69,7 +89,7 @@ export default function FloatingWhatsApp() {
               <a
                 href={getWhatsAppHref('Hello GSDD Foundation, I want to verify a document or request a visitor certificate.')}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="fwa-option-chip"
               >
                 <span>Certificate Request / Verification</span>
@@ -89,7 +109,7 @@ export default function FloatingWhatsApp() {
             <a
               href={getWhatsAppHref('Hello GSDD Foundation, I am reaching out from your website.')}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="fwa-wa-btn"
               aria-label="Start WhatsApp Chat"
             >
@@ -110,6 +130,7 @@ export default function FloatingWhatsApp() {
         </a>
 
         <button
+          ref={triggerRef}
           type="button"
           className="floating-wa-trigger"
           onClick={() => setIsOpen(!isOpen)}

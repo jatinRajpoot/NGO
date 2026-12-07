@@ -736,7 +736,7 @@
 
 .receipt-detail-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
   gap: 12px 24px;
   font-size: 12px;
   margin-bottom: 20px;
@@ -783,8 +783,10 @@
 
 .receipt-footer-signatures {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: flex-end;
+  gap: 16px;
   margin-top: 32px;
   padding-top: 16px;
 }

@@ -125,18 +125,18 @@
 .cert-presentation-text { font-size: 13px; color: #475569; font-style: italic; margin: 14px 0 8px; }
 .cert-recipient-name { font-family: var(--display); font-size: 28px; font-weight: 800; color: #0F172A; margin: 10px 0; border-bottom: 1px dashed #CBD5E1; display: inline-block; padding: 0 24px 6px; }
 .cert-body-text { font-size: 14px; line-height: 1.7; color: #334155; max-width: 620px; margin: 16px auto 24px; }
-.cert-meta-grid { display: flex; justify-content: space-around; font-size: 12px; background: #F8FAFC; border: 1px solid #E2E8F0; padding: 12px; border-radius: 6px; margin: 20px 0; }
+.cert-meta-grid { display: flex; flex-wrap: wrap; justify-content: space-around; gap: 12px; font-size: 12px; background: #F8FAFC; border: 1px solid #E2E8F0; padding: 12px; border-radius: 6px; margin: 20px 0; }
 .cert-meta-item strong { display: block; color: #0F172A; font-size: 13px; }
-.cert-footer-row { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 32px; padding-top: 18px; }
+.cert-footer-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; margin-top: 32px; padding-top: 18px; }
 .cert-sign-box { text-align: center; }
-.cert-sign-line { width: 140px; border-top: 1px solid #475569; margin-bottom: 4px; }
+.cert-sign-line { width: min(140px, 100%); border-top: 1px solid #475569; margin-bottom: 4px; }
 .cert-sign-label { font-size: 11px; font-weight: 700; color: #0F172A; }
 .cert-sign-sub { font-size: 9px; color: #64748B; }
 
 /* Appointment Letter (Feature 10) */
-.appointment-letter-paper { max-width: 760px; margin: 20px auto; background: #FFF; border: 1px solid #CBD5E1; padding: 44px 48px; box-shadow: 0 4px 20px rgba(0,0,0,0.06); font-family: inherit; line-height: 1.6; color: #1E293B; }
-.apt-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #0F172A; padding-bottom: 16px; margin-bottom: 24px; }
-.apt-ref-row { display: flex; justify-content: space-between; font-size: 12px; color: #475569; margin-bottom: 20px; font-weight: 500; }
+.appointment-letter-paper { max-width: 760px; margin: 20px auto; background: #FFF; border: 1px solid #CBD5E1; padding: clamp(20px, 4vw, 44px) clamp(16px, 4vw, 48px); box-shadow: 0 4px 20px rgba(0,0,0,0.06); font-family: inherit; line-height: 1.6; color: #1E293B; }
+.apt-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 2px solid #0F172A; padding-bottom: 16px; margin-bottom: 24px; }
+.apt-ref-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 12px; color: #475569; margin-bottom: 20px; font-weight: 500; }
 .apt-recipient { font-size: 13px; margin-bottom: 20px; line-height: 1.5; }
 .apt-subject { font-size: 14px; font-weight: 700; color: #0F172A; margin: 20px 0; background: #F1F5F9; padding: 8px 12px; border-left: 4px solid var(--gsdd-navy-dark); }
 .apt-body { font-size: 13px; color: #334155; line-height: 1.7; margin-bottom: 24px; }
