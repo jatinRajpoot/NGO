@@ -194,8 +194,18 @@ export async function readPostImage(filename) {
   return { buffer: readFileSync(imgPath), contentType };
 }
 
+function decodeHtmlEntities(input) {
+  return String(input || '')
+    .replace(/&#x([0-9a-f]+);?/gi, (_, hex) => String.fromCodePoint(parseInt(hex, 16) || 0))
+    .replace(/&#([0-9]+);?/g, (_, dec) => String.fromCodePoint(parseInt(dec, 10) || 0))
+    .replace(/&colon;/gi, ':')
+    .replace(/&tab;/gi, '\t')
+    .replace(/&newline;/gi, '\n')
+    .replace(/&amp;/gi, '&');
+}
+
 function isSafeHttpOrRelativeUrl(url) {
-  const clean = String(url || '').trim();
+  const clean = decodeHtmlEntities(url).trim();
   if (!clean || /[\u0000-\u001f\u007f]/.test(clean)) return false;
   if (clean.startsWith('/') && !clean.startsWith('//') && !clean.startsWith('/\\')) return true;
   try {
@@ -208,7 +218,7 @@ function isSafeHttpOrRelativeUrl(url) {
 
 function isSafeEmbedVideoUrl(url) {
   try {
-    const parsed = new URL(String(url || '').trim());
+    const parsed = new URL(decodeHtmlEntities(url).trim());
     if (parsed.protocol !== 'https:') return false;
     const host = parsed.hostname.toLowerCase();
     if (host === 'www.youtube.com' || host === 'youtube.com' || host === 'www.youtube-nocookie.com') {

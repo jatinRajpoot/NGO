@@ -1,3 +1,4 @@
+import { NextResponse } from 'next/server';
 import {
   DONOR_COOKIE_NAME,
   PORTAL_SESSION_MAX_AGE,
@@ -7,15 +8,25 @@ import {
   portalCookieOptions,
 } from '../../../lib/portal-auth';
 import { registerDonorAccount } from '../../../lib/portal-store';
-import { jsonNoStore } from '../../../lib/donor-session';
+import { NO_STORE_HEADERS, jsonNoStore } from '../../../lib/donor-session';
+import { createRateLimiter, getClientIpKey } from '../../../lib/rate-limit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+
+const registerLimiter = createRateLimiter({ maxAttempts: 30 });
 
 export async function POST(request) {
   try {
     if (!isSameOrigin(request)) {
       return jsonNoStore({ ok: false, error: 'forbidden_origin' }, 403);
+    }
+    const limit = registerLimiter.consume(getClientIpKey(request));
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { ok: false, error: 'Too many registration attempts. Please try again later.' },
+        { status: 429, headers: { ...NO_STORE_HEADERS, 'Retry-After': String(limit.retryAfter) } }
+      );
     }
     const body = await request.json().catch(() => null);
     if (!body || typeof body !== 'object') {

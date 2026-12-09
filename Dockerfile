@@ -2,7 +2,6 @@ FROM node:22-bookworm-slim AS builder
 
 WORKDIR /app
 
-# Install exactly the locked dependency tree. No dev dependencies are declared.
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 
@@ -32,22 +31,22 @@ RUN rm -rf \
       /usr/local/bin/yarn \
       /usr/local/bin/yarnpkg
 
-# The image optimizer writes to .next/cache at runtime, so .next is owned by the
-# unprivileged runtime user. Everything else stays root-owned and read-only.
-COPY --from=builder /app/package.json ./package.json
-COPY --from=builder /app/next.config.mjs ./next.config.mjs
-COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder --chown=node:node /app/.next ./.next
+# Copy only the Next.js standalone server output (traced minimal production
+# dependencies, no devDependencies like Playwright, and no build cache).
+COPY --from=builder /app/.next/standalone ./
+COPY --from=builder /app/.next/static ./.next/static
 COPY --from=builder /app/public ./public
 
-RUN mkdir -p /app/.data && chown -R node:node /app/.data
+# Writable runtime directories for the Next.js image optimizer cache and local
+# fallback storage; application source and binaries remain root-owned read-only.
+RUN mkdir -p /app/.next/cache /app/.data && chown -R node:node /app/.next/cache /app/.data
 
 USER node
 
 EXPOSE 8080
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 CMD ["node", "-e", "fetch('http://127.0.0.1:' + (process.env.PORT || '8080') + '/').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 CMD ["node", "-e", "fetch('http://127.0.0.1:' + (process.env.PORT || '8080') + '/api/health/').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
 
-# Run Next directly instead of through `npm run start` so Node is PID 1 and
-# receives Cloud Run's SIGTERM for a clean shutdown.
-CMD ["node", "./node_modules/next/dist/bin/next", "start", "--hostname", "0.0.0.0"]
+# Run the standalone Next.js server directly as PID 1 for faster Cloud Run cold
+# starts and clean SIGTERM handling.
+CMD ["node", "server.js"]
