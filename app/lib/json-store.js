@@ -1,9 +1,9 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { randomUUID } from 'node:crypto';
-import { existsSync, readFileSync, writeFileSync, renameSync, unlinkSync } from 'node:fs';
+import { readFile, rename, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
-const isMissing = error => Number(error?.code || error?.statusCode || error?.status) === 404;
+const isMissing = error => error?.code === 'ENOENT' || Number(error?.code || error?.statusCode || error?.status) === 404;
 const isConflict = error => Number(error?.code || error?.statusCode || error?.status) === 412;
 
 function parseJson(raw) {
@@ -20,7 +20,12 @@ export function createJsonStore({ prefix, getBucket, getDirectory, filename = na
     const bucket = getBucket();
     if (!bucket) {
       const target = path.join(getDirectory(), filename(name));
-      return existsSync(target) ? { data: parseJson(readFileSync(target, 'utf8')), generation: null } : { generation: 0 };
+      try {
+        return { data: parseJson(await readFile(target, 'utf8')), generation: null };
+      } catch (error) {
+        if (error?.code === 'ENOENT') return { generation: 0 };
+        throw error;
+      }
     }
     const key = `${prefix}/${filename(name)}`;
     for (let attempt = 0; attempt < 12; attempt++) {
@@ -40,7 +45,7 @@ export function createJsonStore({ prefix, getBucket, getDirectory, filename = na
   }
 
   async function save(name, data, generation) {
-    const payload = JSON.stringify(data, null, 2);
+    const payload = JSON.stringify(data);
     const bucket = getBucket();
     if (bucket) {
       try {
@@ -57,10 +62,10 @@ export function createJsonStore({ prefix, getBucket, getDirectory, filename = na
     const target = path.join(getDirectory(), filename(name));
     const temporary = `${target}.tmp.${randomUUID()}`;
     try {
-      writeFileSync(temporary, payload, { encoding: 'utf8', mode: 0o600 });
-      renameSync(temporary, target);
+      await writeFile(temporary, payload, { encoding: 'utf8', mode: 0o600 });
+      await rename(temporary, target);
     } finally {
-      try { unlinkSync(temporary); } catch {}
+      await unlink(temporary).catch(() => {});
     }
   }
 

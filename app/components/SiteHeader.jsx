@@ -117,6 +117,7 @@ function DesktopNavItem({ item, activeHref, currentPath }) {
   const menuRef = useRef(null);
 
   useEffect(() => {
+    if (!isOpen) return undefined;
     function handleClickOutside(e) {
       if (containerRef.current && !containerRef.current.contains(e.target)) {
         setIsDismissed(false);
@@ -125,7 +126,7 @@ function DesktopNavItem({ item, activeHref, currentPath }) {
     }
     document.addEventListener('pointerdown', handleClickOutside);
     return () => document.removeEventListener('pointerdown', handleClickOutside);
-  }, []);
+  }, [isOpen]);
 
   if (!item.children) {
     return (

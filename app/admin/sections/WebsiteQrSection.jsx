@@ -28,6 +28,9 @@ export default function WebsiteQrSection({ notify }) {
     }
   }, [targetUrl]);
 
+  const safeFgColor = /^#[0-9a-f]{6}$/i.test(fgColor) ? fgColor : '#09152f';
+  const safeBgColor = /^#[0-9a-f]{6}$/i.test(bgColor) ? bgColor : '#ffffff';
+
   const svgMarkup = useMemo(() => {
     if (!qrResult.ok) return '';
     const quiet = 4;
@@ -36,12 +39,12 @@ export default function WebsiteQrSection({ notify }) {
     qrResult.modules.forEach((row, r) => {
       row.forEach((cell, c) => {
         if (cell) {
-          rects.push(`<rect x="${c + quiet}" y="${r + quiet}" width="1" height="1" fill="${fgColor}" />`);
+          rects.push(`<rect x="${c + quiet}" y="${r + quiet}" width="1" height="1" fill="${safeFgColor}" />`);
         }
       });
     });
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" width="320" height="320" shape-rendering="crispEdges"><rect width="${total}" height="${total}" fill="${bgColor}" />${rects.join('')}</svg>`;
-  }, [qrResult, fgColor, bgColor]);
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" width="320" height="320" shape-rendering="crispEdges"><rect width="${total}" height="${total}" fill="${safeBgColor}" />${rects.join('')}</svg>`;
+  }, [qrResult, safeFgColor, safeBgColor]);
 
   const handleDownloadSvg = () => {
     if (!svgMarkup) return;
@@ -228,12 +231,37 @@ export default function WebsiteQrSection({ notify }) {
             <div
               style={{
                 padding: 16,
-                background: bgColor,
+                background: safeBgColor,
                 border: '1px solid #cbd5e1',
                 borderRadius: 14,
               }}
-              dangerouslySetInnerHTML={{ __html: svgMarkup }}
-            />
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox={`0 0 ${qrResult.size + 8} ${qrResult.size + 8}`}
+                width="320"
+                height="320"
+                shapeRendering="crispEdges"
+                role="img"
+                aria-label={`QR code for ${qrResult.value}`}
+              >
+                <rect width={qrResult.size + 8} height={qrResult.size + 8} fill={safeBgColor} />
+                {qrResult.modules.map((row, r) =>
+                  row.map((cell, c) =>
+                    cell ? (
+                      <rect
+                        key={`${r}-${c}`}
+                        x={c + 4}
+                        y={r + 4}
+                        width="1"
+                        height="1"
+                        fill={safeFgColor}
+                      />
+                    ) : null
+                  )
+                )}
+              </svg>
+            </div>
           ) : (
             <p style={{ color: '#dc2626', fontSize: 13 }}>{qrResult.error}</p>
           )}

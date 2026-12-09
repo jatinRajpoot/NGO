@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { verifyDocumentCode } from '../../../lib/portal-store';
+import { createRateLimiter, getClientIpKey } from '../../../lib/rate-limit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -9,8 +10,17 @@ const NO_STORE = {
   'X-Content-Type-Options': 'nosniff',
 };
 
+const verifyLimiter = createRateLimiter({ maxAttempts: 120 });
+
 export async function GET(request) {
   try {
+    const limit = verifyLimiter.consume(getClientIpKey(request));
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { ok: false, error: 'Too many verification requests. Please try again shortly.' },
+        { status: 429, headers: { ...NO_STORE, 'Retry-After': String(limit.retryAfter) } }
+      );
+    }
     const url = new URL(request.url);
     const code = url.searchParams.get('code') || url.searchParams.get('id') || '';
     if (!code.trim()) {
@@ -25,6 +35,13 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
+    const limit = verifyLimiter.consume(getClientIpKey(request));
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { ok: false, error: 'Too many verification requests. Please try again shortly.' },
+        { status: 429, headers: { ...NO_STORE, 'Retry-After': String(limit.retryAfter) } }
+      );
+    }
     const body = await request.json().catch(() => null);
     const code = body?.code || body?.id || body?.query || '';
     if (!String(code).trim()) {
