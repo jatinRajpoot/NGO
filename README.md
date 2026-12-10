@@ -1,44 +1,53 @@
 # GSDD Foundation
 
-Next.js App Router website and authenticated photo gallery administration for Global Skills & Digital Development Foundation.
+Public website plus authenticated member, donor, team, coordinator, and admin portals for the Global Skills & Digital Development Foundation.
 
-Use Node.js 22 LTS and install the locked dependencies with `npm ci`. Run `npm run dev` for local development. Copy `.env.example` to `.env.local` and configure admin credentials to use `/admin/`. The public website remains available when admin credentials are absent; administration fails closed.
+**Stack:** Next.js (App Router, React server components) on Node.js 22, with Google Cloud Storage for durable uploads/records. Five production dependencies (`next`, `react`, `react-dom`, `lucide-react`, `@google-cloud/storage`) and one dev dependency (`@playwright/test`). No static export — the Next.js server runtime is required.
 
-## Release checks
-
-Run these commands sequentially with no other Next process using this checkout:
+## Quick start
 
 ```sh
-npm run check
-npm run test:admin
-npm run test:storage
-npm run build
-npm run test:public
-npm run test:review
-npm run test:features
-npx playwright install chromium
-npm run test:ui
+npm ci            # install locked dependencies
+cp .env.example .env.local   # then fill in secrets (see Environment)
+npm run dev       # local development server
+```
+
+Copy `.env.example` to `.env.local` and configure admin credentials to use `/admin/`. The public website remains available when admin credentials are absent; administration fails closed.
+
+## Environment
+
+| Variable | Required | Notes |
+| --- | --- | --- |
+| `ADMIN_USERNAME` / `ADMIN_PASSWORD_HASH` | Admin login | Hash via `node scripts/create-admin-password.mjs` (scrypt `salt:hash`). |
+| `ADMIN_SESSION_SECRET`, `PORTAL_SESSION_SECRET`, `TEAM_SESSION_SECRET` | Production | HMAC signing keys, **32+ characters each**; app fails fast naming the variable when missing/short in production. Fallback chain applies outside production only. |
+| `GALLERY_BUCKET` | Production | GCS bucket for uploads/metadata; writes fail closed without it. Local dev falls back to `.data/gallery/`. Optional `*_DATA_DIR` overrides exist for tests (see `.env.example`). |
+| `ENABLE_SANDBOX_PAYMENTS` | No | Sandbox checkout simulation; disabled in production unless `true`. Never creates real donations/receipts/mandates. |
+| `ENABLE_DEMO_SEED_DATA` (`GSDD_DEMO_DATA=1` legacy) | No | Demo seed data; production starts with empty collections unless enabled. Never enable with real data. |
+| `RESEND_API_KEY` + `NOTIFICATION_FROM_EMAIL`, or `NOTIFICATION_WEBHOOK_URL` | Recovery only | One delivery path for password-reset codes (30-min expiry, hashed, single-use). Without either, the UI directs members to the office. |
+
+See [.env.example](.env.example) for generation commands and security notes, and [docs/admin-gallery-setup.md](docs/admin-gallery-setup.md) for admin/gallery IAM, rotation, and backup guidance.
+
+## Commands
+
+```sh
+npm run check        # syntax-parse all app/scripts/tests sources
+npm run lint         # zero-dep invariant linter (scripts/lint-source.mjs)
+npm run test:waves   # wave unit suites A1, A2, B1, B2, B3, D
+npm run build        # production build
+npm run test:smoke   # characterization smoke (source + store level)
+npm run test:admin / test:storage / test:public / test:review / test:features
+npx playwright install chromium && npm run test:ui
 npm audit --omit=dev
 ```
 
-`check` parses application, scripts and test sources; it is a syntax check, not a full lint or type check. The admin integration test uses temporary credentials and isolated local storage. The public smoke test and UI regression tests require a production build. The UI tests start a temporary production server on port 3100 and check homepage image containment, carousel controls and gallery navigation at desktop, tablet and mobile widths. Set `BASE_URL` to test an already-running server instead. Playwright failure screenshots and traces are saved in the ignored `test-results/` directory. Review responsive layout, keyboard navigation, language switching and email handoffs in a browser before release. Visitor enquiries create server-backed tickets visible in the admin support queue. Some other contact controls prepare email or WhatsApp drafts; opening a draft does not confirm delivery.
+Run release checks sequentially with no other Next process using this checkout; UI regression tests start a temporary production server on port 3100 (`BASE_URL` overrides). Screenshots/traces land in the ignored `test-results/` directory. `lint` enforces: `target="_blank"` requires `noopener`, `dangerouslySetInnerHTML` only via `sanitizeRichHtml(...)` or JSON-LD, no new empty `catch {}` in `app/lib`/`app/api`, and no demo PAN/secret literals outside gated seed helpers.
+
+## Architecture notes
+
+- **Caching/ISR:** public pages revalidate through `app/lib/revalidate-public.js` (best-effort `revalidatePath` wrappers); server-side reads share `app/lib/read-cache.js`. Route transitions show accessible `loading.jsx` states (`role="status"`, `aria-busy`) at root, admin, donor, and member segments.
+- **Records & safety:** JSON updates use GCS generation preconditions with read-modify-write retries; new public references are independent of collection length. Member registration/approval/blocking/recovery/login share one account ledger; legacy records import into canonical portal collections on first access (existing portal credentials win; completed imports are marked so deletions are not resurrected). Keep a bucket backup before releases that change stored data.
+- **Payments:** sandbox checkout is a simulation only. AutoPay registration stays pending without a verified provider; staff verify actual submitted payments in Donation Management before issuing receipts. No Flask proxy or local port-5000 service is required — the app uses native Next.js certificate APIs. The optional Flask backend remains separate with its own session/security boundaries (`python tests/test_backend_security.py`).
 
 ## Production
 
-Production runs on Google Cloud Run, project `aitryout-485605`, region `asia-south1`, service `gsdd-foundation`. `.github/workflows/deploy-cloud-run.yml` is the deployment source of truth. A push to `main` deploys production; only push or dispatch that workflow when deployment is requested. The application uses the Next.js server runtime, not static export or ChatGPT Sites hosting.
-
-Configure admin secrets and a durable `GALLERY_BUCKET` before enabling gallery administration on Cloud Run. Local filesystem uploads are for development and cannot survive Cloud Run instance replacement. See [admin and gallery setup](docs/admin-gallery-setup.md) for configuration, IAM, secret rotation and backup instructions. Local login throttling is per instance; scaled deployments require upstream rate limiting for shared protection.
-
-## Accounts, records and payment safety
-
-Member registration, approval, blocking, password recovery and login use the same account ledger. Older extended member records, finance donations, enquiries and certificates are imported into their canonical portal collections on first access. Existing portal credentials win over duplicate legacy applications; completed imports are marked to prevent deleted records from being restored. Keep a bucket backup before any release that changes stored data.
-
-JSON updates use GCS generation preconditions and retry the read-modify-write operation on conflicts. New public references are independent of collection length. Production initializes empty collections rather than examples. `GSDD_DEMO_DATA=1` explicitly enables seed examples in an isolated demonstration environment; do not enable it on production.
-
-Password recovery requires `RESEND_API_KEY` plus `NOTIFICATION_FROM_EMAIL`, or a private `NOTIFICATION_WEBHOOK_URL` that delivers the supplied reset code to the intended recipient. Codes expire after 30 minutes, are stored only as hashes and can be used once. Without a delivery provider the page directs members to the office. Existing sessions are invalidated after a password reset. Rate limiting for requests is stored per email; retain upstream rate limiting for scaled public endpoints.
-
-Sandbox checkout is a simulation. It creates no real donation, receipt, campaign credit or active AutoPay mandate. AutoPay registration remains pending authorization without a verified provider; manual debit controls cannot invent successful payments. Staff verify actual submitted payments in Donation Management before receipts are issued.
-
-Membership, certificates, notices and reports link to durable modules. Team administration and appointment issuance explicitly show unavailable controls until their services are implemented. Certificate email and external message delivery are not claimed by these screens.
-
-The deployed application uses native Next.js certificate APIs. No Flask proxy or local port-5000 service is required. The optional Flask backend remains separate: its member/donor/team records require an authenticated, expiring administrator session; its old payment shortcuts are disabled in favor of the canonical reconciliation workflow. `python tests/test_backend_security.py` tests these boundaries with mocked database calls. Legacy SHA-512 Flask passwords require an administrator reset to a scrypt hash; database seeding requires an explicitly supplied `ADMIN_INITIAL_PASSWORD` of at least 12 characters.
+Production runs on Google Cloud Run: project `aitryout-485605`, region `asia-south1`, service `gsdd-foundation`. [.github/workflows/deploy-cloud-run.yml](.github/workflows/deploy-cloud-run.yml) is the deployment source of truth (Workload Identity Federation → Artifact Registry image tagged by SHA → `gcloud run deploy` on port 8080). **A push to `main` deploys production** — push or dispatch that workflow only when deployment is requested. [.github/workflows/quality.yml](.github/workflows/quality.yml) runs read-only checks (lint, waves, smoke, build, integration, container scan) and never touches Cloud Run. Local login throttling is per-instance; scaled deployments need upstream rate limiting.

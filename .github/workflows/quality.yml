@@ -43,6 +43,15 @@ jobs:
       - name: Run source checks
         run: npm run check
 
+      - name: Run source invariant lint
+        run: npm run lint
+
+      - name: Run wave unit suites
+        run: npm run test:waves
+
+      - name: Run characterization smoke tests
+        run: npm run test:smoke
+
       - name: Run admin integration tests
         run: npm run test:admin
 

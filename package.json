@@ -8,6 +8,8 @@
     "build": "next build",
     "start": "node ./node_modules/next/dist/bin/next start",
     "check": "node scripts/check-source.mjs",
+    "lint": "node scripts/lint-source.mjs",
+    "test:waves": "node tests/wave-a1-security.test.mjs && node tests/wave-a2-xss-csp.test.mjs && node tests/wave-b1-caching.test.mjs && node tests/wave-b2-frontend.test.mjs && node tests/wave-b3-ci-docker.test.mjs && node tests/wave-c-cleanup.test.mjs && node tests/wave-d-polish.test.mjs",
     "test:ui": "playwright test",
     "test:admin": "node tests/admin-gallery.integration.mjs",
     "test:storage": "node tests/gallery-store.regression.mjs",

@@ -18,6 +18,7 @@ import {
   MemberBottomQuickBar,
   MemberPortalDrawers,
 } from '../../components/MemberPortalEnhancements';
+import { formatINR, formatINROr, printPortalPage } from '../../lib/portal-dashboard-utils';
 import '../member.css';
 import dynamic from 'next/dynamic';
 const CertificatesTab = dynamic(() => import('./CertificatesTab'), { loading: () => null });
@@ -301,7 +302,7 @@ export default function MemberDashboardPage() {
                   <Heart size={24} />
                 </div>
                 <div className="stat-content">
-                  <span className="stat-val">₹{(member.donations?.reduce((s, d) => s + d.amount, 0) || 0).toLocaleString('en-IN')}</span>
+                  <span className="stat-val">₹{formatINR(member.donations?.reduce((s, d) => s + d.amount, 0) || 0)}</span>
                   <span className="stat-lbl">Total Contributions</span>
                 </div>
               </div>
@@ -580,7 +581,7 @@ export default function MemberDashboardPage() {
                   </p>
                 </div>
                 <span style={{ fontSize: '18px', fontWeight: '800' }}>
-                  ₹{member.feeAmount?.toLocaleString('en-IN') || 1200}
+                  ₹{formatINROr(member.feeAmount, 1200)}
                 </span>
               </div>
 
@@ -609,7 +610,7 @@ export default function MemberDashboardPage() {
                         label="Scan with UPI App"
                       />
                     </div>
-                    <strong className="qr-amount-pill">₹{member.feeAmount?.toLocaleString('en-IN') || 1200}</strong>
+                    <strong className="qr-amount-pill">₹{formatINROr(member.feeAmount, 1200)}</strong>
                     <div className="upi-id-row">
                       <span>UPI: <code>foundationgsdd@okaxis</code></span>
                     </div>
@@ -694,7 +695,7 @@ export default function MemberDashboardPage() {
                   <button
                     type="button"
                     className="button button-blue"
-                    onClick={() => window.print()}
+                    onClick={printPortalPage}
                   >
                     <Printer size={16} /> Print / Download Receipt
                   </button>
@@ -752,7 +753,7 @@ export default function MemberDashboardPage() {
                     <div className="r-row-item">
                       <span className="r-lbl">Amount Paid:</span>
                       <span className="r-val" style={{ color: '#15803D', fontSize: '15px' }}>
-                        ₹{member.feeAmount?.toLocaleString('en-IN') || 1200}
+                        ₹{formatINROr(member.feeAmount, 1200)}
                       </span>
                     </div>
                     <div className="r-row-item">
@@ -793,7 +794,7 @@ export default function MemberDashboardPage() {
                 <button
                   type="button"
                   className="button button-blue"
-                  onClick={() => window.print()}
+                  onClick={printPortalPage}
                 >
                   <Printer size={16} /> Print / Save ID Card
                 </button>
@@ -909,7 +910,7 @@ export default function MemberDashboardPage() {
                     <button
                       type="button"
                       className="btn-action-primary"
-                      onClick={() => window.print()}
+                      onClick={printPortalPage}
                       style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
                     >
                       <Printer size={16} />
@@ -966,7 +967,7 @@ export default function MemberDashboardPage() {
                     </div>
                     <div className="r-row-item" style={{ borderBottom: '2px solid #0F172A', paddingTop: '10px' }}>
                       <span className="r-lbl" style={{ fontSize: '15px', color: '#0F172A' }}>Total Amount Donated</span>
-                      <span className="r-val" style={{ fontSize: '18px', color: '#1E3A8A' }}>₹{Number(selectedDonationReceipt.amount).toLocaleString('en-IN')}</span>
+                      <span className="r-val" style={{ fontSize: '18px', color: '#1E3A8A' }}>₹{formatINR(Number(selectedDonationReceipt.amount))}</span>
                     </div>
                   </div>
 
@@ -1088,7 +1089,7 @@ export default function MemberDashboardPage() {
                               className={`chip-btn ${donationAmount === amt ? 'active' : ''}`}
                               onClick={() => setDonationAmount(amt)}
                             >
-                              ₹{Number(amt).toLocaleString('en-IN')}
+                              ₹{formatINR(Number(amt))}
                             </button>
                           ))}
                         </div>
@@ -1105,7 +1106,7 @@ export default function MemberDashboardPage() {
 
                       <div className="donation-qr-box">
                         <div style={{ fontSize: '12px', fontWeight: '700', color: '#0F172A', marginBottom: '8px' }}>
-                          Scan UPI QR to Donate ₹{Number(donationAmount || 0).toLocaleString('en-IN')}
+                          Scan UPI QR to Donate ₹{formatINR(Number(donationAmount || 0))}
                         </div>
                         <div style={{ display: 'inline-block', background: '#FFF', padding: '10px', borderRadius: '8px', border: '1px solid #CBD5E1' }}>
                           <QRCodeSvg
@@ -1165,7 +1166,7 @@ export default function MemberDashboardPage() {
                       <div style={{ background: '#EFF6FF', border: '1px solid #BFDBFE', padding: '12px', borderRadius: '8px' }}>
                         <div style={{ fontSize: '11px', color: '#1E40AF', fontWeight: '700' }}>VERIFIED DONATIONS</div>
                         <div style={{ fontSize: '20px', fontWeight: '800', color: '#1E3A8A' }}>
-                          ₹{(member.donations || []).filter((d) => d.status === 'Verified').reduce((acc, d) => acc + Number(d.amount), 0).toLocaleString('en-IN')}
+                          ₹{formatINR((member.donations || []).filter((d) => d.status === 'Verified').reduce((acc, d) => acc + Number(d.amount), 0))}
                         </div>
                       </div>
                       <div style={{ background: '#F0FDF4', border: '1px solid #BBF7D0', padding: '12px', borderRadius: '8px' }}>
@@ -1207,7 +1208,7 @@ export default function MemberDashboardPage() {
                                     </div>
                                   </td>
                                   <td>
-                                    <strong>₹{Number(don.amount).toLocaleString('en-IN')}</strong>
+                                    <strong>₹{formatINR(Number(don.amount))}</strong>
                                   </td>
                                   <td>
                                     <span style={{ fontSize: '11px', background: isVerified ? '#DCFCE7' : '#FEF3C7', color: isVerified ? '#166534' : '#92400E', padding: '2px 6px', borderRadius: '4px', fontWeight: 600 }}>

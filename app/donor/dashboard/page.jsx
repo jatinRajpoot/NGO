@@ -13,6 +13,7 @@ import {
 import { defaultDonors, donorPrograms, donorTaxDetails, donorImpactStories } from '../donor-data';
 import { organization } from '../../data/site-data';
 import QRCodeSvg from '../../components/QRCodeSvg';
+import { formatINR, printPortalPage } from '../../lib/portal-dashboard-utils';
 import '../donor.css';
 import dynamic from 'next/dynamic';
 const CancelSubscriptionModal = dynamic(() => import('./DashboardModals').then((m) => m.CancelSubscriptionModal), { loading: () => null });
@@ -617,7 +618,7 @@ export default function DonorDashboardPage() {
                   <Heart size={24} />
                 </div>
                 <div className="donor-stat-info">
-                  <span className="stat-amount">₹{(donor.totalDonated || 0).toLocaleString('en-IN')}</span>
+                  <span className="stat-amount">₹{formatINR(donor.totalDonated || 0)}</span>
                   <span className="stat-title">Lifetime Contribution</span>
                 </div>
               </div>
@@ -638,7 +639,7 @@ export default function DonorDashboardPage() {
                 </div>
                 <div className="donor-stat-info">
                   <span className="stat-amount">
-                    ₹{Math.round((donor.totalDonated || 0) * 0.5).toLocaleString('en-IN')}
+                    ₹{formatINR(Math.round((donor.totalDonated || 0) * 0.5))}
                   </span>
                   <span className="stat-title">80G Tax Deductible Amount</span>
                 </div>
@@ -747,7 +748,7 @@ export default function DonorDashboardPage() {
                         <td style={{ fontWeight: '700', fontFamily: 'monospace' }}>{displayCode}</td>
                         <td>{d.date}</td>
                         <td style={{ fontWeight: '600' }}>{d.program}</td>
-                        <td style={{ fontWeight: '800', color: '#0F172A' }}>₹{d.amount.toLocaleString('en-IN')}</td>
+                        <td style={{ fontWeight: '800', color: '#0F172A' }}>₹{formatINR(d.amount)}</td>
                         <td>{d.method}</td>
                         <td>
                           {isVerified ? (
@@ -1115,7 +1116,7 @@ export default function DonorDashboardPage() {
                   </h3>
                 </div>
                 <p style={{ fontSize: '13px', color: '#78350F', margin: '0 0 12px' }}>
-                  Your contribution reference of <strong>₹{Number(pendingSubmission.amount).toLocaleString('en-IN')}</strong> towards{' '}
+                  Your contribution reference of <strong>₹{formatINR(Number(pendingSubmission.amount))}</strong> towards{' '}
                   <strong>{pendingSubmission.program}</strong> has been persisted on the server under tracking ID{' '}
                   <code>{pendingSubmission.trackingId}</code> (Reference: <code>{pendingSubmission.utr}</code>).
                 </p>
@@ -1194,7 +1195,7 @@ export default function DonorDashboardPage() {
                       className={`amount-chip ${amount === val ? 'active' : ''}`}
                       onClick={() => setAmount(val)}
                     >
-                      ₹{parseInt(val, 10).toLocaleString('en-IN')}
+                      ₹{formatINR(parseInt(val, 10))}
                     </button>
                   ))}
                 </div>
@@ -1228,7 +1229,7 @@ export default function DonorDashboardPage() {
                 >
                   <ShieldCheck size={18} />
                   <span>
-                    Tax Deduction Benefit: <strong>₹{Math.round((parseInt(amount, 10) || 0) * 0.5).toLocaleString('en-IN')}</strong> will be 50% deductible under Section 80G for FY 2025-26.
+                    Tax Deduction Benefit: <strong>₹{formatINR(Math.round((parseInt(amount, 10) || 0) * 0.5))}</strong> will be 50% deductible under Section 80G for FY 2025-26.
                   </span>
                 </div>
               </div>
@@ -1416,7 +1417,7 @@ export default function DonorDashboardPage() {
               <button
                 type="button"
                 className="button button-blue"
-                onClick={() => window.print()}
+                onClick={printPortalPage}
                 style={{ fontSize: '13px', padding: '8px 16px', fontWeight: '700' }}
               >
                 <Printer size={15} /> Print All Receipts
@@ -1432,7 +1433,7 @@ export default function DonorDashboardPage() {
                 <div>
                   <span style={{ fontSize: '12px', color: '#64748B' }}>VERIFIED CONTRIBUTION TOTAL</span>
                   <div style={{ fontSize: '20px', fontWeight: '800', color: '#16A34A' }}>
-                    ₹{(donor.totalDonated || 0).toLocaleString('en-IN')}
+                    ₹{formatINR(donor.totalDonated || 0)}
                   </div>
                 </div>
                 <div>
@@ -1466,7 +1467,7 @@ export default function DonorDashboardPage() {
                         <td>{d.date}</td>
                         <td>{d.program}</td>
                         <td>
-                          <strong style={{ color: '#0F172A' }}>₹{d.amount.toLocaleString('en-IN')}</strong>
+                          <strong style={{ color: '#0F172A' }}>₹{formatINR(d.amount)}</strong>
                         </td>
                         <td>
                           <span style={{ fontSize: '12px', display: 'block' }}>{d.method}</span>
@@ -1604,7 +1605,7 @@ export default function DonorDashboardPage() {
                             </span>
                           </td>
                           <td style={{ fontWeight: '600' }}>{d.program}</td>
-                          <td style={{ fontWeight: '800', color: '#0F172A' }}>₹{d.amount.toLocaleString('en-IN')}</td>
+                          <td style={{ fontWeight: '800', color: '#0F172A' }}>₹{formatINR(d.amount)}</td>
                           <td>{d.method}</td>
                           <td style={{ fontFamily: 'monospace', fontSize: '11px', color: '#64748B' }}>{d.utr}</td>
                           <td>
@@ -1723,7 +1724,7 @@ export default function DonorDashboardPage() {
                         <strong>{s.status === 'Active' ? s.nextDeduction : 'Paused / On Hold'}</strong> • Method: <strong>{s.paymentMethod}</strong>
                       </p>
                       <p style={{ marginTop: '4px', fontSize: '12px', color: '#0F172A' }}>
-                        Total Recurring Contributed to Date: <strong>₹{(s.totalRecurringPaid || 0).toLocaleString('en-IN')}</strong> ({s.completedDeductions || 0} cycles completed)
+                        Total Recurring Contributed to Date: <strong>₹{formatINR(s.totalRecurringPaid || 0)}</strong> ({s.completedDeductions || 0} cycles completed)
                       </p>
                       {s.cancelReason && (
                         <p style={{ fontSize: '11px', color: '#DC2626', marginTop: '2px' }}>
@@ -1734,7 +1735,7 @@ export default function DonorDashboardPage() {
 
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
                       <span style={{ fontSize: '18px', fontWeight: '800', color: '#0F172A' }}>
-                        ₹{s.amount.toLocaleString('en-IN')}/mo
+                        ₹{formatINR(s.amount)}/mo
                       </span>
 
                       <button
@@ -1829,7 +1830,7 @@ export default function DonorDashboardPage() {
                       className={`amount-chip ${recAmount === val ? 'active' : ''}`}
                       onClick={() => setRecAmount(val)}
                     >
-                      ₹{parseInt(val, 10).toLocaleString('en-IN')}/mo
+                      ₹{formatINR(parseInt(val, 10))}/mo
                     </button>
                   ))}
                 </div>
@@ -1915,7 +1916,7 @@ export default function DonorDashboardPage() {
                 <button
                   type="button"
                   className="button button-blue"
-                  onClick={() => window.print()}
+                  onClick={printPortalPage}
                   style={{ fontSize: '13px', padding: '8px 16px', fontWeight: '700' }}
                 >
                   <Printer size={15} /> Print Annual Certificate
@@ -1973,10 +1974,10 @@ export default function DonorDashboardPage() {
                     <tr>
                       <td style={{ fontWeight: '700' }}>FY 2025 - 2026</td>
                       <td style={{ fontWeight: '800', color: '#0F172A', fontSize: '14px' }}>
-                        ₹{(donor.totalDonated || 0).toLocaleString('en-IN')}
+                        ₹{formatINR(donor.totalDonated || 0)}
                       </td>
                       <td style={{ fontWeight: '800', color: '#15803D', fontSize: '14px' }}>
-                        ₹{Math.round((donor.totalDonated || 0) * 0.5).toLocaleString('en-IN')}
+                        ₹{formatINR(Math.round((donor.totalDonated || 0) * 0.5))}
                       </td>
                       <td>
                         <span className="status-verified">
@@ -2020,7 +2021,7 @@ export default function DonorDashboardPage() {
                   <button
                     type="button"
                     className="button button-gold"
-                    onClick={() => window.print()}
+                    onClick={printPortalPage}
                     style={{ fontSize: '12px', padding: '6px 14px', fontWeight: '700' }}
                   >
                     <Printer size={13} /> Print / Download Certificate
