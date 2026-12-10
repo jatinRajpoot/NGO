@@ -2,7 +2,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { randomUUID } from 'node:crypto';
 import { readFile, rename, stat, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { getCached, invalidateCache, makeCacheKey, setCached } from './read-cache.js';
+import { getCached, getCacheEpoch, invalidateCache, makeCacheKey, READ_CACHE_TTL_MS, setCached } from './read-cache.js';
 
 const isMissing = error => error?.code === 'ENOENT' || Number(error?.code || error?.statusCode || error?.status) === 404;
 const isConflict = error => Number(error?.code || error?.statusCode || error?.status) === 412;
@@ -113,16 +113,18 @@ export function createJsonStore({ prefix, getBucket, getDirectory, filename = na
       }
     }
     for (let attempt = 0; attempt < 12; attempt++) {
+      const readKey = cacheKeyFor(name);
+      const epochBeforeLoad = getCacheEpoch(readKey);
       const record = await load(name);
       const context = transactions.getStore();
       if (context?.name === name) context.generation = record.generation;
       if (record.data !== undefined) {
         if (!context) {
           if (bucket) {
-            setCached(cacheKeyFor(name), record.data);
+            setCached(readKey, record.data, READ_CACHE_TTL_MS, epochBeforeLoad);
           } else {
             const sig = await localFileSignature(name);
-            if (sig !== null) setCached(cacheKeyFor(name), { __localSig: sig, data: record.data });
+            if (sig !== null) setCached(readKey, { __localSig: sig, data: record.data }, READ_CACHE_TTL_MS, epochBeforeLoad);
           }
         }
         return record.data;

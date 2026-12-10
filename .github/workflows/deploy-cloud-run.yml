@@ -50,6 +50,12 @@ jobs:
       - name: Run source checks
         run: npm run check
 
+      - name: Run static security & hygiene lint
+        run: npm run lint
+
+      - name: Run wave security, caching & polish tests
+        run: npm run test:waves
+
       - name: Run smoke tests
         run: npm run test:smoke
 

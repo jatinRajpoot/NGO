@@ -25,7 +25,7 @@ export const apiClient = {
   },
   async verifyCertificate({ id, code }) {
     const data = await request('/api/certificates/verify/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: code || id }) });
-    return { is_authentic: Boolean(data.verified), certificate: data.verified && data.document ? { certificate: certificate(data.document) } : null };
+    return { is_authentic: Boolean(data.verified), certificate: data.verified && data.document ? certificate(data.document) : null };
   },
   async getCertificatesByEmail(email) {
     const data = await request('/api/member/me/');
