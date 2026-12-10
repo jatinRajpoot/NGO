@@ -289,6 +289,7 @@ export default function SoftwareUpdateSection({
               href={`/admin/software/${activeTab}/`}
               className="admin-btn-ghost"
               target="_blank"
+              rel="noopener noreferrer"
             >
               <ExternalLink size={14} /> Open Dedicated Route
             </Link>

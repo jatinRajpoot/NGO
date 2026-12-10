@@ -50,6 +50,7 @@ async function main() {
       env: {
         ...process.env,
         NODE_ENV: hasBuild ? 'production' : 'development',
+        ENABLE_SANDBOX_PAYMENTS: 'true',
         GALLERY_BUCKET: '',
         FINANCE_DATA_DIR: testDataDir,
         PORTAL_DATA_DIR: testDataDir,

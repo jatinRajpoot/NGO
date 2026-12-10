@@ -178,7 +178,7 @@ export default function NewsManagementSection({ notify }) {
           <p>Publish official foundation news updates or save drafts for review. Published articles appear live on the public News page.</p>
         </div>
         <div className="adm-sec-actions">
-          <a href="/news/" target="_blank" rel="noreferrer" className="adm-btn adm-btn-outline">
+          <a href="/news/" target="_blank" rel="noopener noreferrer" className="adm-btn adm-btn-outline">
             <ExternalLink size={14} /> Public News Page
           </a>
           <button type="button" className="adm-btn adm-btn-outline" onClick={() => loadNews(typeFilter)}>

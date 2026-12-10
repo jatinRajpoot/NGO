@@ -738,7 +738,7 @@ export function MemberPortalDrawers() {
       <a
         href={`https://wa.me/?text=${encodeURIComponent(`${label}: ${url}`)}`}
         target="_blank"
-        rel="noreferrer"
+        rel="noopener noreferrer"
         style={{ padding: '7px 12px', borderRadius: 8, background: '#16a34a', color: '#fff', fontSize: 12, fontWeight: 700, textDecoration: 'none' }}
       >
         WhatsApp
@@ -746,7 +746,7 @@ export function MemberPortalDrawers() {
       <a
         href={`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(label)}`}
         target="_blank"
-        rel="noreferrer"
+        rel="noopener noreferrer"
         style={{ padding: '7px 12px', borderRadius: 8, background: '#0284c7', color: '#fff', fontSize: 12, fontWeight: 700, textDecoration: 'none' }}
       >
         Telegram
@@ -754,7 +754,7 @@ export function MemberPortalDrawers() {
       <a
         href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`}
         target="_blank"
-        rel="noreferrer"
+        rel="noopener noreferrer"
         style={{ padding: '7px 12px', borderRadius: 8, background: '#1d4ed8', color: '#fff', fontSize: 12, fontWeight: 700, textDecoration: 'none' }}
       >
         Facebook

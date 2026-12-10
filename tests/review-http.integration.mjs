@@ -20,7 +20,7 @@ const password = randomBytes(20).toString('hex');
 const salt = randomBytes(16).toString('hex');
 const server = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '-p', String(port)], {
   windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'],
-  env: { ...process.env, NODE_ENV: 'production', GALLERY_BUCKET: '', GALLERY_DATA_DIR: dataDir,
+  env: { ...process.env, NODE_ENV: 'production', ENABLE_SANDBOX_PAYMENTS: 'true', GALLERY_BUCKET: '', GALLERY_DATA_DIR: dataDir,
     ADMIN_DATA_DIR: dataDir, PORTAL_DATA_DIR: dataDir, FINANCE_DATA_DIR: dataDir,
     MEMBERSHIP_DATA_DIR: dataDir, SUPPORT_DATA_DIR: dataDir, OPERATIONS_DATA_DIR: dataDir,
     ADMIN_SYSTEM_DATA_DIR: dataDir, POSTS_DATA_DIR: dataDir,

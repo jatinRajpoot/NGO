@@ -421,7 +421,11 @@ async function writeLocalManifestAtomic(dataDir, manifest) {
   } catch (err) {
     try {
       await unlink(tempPath);
-    } catch {}
+    } catch (cleanupErr) {
+      if (!isNotFoundError(cleanupErr)) {
+        console.error('Gallery: failed to clean up temporary manifest file', cleanupErr);
+      }
+    }
     throw err;
   }
 }
@@ -679,7 +683,11 @@ export async function addGalleryPhoto({ buffer, contentType, extension, date, al
     } catch (err) {
       try {
         await file.delete({ ignoreNotFound: true });
-      } catch {}
+      } catch (cleanupErr) {
+        if (!isNotFoundError(cleanupErr)) {
+          console.error('Gallery: failed to clean up uploaded image object after manifest failure', cleanupErr);
+        }
+      }
       throw err;
     }
   } else {
@@ -696,7 +704,11 @@ export async function addGalleryPhoto({ buffer, contentType, extension, date, al
     } catch (err) {
       try {
         await unlink(tempFilePath);
-      } catch {}
+      } catch (cleanupErr) {
+        if (!isNotFoundError(cleanupErr)) {
+          console.error('Gallery: failed to clean up temporary image file', cleanupErr);
+        }
+      }
       throw err;
     }
 
@@ -712,7 +724,11 @@ export async function addGalleryPhoto({ buffer, contentType, extension, date, al
     } catch (err) {
       try {
         await unlink(targetFilePath);
-      } catch {}
+      } catch (cleanupErr) {
+        if (!isNotFoundError(cleanupErr)) {
+          console.error('Gallery: failed to clean up uploaded image file after manifest failure', cleanupErr);
+        }
+      }
       throw err;
     }
   }
@@ -992,7 +1008,11 @@ export async function updateGalleryPhoto({ id, alt, date, buffer, contentType, e
         if (oldFilenameToDelete) {
           try {
             await bucket.file(oldFilenameToDelete).delete({ ignoreNotFound: true });
-          } catch {}
+          } catch (cleanupErr) {
+            if (!isNotFoundError(cleanupErr)) {
+              console.error('Gallery: failed to clean up superseded image object', cleanupErr);
+            }
+          }
         }
 
         const resultPhoto = {

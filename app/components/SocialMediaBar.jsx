@@ -63,7 +63,7 @@ export default function SocialMediaBar({ className = '', title = 'Connect with u
             key={social.label}
             href={social.href}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             className={`social-pill social-${social.label.toLowerCase().replace(/[^a-z0-9]/g, '-')}`}
             aria-label={`Visit GSDD Foundation on ${social.label} (opens in new tab)`}
             role="listitem"

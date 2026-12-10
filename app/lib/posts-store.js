@@ -8,6 +8,9 @@ import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileS
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { Storage } from '@google-cloud/storage';
+import { sanitizeRichHtml, stripHtmlToText } from './html-sanitizer.js';
+
+export { sanitizeRichHtml, stripHtmlToText };
 
 export const POST_MAX_IMAGES = 5;
 export const POST_MAX_IMAGE_BYTES = 2 * 1024 * 1024; // 2 MiB per image
@@ -21,12 +24,6 @@ const CONTENT_TYPE_BY_EXT = {
   gif: 'image/gif',
   webp: 'image/webp',
 };
-
-const ALLOWED_HTML_TAGS = new Set([
-  'p', 'br', 'strong', 'b', 'em', 'i', 'u', 's', 'strike',
-  'blockquote', 'pre', 'code', 'h1', 'h2', 'h3', 'ol', 'ul', 'li',
-  'a', 'img', 'iframe', 'div', 'span',
-]);
 
 const SAFE_IMAGE_FILENAME = /^[A-Za-z0-9_-]+\.(jpg|jpeg|png|gif|webp)$/i;
 
@@ -192,118 +189,6 @@ export async function readPostImage(filename) {
   const imgPath = path.join(getDataDir(), 'images', clean);
   if (!existsSync(imgPath)) return null;
   return { buffer: readFileSync(imgPath), contentType };
-}
-
-function decodeHtmlEntities(input) {
-  return String(input || '')
-    .replace(/&#x([0-9a-f]+);?/gi, (_, hex) => String.fromCodePoint(parseInt(hex, 16) || 0))
-    .replace(/&#([0-9]+);?/g, (_, dec) => String.fromCodePoint(parseInt(dec, 10) || 0))
-    .replace(/&colon;/gi, ':')
-    .replace(/&tab;/gi, '\t')
-    .replace(/&newline;/gi, '\n')
-    .replace(/&amp;/gi, '&');
-}
-
-function isSafeHttpOrRelativeUrl(url) {
-  const clean = decodeHtmlEntities(url).trim();
-  if (!clean || /[\u0000-\u001f\u007f]/.test(clean)) return false;
-  if (clean.startsWith('/') && !clean.startsWith('//') && !clean.startsWith('/\\')) return true;
-  try {
-    const parsed = new URL(clean);
-    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
-  } catch {
-    return false;
-  }
-}
-
-function isSafeEmbedVideoUrl(url) {
-  try {
-    const parsed = new URL(decodeHtmlEntities(url).trim());
-    if (parsed.protocol !== 'https:') return false;
-    const host = parsed.hostname.toLowerCase();
-    if (host === 'www.youtube.com' || host === 'youtube.com' || host === 'www.youtube-nocookie.com') {
-      return parsed.pathname.startsWith('/embed/');
-    }
-    if (host === 'player.vimeo.com') {
-      return parsed.pathname.startsWith('/video/');
-    }
-    return false;
-  } catch {
-    return false;
-  }
-}
-
-function escapeAttr(val) {
-  return String(val || '')
-    .replace(/&/g, '&amp;')
-    .replace(/"/g, '&quot;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
-}
-
-export function sanitizeRichHtml(rawHtml) {
-  let html = String(rawHtml || '').trim();
-  if (!html) return '';
-
-  // Strip HTML comments and dangerous block/void tags repeatedly until fixed point
-  let prev;
-  do {
-    prev = html;
-    html = html.replace(/<!--[\s\S]*?-->/g, '');
-    html = html.replace(/<\s*(script|style|object|embed|svg|math|form|textarea|select|option|button|input)\b[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, '');
-    html = html.replace(/<\s*(script|style|object|embed|svg|math|form|input|meta|link|base)\b[^>]*\/?>/gi, '');
-  } while (html !== prev);
-
-  // Filter every remaining tag against the allowlist and sanitize attributes
-  html = html.replace(/<\s*(\/?)\s*([a-zA-Z0-9-]+)([^>]*)>/g, (full, slash, rawTag, rawAttrs) => {
-    const tag = rawTag.toLowerCase();
-    if (!ALLOWED_HTML_TAGS.has(tag)) return '';
-    if (slash) return `</${tag}>`;
-
-    if (tag === 'br') return '<br />';
-
-    if (tag === 'a') {
-      const hrefMatch = rawAttrs.match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
-      const rawHref = hrefMatch ? (hrefMatch[1] ?? hrefMatch[2] ?? hrefMatch[3] ?? '') : '';
-      if (!isSafeHttpOrRelativeUrl(rawHref)) return '<a>';
-      return `<a href="${escapeAttr(rawHref)}" target="_blank" rel="noopener noreferrer">`;
-    }
-
-    if (tag === 'img') {
-      const srcMatch = rawAttrs.match(/\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
-      const altMatch = rawAttrs.match(/\balt\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
-      const rawSrc = srcMatch ? (srcMatch[1] ?? srcMatch[2] ?? srcMatch[3] ?? '') : '';
-      if (!isSafeHttpOrRelativeUrl(rawSrc)) return '';
-      const alt = altMatch ? (altMatch[1] ?? altMatch[2] ?? '') : 'Post image';
-      return `<img src="${escapeAttr(rawSrc)}" alt="${escapeAttr(alt)}" loading="lazy" />`;
-    }
-
-    if (tag === 'iframe') {
-      const srcMatch = rawAttrs.match(/\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
-      const rawSrc = srcMatch ? (srcMatch[1] ?? srcMatch[2] ?? srcMatch[3] ?? '') : '';
-      if (!isSafeEmbedVideoUrl(rawSrc)) return '';
-      return `<iframe src="${escapeAttr(rawSrc)}" title="Embedded video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>`;
-    }
-
-    if (tag === 'pre' || tag === 'code') {
-      return `<${tag}>`;
-    }
-
-    return `<${tag}>`;
-  });
-
-  return html.slice(0, 25000);
-}
-
-export function stripHtmlToText(html) {
-  return String(html || '')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
-    .replace(/&lt;/gi, '<')
-    .replace(/&gt;/gi, '>')
-    .replace(/\s+/g, ' ')
-    .trim();
 }
 
 function buildInitialPosts() {

@@ -46,8 +46,8 @@ function getPortalDataDir() {
     try {
       if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
       return dir;
-    } catch {
-      // Try next candidate
+    } catch (err) {
+      console.warn(`[portal-auth] data dir unavailable (${dir}); trying next candidate: ${err?.message || err}`);
     }
   }
   return path.join(tmpdir(), 'gsdd-portal-data');
@@ -59,7 +59,8 @@ function getGcsBucket() {
   try {
     if (!cachedGcsClient) cachedGcsClient = new Storage();
     return cachedGcsClient.bucket(bucketName.trim());
-  } catch {
+  } catch (err) {
+    console.warn(`[portal-auth] GCS bucket unavailable; falling back to local storage: ${err?.message || err}`);
     return null;
   }
 }
@@ -67,6 +68,15 @@ function getGcsBucket() {
 function getSessionSecret() {
   const envSecret = (process.env.PORTAL_SESSION_SECRET || process.env.ADMIN_SESSION_SECRET || '').trim();
   if (envSecret.length >= 32) return envSecret;
+  if (process.env.NODE_ENV === 'production') {
+    // Fail fast: a per-instance generated/file secret diverges across Cloud
+    // Run replicas (sessions signed on one instance fail on another), so
+    // production must be configured with a shared secret instead.
+    throw new Error(
+      'PORTAL_SESSION_SECRET must be set to a value of at least 32 characters in production ' +
+      '(ADMIN_SESSION_SECRET of at least 32 characters is also accepted).'
+    );
+  }
   if (cachedSecret) return cachedSecret;
 
   const secretPath = path.join(getPortalDataDir(), SECRET_FILENAME);
@@ -78,13 +88,19 @@ function getSessionSecret() {
         return cachedSecret;
       }
     }
-  } catch {}
+  } catch (err) {
+    if (err?.code !== 'ENOENT') {
+      console.warn(`[portal-auth] could not read persisted session secret: ${err?.message || err}`);
+    }
+  }
 
   const generated = randomBytes(48).toString('hex');
   cachedSecret = generated;
   try {
     writeFileSync(secretPath, generated, { encoding: 'utf8', mode: 0o600 });
-  } catch {}
+  } catch (err) {
+    console.warn(`[portal-auth] could not persist generated session secret (using in-memory copy): ${err?.message || err}`);
+  }
   return generated;
 }
 
@@ -174,7 +190,9 @@ async function revokeNonce(nonce, expiresAt) {
     }
     await writeRevokedList(deduped);
   });
-  revocationChain = next.catch(() => {});
+  revocationChain = next.catch((err) => {
+    console.error(`[portal-auth] failed to persist session revocation: ${err?.message || err}`);
+  });
   try {
     await next;
     return true;
@@ -246,7 +264,9 @@ export async function getPortalSessionFromRequest(request, role) {
     while ((match = pattern.exec(rawCookie)) !== null) {
       try {
         candidates.push(decodeURIComponent(match[1]));
-      } catch {}
+      } catch (err) {
+        console.warn(`[portal-auth] ignoring malformed cookie encoding: ${err?.message || err}`);
+      }
     }
   }
   if (candidates.length === 0) {
@@ -255,7 +275,9 @@ export async function getPortalSessionFromRequest(request, role) {
       for (const item of store.getAll(cookieName)) {
         if (item?.value) candidates.push(item.value);
       }
-    } catch {}
+    } catch (err) {
+      console.warn(`[portal-auth] next/headers cookies() unavailable: ${err?.message || err}`);
+    }
   }
 
   for (const candidate of candidates.slice(0, 6)) {
@@ -279,7 +301,9 @@ export async function revokePortalSessionFromRequest(request, role) {
     while ((match = pattern.exec(rawCookie)) !== null) {
       try {
         candidates.push(decodeURIComponent(match[1]));
-      } catch {}
+      } catch (err) {
+        console.warn(`[portal-auth] ignoring malformed cookie encoding: ${err?.message || err}`);
+      }
     }
   }
   for (const token of [...new Set(candidates)].slice(0, 6)) {

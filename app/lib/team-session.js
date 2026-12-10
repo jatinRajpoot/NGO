@@ -36,8 +36,8 @@ function getTeamDataDir() {
     try {
       if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
       return dir;
-    } catch {
-      // Try next directory
+    } catch (err) {
+      console.warn(`[team-session] data dir unavailable (${dir}); trying next candidate: ${err?.message || err}`);
     }
   }
   return path.join(tmpdir(), 'gsdd-team-data');
@@ -49,7 +49,8 @@ function getGcsBucket() {
   try {
     if (!cachedGcsClient) cachedGcsClient = new Storage();
     return cachedGcsClient.bucket(bucketName.trim());
-  } catch {
+  } catch (err) {
+    console.warn(`[team-session] GCS bucket unavailable; falling back to local storage: ${err?.message || err}`);
     return null;
   }
 }
@@ -62,6 +63,15 @@ function getSessionSecret() {
     ''
   ).trim();
   if (envSecret.length >= 32) return envSecret;
+  if (process.env.NODE_ENV === 'production') {
+    // Fail fast: a per-instance generated/file secret diverges across Cloud
+    // Run replicas (sessions signed on one instance fail on another), so
+    // production must be configured with a shared secret instead.
+    throw new Error(
+      'TEAM_SESSION_SECRET must be set to a value of at least 32 characters in production ' +
+      '(PORTAL_SESSION_SECRET or ADMIN_SESSION_SECRET of at least 32 characters is also accepted).'
+    );
+  }
   if (cachedSecret) return cachedSecret;
 
   const secretPath = path.join(getTeamDataDir(), SECRET_FILENAME);
@@ -73,15 +83,18 @@ function getSessionSecret() {
         return cachedSecret;
       }
     }
-  } catch {
-    // Generate new ephemeral/persisted secret
+  } catch (err) {
+    if (err?.code !== 'ENOENT') {
+      console.warn(`[team-session] could not read persisted session secret: ${err?.message || err}`);
+    }
+    // Otherwise generate a new ephemeral/persisted secret below.
   }
 
   const generated = randomBytes(48).toString('hex');
   try {
     writeFileSync(secretPath, generated, { encoding: 'utf8', mode: 0o600 });
-  } catch {
-    // Fallback to memory only
+  } catch (err) {
+    console.warn(`[team-session] could not persist generated session secret (using in-memory copy): ${err?.message || err}`);
   }
   cachedSecret = generated;
   return generated;
@@ -221,7 +234,8 @@ export async function getAuthenticatedTeamMember(request) {
     try {
       const store = await cookies();
       token = store.get(TEAM_COOKIE_NAME)?.value || null;
-    } catch {
+    } catch (err) {
+      console.warn(`[team-session] next/headers cookies() unavailable: ${err?.message || err}`);
       token = null;
     }
   }
@@ -241,7 +255,8 @@ export async function revokeTeamSession(request) {
     try {
       const store = await cookies();
       token = store.get(TEAM_COOKIE_NAME)?.value || null;
-    } catch {
+    } catch (err) {
+      console.warn(`[team-session] next/headers cookies() unavailable: ${err?.message || err}`);
       token = null;
     }
   }

@@ -76,7 +76,7 @@ export function createJsonStore({ prefix, getBucket, getDirectory, filename = na
       if (context?.name === name) context.generation = record.generation;
       if (record.data !== undefined) return record.data;
       let initial = await seed();
-      if (!examples && Array.isArray(initial) && process.env.NODE_ENV === 'production' && process.env.GSDD_DEMO_DATA !== '1') initial = [];
+      if (!examples && Array.isArray(initial) && process.env.NODE_ENV === 'production' && process.env.GSDD_DEMO_DATA !== '1' && process.env.ENABLE_DEMO_SEED_DATA !== 'true') initial = [];
       try { await save(name, initial, 0); }
       catch (error) { if (isConflict(error)) continue; throw error; }
       // Reread after initialization to capture its generation, never a later

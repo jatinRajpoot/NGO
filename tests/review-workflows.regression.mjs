@@ -9,7 +9,7 @@ const directory = await mkdtemp(path.join(tmpdir(), 'gsdd-review-workflows-'));
 Object.assign(process.env, { NODE_ENV: 'production', GALLERY_BUCKET: '', PORTAL_DATA_DIR: directory,
   ADMIN_DATA_DIR: directory, MEMBERSHIP_DATA_DIR: directory, FINANCE_DATA_DIR: directory,
   OPERATIONS_DATA_DIR: directory, SUPPORT_DATA_DIR: directory, ADMIN_SYSTEM_DATA_DIR: directory,
-  PORTAL_SESSION_SECRET: 'isolated-regression-secret-at-least-thirty-two-characters', RESEND_API_KEY: '' });
+  PORTAL_SESSION_SECRET: 'isolated-regression-secret-at-least-thirty-two-characters', RESEND_API_KEY: '', ENABLE_SANDBOX_PAYMENTS: 'true' });
 delete process.env.GSDD_DEMO_DATA;
 let resetToken;
 const notification = createServer(async (request, response) => {

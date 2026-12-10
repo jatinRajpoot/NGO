@@ -95,7 +95,7 @@ export default function MessagesNotifications({ notify }) {
       const cleanPhone = formData.phone.replace(/[^0-9]/g, '');
       const encodedMsg = encodeURIComponent(`*${formData.subject}*\n\n${formData.message}\n\n- GSDD Foundation Operations`);
       if (cleanPhone) {
-        window.open(`https://wa.me/${cleanPhone}?text=${encodedMsg}`, '_blank');
+        window.open(`https://wa.me/${cleanPhone}?text=${encodedMsg}`, '_blank', 'noopener,noreferrer');
       }
     }
 

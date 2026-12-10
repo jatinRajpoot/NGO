@@ -11,6 +11,7 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
+import { sanitizeRichHtml } from '../lib/html-sanitizer';
 import EmptyState from './EmptyState';
 import './public-posts.css';
 
@@ -187,7 +188,9 @@ export default function PublicPostsFeed({
             const imgs = Array.isArray(post.images) ? post.images.filter((i) => i?.src) : [];
             const hero = imgs[0];
             const isExpanded = expandedIds.has(post.id);
-            const htmlContent = String(post.descriptionHtml || '');
+            // Render-time sanitization: stored HTML may predate the store-side
+            // sanitizer (or be compromised), so never inject it raw.
+            const htmlContent = sanitizeRichHtml(post.descriptionHtml || '');
 
             return (
               <article key={post.id} className="post-feed-card">

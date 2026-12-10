@@ -455,7 +455,7 @@ export default function MembershipPlans() {
                 <a
                   href={`https://wa.me/${organization.phoneHref.replace(/\+/g, '')}?text=${encodeURIComponent(`Hello GSDD Foundation, I have submitted my membership application with ID: ${applicationResult.appId} for ${applicationResult.designation}. Please review.`)}`}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="button button-outline-blue"
                 >
                   Notify via WhatsApp

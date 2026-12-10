@@ -349,7 +349,7 @@ export default function OperationsManagementSection({ notify }) {
                 ))}
               </div>
               <div style={{ display: 'flex', gap: 8 }}>
-                <Link href="/internships/verify-certificate" target="_blank" className="adm-btn adm-btn-sm adm-btn-outline">
+                <Link href="/internships/verify-certificate" target="_blank" rel="noopener noreferrer" className="adm-btn adm-btn-sm adm-btn-outline">
                   <ExternalLink size={13} /> Verify Portal
                 </Link>
                 <button type="button" className="adm-btn adm-btn-primary adm-btn-sm" onClick={() => setInternModal(true)}>
@@ -474,7 +474,7 @@ export default function OperationsManagementSection({ notify }) {
                       <td>{x.category}</td>
                       <td><strong>Rs. {Number(x.amount).toLocaleString('en-IN')}</strong></td>
                       <td>{x.paymentMode}</td>
-                      <td>{x.attachmentSrc ? <a href={x.attachmentSrc} target="_blank" rel="noreferrer">View Bill</a> : '—'}</td>
+                      <td>{x.attachmentSrc ? <a href={x.attachmentSrc} target="_blank" rel="noopener noreferrer">View Bill</a> : '—'}</td>
                       <td>{x.date}</td>
                     </tr>
                   ))}
@@ -548,7 +548,7 @@ export default function OperationsManagementSection({ notify }) {
                 ))}
               </div>
               <div style={{ display: 'flex', gap: 8 }}>
-                <Link href="/projects" target="_blank" className="adm-btn adm-btn-sm adm-btn-outline"><ExternalLink size={13} /> Public Projects</Link>
+                <Link href="/projects" target="_blank" rel="noopener noreferrer" className="adm-btn adm-btn-sm adm-btn-outline"><ExternalLink size={13} /> Public Projects</Link>
                 <button type="button" className="adm-btn adm-btn-primary adm-btn-sm" onClick={() => setPrjModal(true)}><Plus size={14} /> New Project</button>
               </div>
             </div>

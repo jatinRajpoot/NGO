@@ -121,7 +121,7 @@ export function ContactForm() {
           <a
             href={`https://wa.me/${organization.phoneHref.replace(/\+/g, '')}?text=${encodeURIComponent(waText)}`}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             className="button button-blue"
             style={{ fontSize: '13px', padding: '8px 14px' }}
           >

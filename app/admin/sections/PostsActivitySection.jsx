@@ -304,7 +304,7 @@ export default function PostsActivitySection({ notify }) {
           </p>
         </div>
         <div className="adm-sec-actions">
-          <a href="/activity-post/" target="_blank" rel="noreferrer" className="adm-btn adm-btn-outline">
+          <a href="/activity-post/" target="_blank" rel="noopener noreferrer" className="adm-btn adm-btn-outline">
             <ExternalLink size={14} /> Public Activity Feed
           </a>
           <button type="button" className="adm-btn adm-btn-outline" onClick={() => loadPosts(filter)}>

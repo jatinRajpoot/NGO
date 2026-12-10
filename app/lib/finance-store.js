@@ -19,6 +19,32 @@ let cachedBucket = null;
 const collectionStore = createJsonStore({ prefix: 'finance', getBucket: getGcsBucket, getDirectory: getDataDir });
 const withLock = (name, operation) => name === 'donations' ? donationRecordStore.run(operation) : collectionStore.run(name, operation);
 
+// Sandbox payment simulations must never run in production unless explicitly
+// opted in (ENABLE_SANDBOX_PAYMENTS=true); they fabricate gateway sessions.
+export function isSandboxPaymentsEnabled() {
+  return process.env.NODE_ENV !== 'production' || process.env.ENABLE_SANDBOX_PAYMENTS === 'true';
+}
+
+const SANDBOX_PAYMENTS_DISABLED = {
+  ok: false,
+  status: 403,
+  error: 'Sandbox payments are disabled in production.',
+};
+
+// Hardcoded demo donor PII/PAN seeds must never be initialised in production
+// unless explicitly opted in (ENABLE_DEMO_SEED_DATA=true).
+export function isDemoSeedDataEnabled() {
+  return process.env.NODE_ENV !== 'production' || process.env.ENABLE_DEMO_SEED_DATA === 'true';
+}
+
+function seedDonations() {
+  return isDemoSeedDataEnabled() ? buildInitialDonations() : [];
+}
+
+function seedAutoPayMandates() {
+  return isDemoSeedDataEnabled() ? buildInitialAutoPayMandates() : [];
+}
+
 function getDataDir() {
   const candidates = [
     process.env.FINANCE_DATA_DIR,
@@ -33,7 +59,9 @@ function getDataDir() {
       const target = dir.endsWith('finance') ? dir : path.join(dir, 'finance');
       if (!existsSync(target)) mkdirSync(target, { recursive: true });
       return target;
-    } catch {}
+    } catch (err) {
+      console.warn(`[finance-store] data dir unavailable (${dir}); trying next candidate: ${err?.message || err}`);
+    }
   }
   const fallback = path.join(tmpdir(), 'gsdd-finance-data');
   if (!existsSync(fallback)) mkdirSync(fallback, { recursive: true });
@@ -46,7 +74,8 @@ function getGcsBucket() {
   try {
     if (!cachedBucket) cachedBucket = new Storage();
     return cachedBucket.bucket(bucketName.trim());
-  } catch {
+  } catch (err) {
+    console.warn(`[finance-store] GCS bucket unavailable; falling back to local storage: ${err?.message || err}`);
     return null;
   }
 }
@@ -394,7 +423,7 @@ export async function listFinanceDonations({
   to = '',
   search = '',
 } = {}) {
-  const items = (await readJson('donations', buildInitialDonations)).filter(d => !d.isSandbox && !d.isDemoSample && !d.isDemoRecord).map(d => ({ ...d, purpose: d.purpose || d.program,
+  const items = (await readJson('donations', seedDonations)).filter(d => !d.isSandbox && !d.isDemoSample && !d.isDemoRecord).map(d => ({ ...d, purpose: d.purpose || d.program,
     requiresReconciliation: ['Pending Verification', 'Pending Settlement', 'Pending'].includes(d.status),
     status: ['Verified', 'Success', 'Paid', 'Completed'].includes(d.status) ? 'Success' : ['Pending Verification', 'Pending Settlement', 'Pending'].includes(d.status) ? 'Pending' : d.status === 'Rejected' ? 'Failed' : d.status }));
   const sSrc = String(source || 'all').toLowerCase();
@@ -420,7 +449,7 @@ export async function listFinanceDonations({
 }
 
 export async function searchPublicDonations(query = '') {
-  const all = await readJson('donations', buildInitialDonations);
+  const all = await readJson('donations', seedDonations);
   const q = String(query || '').trim().toLowerCase();
   const paidOnly = all.filter((d) =>
     !d.isSandbox && !d.isDemoSample && !d.isDemoRecord && ['success', 'paid', 'completed', 'verified'].includes(String(d.status || '').toLowerCase())
@@ -452,7 +481,7 @@ export async function createFinanceDonation(payload = {}) {
   }
 
   return withLock('donations', async () => {
-    const list = await readJson('donations', buildInitialDonations);
+    const list = await readJson('donations', seedDonations);
     const now = new Date().toISOString();
 
     const record = {
@@ -487,7 +516,7 @@ export async function createFinanceDonation(payload = {}) {
 
 export async function reconcileFinanceDonation(input) {
   return withLock('donations', async () => {
-    const records = await readJson('donations', buildInitialDonations);
+    const records = await readJson('donations', seedDonations);
     if (records.some(d => (d.id === input.id || d.trackingId === input.id) && d.campaignId)) {
       await readCampaignBalances(records);
     }
@@ -497,7 +526,7 @@ export async function reconcileFinanceDonation(input) {
 
 export async function updateFinanceDonation(id, patch = {}) {
   return withLock('donations', async () => {
-    const list = await readJson('donations', buildInitialDonations);
+    const list = await readJson('donations', seedDonations);
     const idx = list.findIndex((d) => d.id === id);
     if (idx === -1) return { ok: false, status: 404, error: 'Donation record not found.' };
 
@@ -530,7 +559,7 @@ export async function deleteFinanceDonations(ids = []) {
   if (!idSet.size) return { ok: false, status: 400, error: 'Select at least one record.' };
 
   return withLock('donations', async () => {
-    const list = await readJson('donations', buildInitialDonations);
+    const list = await readJson('donations', seedDonations);
     if (list.some(d => idSet.has(d.id) && d.campaignId)) await readCampaignBalances(list);
     const remaining = list.filter((d) => !idSet.has(d.id));
     if (remaining.length === list.length) return { ok: false, status: 404, error: 'No matching donations found.' };
@@ -544,6 +573,7 @@ export async function deleteFinanceDonations(ids = []) {
 // ---------------------------------------------------------------------------
 
 export async function createGatewaySession(payload = {}) {
+  if (!isSandboxPaymentsEnabled()) return { ...SANDBOX_PAYMENTS_DISABLED };
   const gateway = String(payload.gateway || 'phonepe').toLowerCase();
   if (!['phonepe', 'razorpay'].includes(gateway)) {
     return { ok: false, status: 400, error: 'Gateway must be phonepe or razorpay.' };
@@ -596,6 +626,7 @@ export async function createGatewaySession(payload = {}) {
 }
 
 export async function verifyGatewaySession({ sessionId, username = '', password = '', simulatedRef = '' } = {}) {
+  if (!isSandboxPaymentsEnabled()) return { ...SANDBOX_PAYMENTS_DISABLED };
   return withLock('gateway-sessions', async () => {
     const sessions = await readJson('gateway-sessions', () => []);
     const idx = sessions.findIndex((s) => s.sessionId === String(sessionId || '').trim());
@@ -1040,7 +1071,7 @@ export async function deleteOtherDonations(ids = []) {
 // ---------------------------------------------------------------------------
 
 export async function listAutoPayMandates({ query = '' } = {}) {
-  const items = await readJson('autopay-mandates', buildInitialAutoPayMandates);
+  const items = await readJson('autopay-mandates', seedAutoPayMandates);
   const q = String(query || '').trim().toLowerCase();
   if (!q) return items;
   return items.filter(
@@ -1060,7 +1091,7 @@ export async function registerAutoPayMandate(payload = {}) {
   }
 
   return withLock('autopay-mandates', async () => {
-    const list = await readJson('autopay-mandates', buildInitialAutoPayMandates);
+    const list = await readJson('autopay-mandates', seedAutoPayMandates);
 
     const now = new Date();
     const mandate = {
@@ -1086,7 +1117,7 @@ export async function registerAutoPayMandate(payload = {}) {
 
 export async function updateAutoPayMandateStatus(id, { status, triggerDebit = false }) {
   return withLock('autopay-mandates', async () => {
-    const list = await readJson('autopay-mandates', buildInitialAutoPayMandates);
+    const list = await readJson('autopay-mandates', seedAutoPayMandates);
     const idx = list.findIndex((m) => m.id === id);
     if (idx === -1) return { ok: false, status: 404, error: 'AutoPay mandate not found.' };
 

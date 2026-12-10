@@ -3,9 +3,14 @@
  *
  * The App Router streams its bootstrap payload as inline `<script>` tags and
  * uses inline styles on some UI controls, so `'unsafe-inline'` is retained for
- * `script-src` and `style-src` while restricting all other resource origins,
- * frames (Google Maps, YouTube, Vimeo only), connections, base-URI, forms,
- * plugins, and framing (`frame-ancestors 'none'`).
+ * `script-src` and `style-src`: removing it without per-request nonce plumbing
+ * (incompatible with this static/ISR + `output: 'standalone'` deployment)
+ * breaks RSC hydration. All other resource origins are restricted to the
+ * specific hosts actually used: frames (Google Maps, YouTube, Vimeo only),
+ * GCS (`storage.googleapis.com`) for images/media/connect, Unsplash/YouTube
+ * thumbnails for images, plus base-URI, forms, plugins and framing. Framing
+ * uses `frame-ancestors 'none'` (stricter than `'self'`, matching
+ * `X-Frame-Options: DENY`).
  *
  * `Strict-Transport-Security` is ignored over plain HTTP (local development)
  * and enforced by browsers after the first HTTPS response from Cloud Run.
@@ -17,9 +22,12 @@ const securityHeaders = [
       "default-src 'self'",
       "script-src 'self' 'unsafe-inline'",
       "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' data: blob: https:",
+      "img-src 'self' data: blob: https://storage.googleapis.com https://images.unsplash.com https://i.ytimg.com",
       "font-src 'self' data:",
-      "connect-src 'self'",
+      "connect-src 'self' https://storage.googleapis.com",
+      "media-src 'self' blob: https://storage.googleapis.com",
+      "worker-src 'self' blob:",
+      "manifest-src 'self'",
       "frame-src 'self' https://www.google.com https://maps.google.com https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com",
       "base-uri 'self'",
       "form-action 'self'",
