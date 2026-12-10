@@ -6,6 +6,8 @@ import {
   updateProject,
 } from '../../../../lib/operations-store';
 
+import { revalidatePublicPaths } from '../../../../lib/revalidate-public';
+
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
@@ -30,7 +32,7 @@ export async function POST(request) {
 
   const res = await createProject(body);
   if (!res.ok) return jsonResponse({ ok: false, error: res.error }, res.status);
-  return jsonResponse({ ok: true, project: res.project }, 201);
+  revalidatePublicPaths('/projects'); return jsonResponse({ ok: true, project: res.project }, 201);
 }
 
 export async function PATCH(request) {
@@ -42,7 +44,7 @@ export async function PATCH(request) {
 
   const res = await updateProject(String(body.id || ''), body);
   if (!res.ok) return jsonResponse({ ok: false, error: res.error }, res.status);
-  return jsonResponse({ ok: true, project: res.project }, 200);
+  revalidatePublicPaths('/projects'); return jsonResponse({ ok: true, project: res.project }, 200);
 }
 
 export async function DELETE(request) {
@@ -54,5 +56,5 @@ export async function DELETE(request) {
 
   const res = await deleteProjects(body.ids || body.id);
   if (!res.ok) return jsonResponse({ ok: false, error: res.error }, res.status);
-  return jsonResponse({ ok: true, deletedCount: res.deletedCount }, 200);
+  revalidatePublicPaths('/projects'); return jsonResponse({ ok: true, deletedCount: res.deletedCount }, 200);
 }

@@ -5,7 +5,7 @@ import PageHero from '../components/PageHero';
 import PublicInternshipsBoard from '../components/PublicInternshipsBoard';
 import { listInternships } from '../lib/operations-store';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export const metadata = {
   title: 'Internships | GSDD Foundation',

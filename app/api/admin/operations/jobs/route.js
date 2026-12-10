@@ -6,6 +6,8 @@ import {
   listJobs,
 } from '../../../../lib/operations-store';
 
+import { revalidatePublicPaths } from '../../../../lib/revalidate-public';
+
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
@@ -32,7 +34,7 @@ export async function POST(request) {
 
   const res = await createJob(body);
   if (!res.ok) return jsonResponse({ ok: false, error: res.error }, res.status);
-  return jsonResponse({ ok: true, job: res.job }, 201);
+  revalidatePublicPaths('/careers'); return jsonResponse({ ok: true, job: res.job }, 201);
 }
 
 export async function DELETE(request) {
@@ -44,5 +46,5 @@ export async function DELETE(request) {
 
   const res = await deleteJobs(body.ids || body.id);
   if (!res.ok) return jsonResponse({ ok: false, error: res.error }, res.status);
-  return jsonResponse({ ok: true, deletedCount: res.deletedCount }, 200);
+  revalidatePublicPaths('/careers'); return jsonResponse({ ok: true, deletedCount: res.deletedCount }, 200);
 }

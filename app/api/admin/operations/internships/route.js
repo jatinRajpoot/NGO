@@ -7,6 +7,8 @@ import {
   listInternships,
 } from '../../../../lib/operations-store';
 
+import { revalidatePublicPaths } from '../../../../lib/revalidate-public';
+
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
@@ -33,7 +35,7 @@ export async function POST(request) {
 
   const res = await createInternship(body);
   if (!res.ok) return jsonResponse({ ok: false, error: res.error }, res.status);
-  return jsonResponse({ ok: true, internship: res.internship }, 201);
+  revalidatePublicPaths('/internships'); return jsonResponse({ ok: true, internship: res.internship }, 201);
 }
 
 export async function PATCH(request) {
@@ -45,7 +47,7 @@ export async function PATCH(request) {
 
   const res = await issueInternshipCertificate(String(body.applicationId || ''), body.status || 'Approved');
   if (!res.ok) return jsonResponse({ ok: false, error: res.error }, res.status);
-  return jsonResponse({ ok: true, application: res.application }, 200);
+  revalidatePublicPaths('/internships'); return jsonResponse({ ok: true, application: res.application }, 200);
 }
 
 export async function DELETE(request) {
@@ -57,5 +59,5 @@ export async function DELETE(request) {
 
   const res = await deleteInternships(body.ids || body.id);
   if (!res.ok) return jsonResponse({ ok: false, error: res.error }, res.status);
-  return jsonResponse({ ok: true, deletedCount: res.deletedCount }, 200);
+  revalidatePublicPaths('/internships'); return jsonResponse({ ok: true, deletedCount: res.deletedCount }, 200);
 }

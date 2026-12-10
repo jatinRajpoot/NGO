@@ -1,7 +1,7 @@
 import PageHero from '../components/PageHero';
 import { listManagementBody } from '../lib/membership-suite-store';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export const metadata = {
   title: 'Management Body | GSDD Foundation',

@@ -1,7 +1,8 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { randomUUID } from 'node:crypto';
-import { readFile, rename, unlink, writeFile } from 'node:fs/promises';
+import { readFile, rename, stat, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { getCached, invalidateCache, makeCacheKey, setCached } from './read-cache.js';
 
 const isMissing = error => error?.code === 'ENOENT' || Number(error?.code || error?.statusCode || error?.status) === 404;
 const isConflict = error => Number(error?.code || error?.statusCode || error?.status) === 412;
@@ -15,6 +16,22 @@ function parseJson(raw) {
 export function createJsonStore({ prefix, getBucket, getDirectory, filename = name => `${name}.json`, examples = false }) {
   const transactions = new AsyncLocalStorage();
   const queues = new Map();
+
+  // Wave B1: short-TTL in-process read cache. The key always includes the
+  // bucket name (GCS) or the resolved local directory, plus prefix/object, so
+  // isolated test dirs or tenant dirs never collide. Cache is bypassed inside
+  // transactions (generation checks must stay fresh) and invalidated
+  // synchronously on every save/write below.
+  function cacheKeyFor(name) {
+    let scope = 'unknown-scope';
+    try {
+      const bucket = getBucket();
+      scope = bucket ? `gcs:${bucket.name || prefix}` : `local:${getDirectory()}`;
+    } catch {
+      try { scope = `local:${getDirectory()}`; } catch { /* keep fallback */ }
+    }
+    return makeCacheKey(scope, prefix, filename(name));
+  }
 
   async function load(name) {
     const bucket = getBucket();
@@ -46,6 +63,8 @@ export function createJsonStore({ prefix, getBucket, getDirectory, filename = na
 
   async function save(name, data, generation) {
     const payload = JSON.stringify(data);
+    const key = cacheKeyFor(name);
+    invalidateCache(key);
     const bucket = getBucket();
     if (bucket) {
       try {
@@ -57,6 +76,7 @@ export function createJsonStore({ prefix, getBucket, getDirectory, filename = na
         if (isConflict(error)) error.collectionConflict = `${prefix}/${filename(name)}`;
         throw error;
       }
+      invalidateCache(key);
       return;
     }
     const target = path.join(getDirectory(), filename(name));
@@ -67,14 +87,46 @@ export function createJsonStore({ prefix, getBucket, getDirectory, filename = na
     } finally {
       await unlink(temporary).catch(() => {});
     }
+    invalidateCache(key);
+  }
+
+  async function localFileSignature(name) {
+    try {
+      const st = await stat(path.join(getDirectory(), filename(name)));
+      return `${st.mtimeMs}:${st.size}`;
+    } catch (error) {
+      if (error?.code === 'ENOENT') return null;
+      throw error;
+    }
   }
 
   async function read(name, seed = () => []) {
+    const inTransaction = Boolean(transactions.getStore());
+    const bucket = getBucket();
+    const key = inTransaction ? null : cacheKeyFor(name);
+    if (key) {
+      const cached = getCached(key);
+      if (cached !== undefined) {
+        if (bucket) return cached;
+        const sig = await localFileSignature(name);
+        if (sig !== null && cached && cached.__localSig === sig) return cached.data;
+      }
+    }
     for (let attempt = 0; attempt < 12; attempt++) {
       const record = await load(name);
       const context = transactions.getStore();
       if (context?.name === name) context.generation = record.generation;
-      if (record.data !== undefined) return record.data;
+      if (record.data !== undefined) {
+        if (!context) {
+          if (bucket) {
+            setCached(cacheKeyFor(name), record.data);
+          } else {
+            const sig = await localFileSignature(name);
+            if (sig !== null) setCached(cacheKeyFor(name), { __localSig: sig, data: record.data });
+          }
+        }
+        return record.data;
+      }
       let initial = await seed();
       if (!examples && Array.isArray(initial) && process.env.NODE_ENV === 'production' && process.env.GSDD_DEMO_DATA !== '1' && process.env.ENABLE_DEMO_SEED_DATA !== 'true') initial = [];
       try { await save(name, initial, 0); }

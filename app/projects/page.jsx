@@ -7,7 +7,7 @@ import PublicProjectTracker from '../components/PublicProjectTracker';
 import { listProjects } from '../lib/operations-store';
 import { projects } from '../data/site-data';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export const metadata = {
   title: 'Projects | GSDD Foundation',

@@ -3,7 +3,7 @@ import EmptyState from '../components/EmptyState';
 import CampaignsDirectory from '../components/CampaignsDirectory';
 import { listCampaigns } from '../lib/finance-store';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export const metadata = {
   title: 'Campaigns | GSDD Foundation',

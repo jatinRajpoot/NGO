@@ -2,6 +2,8 @@ import { isSameOrigin, requireAdminSession } from '../../../../lib/admin-auth';
 import { deletePost, getPostById, updatePost } from '../../../../lib/posts-store';
 import { jsonResponse, parseMultipartFiles } from '../../../../lib/posts-api-helpers';
 
+import { revalidatePublicPaths } from '../../../../lib/revalidate-public';
+
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
@@ -56,7 +58,7 @@ export async function PATCH(request, context) {
 
     const res = await updatePost(id, { type, title, descriptionHtml, deletedImageIds, newImageFiles });
     if (!res.ok) return jsonResponse({ ok: false, error: res.error }, res.status);
-    return jsonResponse({ ok: true, post: res.post }, 200);
+    revalidatePublicPaths('/achievements', '/press-release', '/activity-post'); return jsonResponse({ ok: true, post: res.post }, 200);
   } catch {
     return jsonResponse({ ok: false, error: 'Unable to update post.' }, 500);
   }
@@ -71,7 +73,7 @@ export async function DELETE(request, context) {
     const { id } = await context.params;
     const res = await deletePost(id);
     if (!res.ok) return jsonResponse({ ok: false, error: res.error }, res.status);
-    return jsonResponse({ ok: true, deletedId: res.deletedId }, 200);
+    revalidatePublicPaths('/achievements', '/press-release', '/activity-post'); return jsonResponse({ ok: true, deletedId: res.deletedId }, 200);
   } catch {
     return jsonResponse({ ok: false, error: 'Unable to delete post.' }, 500);
   }

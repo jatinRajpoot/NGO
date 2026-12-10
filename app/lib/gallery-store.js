@@ -40,6 +40,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, readdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { Storage } from '@google-cloud/storage';
+import { getCached, invalidateCache, makeCacheKey, setCached } from './read-cache.js';
 
 const MANIFEST_FILENAME = 'manifest.json';
 const MANIFEST_CONTENT_TYPE = 'application/json';
@@ -109,6 +110,19 @@ function isProductionWithoutBucket() {
 
 function getLocalDataDir() {
   return process.env.GALLERY_DATA_DIR || path.join(process.cwd(), '.data', 'gallery');
+}
+
+// Wave B1: cache only the computed public photo listing, keyed by bucket
+// name or local data dir (isolated test dirs never collide). Manifest reads
+// inside CAS/mutations and readGalleryImage() stay uncached so generation
+// checks and deletions remain exact; every manifest write invalidates.
+function galleryListCacheKey() {
+  const bucketName = getBucketName();
+  return makeCacheKey('gallery-list', bucketName || (isProductionWithoutBucket() ? 'prod-no-bucket' : `local:${getLocalDataDir()}`));
+}
+
+export function invalidateGalleryPhotoCache() {
+  invalidateCache(galleryListCacheKey());
 }
 
 // In-process serialization mutex for local development/testing mutations.
@@ -378,6 +392,7 @@ async function mutateManifestGcs(bucket, mutateFn) {
           ifGenerationMatch: generation,
         },
       });
+      invalidateGalleryPhotoCache();
       return result;
     } catch (err) {
       if (!isPreconditionFailedError(err)) {
@@ -418,6 +433,7 @@ async function writeLocalManifestAtomic(dataDir, manifest) {
   try {
     await writeFile(tempPath, payload, 'utf8');
     await rename(tempPath, manifestPath);
+    invalidateGalleryPhotoCache();
   } catch (err) {
     try {
       await unlink(tempPath);
@@ -549,6 +565,9 @@ function normalizeUploadedRecord(item) {
  * @returns {Promise<Array<{ id: string, src: string, alt: string, date: string }>>}
  */
 export async function listGalleryPhotos() {
+  const cacheKey = galleryListCacheKey();
+  const cached = getCached(cacheKey);
+  if (cached !== undefined) return cached;
   let manifest;
 
   if (isProductionWithoutBucket()) {
@@ -599,7 +618,9 @@ export async function listGalleryPhotos() {
     return b.id.localeCompare(a.id, undefined, { numeric: true });
   });
 
-  return allPhotos.map(({ id, src, alt, date }) => ({ id, src, alt, date }));
+  const result = allPhotos.map(({ id, src, alt, date }) => ({ id, src, alt, date }));
+  setCached(cacheKey, result);
+  return result;
 }
 
 /**

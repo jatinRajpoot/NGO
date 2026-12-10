@@ -1,3 +1,5 @@
+import '../portal-responsive.css';
+
 export const metadata = {
   title: 'Coordinator Portal | GSDD Foundation',
   description: 'GSDD Foundation coordinator login and collection portal.',

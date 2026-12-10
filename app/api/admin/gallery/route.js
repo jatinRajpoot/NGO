@@ -12,6 +12,8 @@ import {
   updateGalleryPhoto,
 } from '../../../lib/gallery-store';
 
+import { revalidatePublicPaths } from '../../../lib/revalidate-public';
+
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -317,7 +319,7 @@ export async function POST(request) {
       date,
       alt,
     });
-    return send({ photo }, 201);
+    revalidatePublicPaths('/gallery'); return send({ photo }, 201);
   } catch (err) {
     console.error('Gallery: failed to store uploaded photo', err);
     return failure(503, 'storage_error');
@@ -385,7 +387,7 @@ export async function DELETE(request) {
     if (!removed) {
       return failure(404, 'not_found');
     }
-    return send({ ok: true }, 200);
+    revalidatePublicPaths('/gallery'); return send({ ok: true }, 200);
   } catch (err) {
     console.error('Gallery: failed to remove photo', err);
     return failure(503, 'storage_error');
@@ -449,7 +451,7 @@ export async function PATCH(request) {
         return failure(404, 'not_found');
       }
 
-      return send({ ok: true, photo }, 200);
+      revalidatePublicPaths('/gallery'); return send({ ok: true, photo }, 200);
     } catch (err) {
       console.error('Gallery: failed to update photo', err);
       return failure(503, 'storage_error');
@@ -569,7 +571,7 @@ export async function PATCH(request) {
         return failure(404, 'not_found');
       }
 
-      return send({ ok: true, photo }, 200);
+      revalidatePublicPaths('/gallery'); return send({ ok: true, photo }, 200);
     } catch (err) {
       console.error('Gallery: failed to update photo', err);
       return failure(503, 'storage_error');

@@ -7,6 +7,8 @@ import {
 } from '../../../lib/posts-store';
 import { fileEntryToDescriptor, jsonResponse } from '../../../lib/posts-api-helpers';
 
+import { revalidatePublicPaths } from '../../../lib/revalidate-public';
+
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
@@ -57,7 +59,7 @@ export async function POST(request) {
 
     const res = await createNewsItem({ title, description, status, imageFile });
     if (!res.ok) return jsonResponse({ ok: false, error: res.error }, res.status);
-    return jsonResponse({ ok: true, news: res.news }, 201);
+    revalidatePublicPaths('/news'); return jsonResponse({ ok: true, news: res.news }, 201);
   } catch {
     return jsonResponse({ ok: false, error: 'Unable to create news item.' }, 500);
   }
@@ -103,7 +105,7 @@ export async function PATCH(request) {
     if (!id) return jsonResponse({ ok: false, error: 'News ID is required.' }, 400);
     const res = await updateNewsItem(id, { title, description, status, removeImage, imageFile });
     if (!res.ok) return jsonResponse({ ok: false, error: res.error }, res.status);
-    return jsonResponse({ ok: true, news: res.news }, 200);
+    revalidatePublicPaths('/news'); return jsonResponse({ ok: true, news: res.news }, 200);
   } catch {
     return jsonResponse({ ok: false, error: 'Unable to update news item.' }, 500);
   }
@@ -119,7 +121,7 @@ export async function DELETE(request) {
     const ids = Array.isArray(body?.ids) ? body.ids : body?.id ? [body.id] : [];
     const res = await deleteNewsItems(ids);
     if (!res.ok) return jsonResponse({ ok: false, error: res.error }, res.status);
-    return jsonResponse({ ok: true, deletedCount: res.deletedCount }, 200);
+    revalidatePublicPaths('/news'); return jsonResponse({ ok: true, deletedCount: res.deletedCount }, 200);
   } catch {
     return jsonResponse({ ok: false, error: 'Unable to delete news item.' }, 500);
   }

@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import path from 'node:path';
 import vm from 'node:vm';
 
 const require = createRequire(import.meta.url);
@@ -30,12 +32,28 @@ const bucket = {
   },
 };
 const module = { exports: {} };
+const localModules = new Map();
+function loadLocal(spec) {
+  const fullPath = path.resolve('app/lib', spec);
+  if (localModules.has(fullPath)) return localModules.get(fullPath).exports;
+  const subCode = transformSync(readFileSync(fullPath, 'utf8'), {
+    babelrc: false, configFile: false,
+    plugins: [require('next/dist/compiled/babel/plugin-transform-modules-commonjs')],
+  }).code;
+  const subModule = { exports: {} };
+  localModules.set(fullPath, subModule);
+  const subCtx = vm.createContext({ module: subModule, exports: subModule.exports, Buffer, console, setTimeout, structuredClone, Map, process: context.process, require: context.require });
+  vm.runInContext(subCode, subCtx, { filename: fullPath });
+  return subModule.exports;
+}
 const context = vm.createContext({
-  module, exports: module.exports, Buffer, console, setTimeout,
+  module, exports: module.exports, Buffer, console, setTimeout, structuredClone,
   process: { env: { NODE_ENV: 'production', GALLERY_BUCKET: 'regression-test-only' }, cwd: () => process.cwd() },
   require: (name) => name === '@google-cloud/storage'
     ? { Storage: class { bucket() { return bucket; } } }
-    : require(name),
+    : name.startsWith('./')
+      ? loadLocal(name)
+      : require(name),
 });
 vm.runInContext(code, context, { filename: 'gallery-store.cjs' });
 const photos = await module.exports.listGalleryPhotos();

@@ -11,6 +11,16 @@ import { createRateLimiter, getClientIpKey } from '../../../lib/rate-limit';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
+const PUBLIC_CACHE_CONTROL = 'public, max-age=15, s-maxage=60, stale-while-revalidate=300';
+function publicJson(body, status = 200) {
+  const response = jsonResponse(body, status);
+  if (status === 200) {
+    response.headers.set('Cache-Control', PUBLIC_CACHE_CONTROL);
+    response.headers.delete('Pragma');
+  }
+  return response;
+}
+
 const internshipApplyLimiter = createRateLimiter({ maxAttempts: 30 });
 
 export async function GET(request) {
@@ -21,7 +31,7 @@ export async function GET(request) {
     return jsonResponse({ ok: true, ...result }, result.found ? 200 : 404);
   }
   const internships = await listInternships({ publicOnly: true });
-  return jsonResponse({ ok: true, internships }, 200);
+  return publicJson({ ok: true, internships }, 200);
 }
 
 export async function POST(request) {

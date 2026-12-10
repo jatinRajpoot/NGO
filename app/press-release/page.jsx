@@ -2,7 +2,7 @@ import PageHero from '../components/PageHero';
 import PublicPostsFeed from '../components/PublicPostsFeed';
 import { listPosts } from '../lib/posts-store';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export const metadata = {
   title: 'Press Releases & Media Coverage | GSDD Foundation',

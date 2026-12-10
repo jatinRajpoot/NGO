@@ -5,6 +5,8 @@ import {
   upsertManagementBody,
 } from '../../../../lib/membership-suite-store';
 
+import { revalidatePublicPaths } from '../../../../lib/revalidate-public';
+
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
@@ -26,7 +28,7 @@ export async function POST(request) {
 
   const res = await upsertManagementBody(body);
   if (!res.ok) return jsonResponse({ ok: false, error: res.error }, res.status);
-  return jsonResponse({ ok: true, member: res.member }, res.status);
+  revalidatePublicPaths('/management-body'); return jsonResponse({ ok: true, member: res.member }, res.status);
 }
 
 export async function PATCH(request) {
@@ -42,5 +44,5 @@ export async function DELETE(request) {
 
   const res = await deleteManagementBody(body.ids || body.id);
   if (!res.ok) return jsonResponse({ ok: false, error: res.error }, res.status);
-  return jsonResponse({ ok: true, deletedCount: res.deletedCount }, 200);
+  revalidatePublicPaths('/management-body'); return jsonResponse({ ok: true, deletedCount: res.deletedCount }, 200);
 }

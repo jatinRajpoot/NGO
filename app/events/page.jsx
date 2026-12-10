@@ -3,7 +3,7 @@ import PageHero from '../components/PageHero';
 import PublicEventsBoard from '../components/PublicEventsBoard';
 import { listEvents } from '../lib/operations-store';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export const metadata = {
   title: 'Events | GSDD Foundation',

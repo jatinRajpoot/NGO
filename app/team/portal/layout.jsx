@@ -1,3 +1,5 @@
+import '../../portal-responsive.css';
+
 export const metadata = {
   title: 'Team Member Portal | GSDD Foundation',
   description: 'GSDD Foundation team member profile, notifications, and certificates.',

@@ -4,7 +4,7 @@ import EmptyState from '../components/EmptyState';
 import { listNews } from '../lib/posts-store';
 import '../components/public-posts.css';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export const metadata = {
   title: 'News & Updates | GSDD Foundation',

@@ -111,9 +111,13 @@ export function PortalAccessibilityControls() {
   </div>;
 }
 
-export function PortalClock() {
+// Isolated leaf: only this component re-renders every second, not its
+// parent tree. The interval pauses while the tab is hidden and syncs
+// immediately when the tab becomes visible again.
+export function LiveClock() {
   const [dateTime, setDateTime] = useState('');
   useEffect(() => {
+    let timer = null;
     const update = () => setDateTime(new Intl.DateTimeFormat('en-IN', {
       timeZone: 'Asia/Kolkata',
       weekday: 'short',
@@ -125,11 +129,32 @@ export function PortalClock() {
       second: '2-digit',
       hour12: true,
     }).format(new Date()));
-    update();
-    const timer = window.setInterval(update, 1000);
-    return () => window.clearInterval(timer);
+    const start = () => {
+      update();
+      if (timer === null) timer = window.setInterval(update, 1000);
+    };
+    const stop = () => {
+      if (timer !== null) {
+        window.clearInterval(timer);
+        timer = null;
+      }
+    };
+    const onVisibilityChange = () => {
+      if (document.hidden) stop();
+      else start();
+    };
+    if (!document.hidden) start();
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      stop();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
   }, []);
   return <time className="portal-clock" aria-label={dateTime ? `Current Indian Standard Time: ${dateTime}` : 'Indian Standard Time clock'}>{dateTime || 'IST clock loading'} <strong>IST</strong></time>;
+}
+
+export function PortalClock() {
+  return <LiveClock />;
 }
 
 function searchSitePages(value) {
@@ -200,6 +225,7 @@ const announcements = [
 export function PortalAnnouncements() {
   const [index, setIndex] = useState(0);
   const [manualPaused, setManualPaused] = useState(false);
+  const [tabHidden, setTabHidden] = useState(false);
 
   useEffect(() => {
     if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
@@ -207,11 +233,20 @@ export function PortalAnnouncements() {
     return undefined;
   }, []);
 
+  // Pause the ticker in background tabs to save CPU/battery; it resumes
+  // (from the same announcement) when the tab becomes visible again.
   useEffect(() => {
-    if (manualPaused) return undefined;
+    const onVisibilityChange = () => setTabHidden(document.hidden);
+    onVisibilityChange();
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange);
+  }, []);
+
+  useEffect(() => {
+    if (manualPaused || tabHidden) return undefined;
     const timer = window.setInterval(() => setIndex((current) => (current + 1) % announcements.length), 6000);
     return () => window.clearInterval(timer);
-  }, [manualPaused]);
+  }, [manualPaused, tabHidden]);
 
   return <div className="portal-announcements">
     <strong className="portal-announcements-label">Latest announcements</strong>

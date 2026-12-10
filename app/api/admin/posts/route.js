@@ -2,6 +2,8 @@ import { isSameOrigin, requireAdminSession } from '../../../lib/admin-auth';
 import { createPost, listPosts } from '../../../lib/posts-store';
 import { jsonResponse, parseMultipartFiles } from '../../../lib/posts-api-helpers';
 
+import { revalidatePublicPaths } from '../../../lib/revalidate-public';
+
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
@@ -49,7 +51,7 @@ export async function POST(request) {
 
     const res = await createPost({ type, title, descriptionHtml, imageFiles });
     if (!res.ok) return jsonResponse({ ok: false, error: res.error }, res.status);
-    return jsonResponse({ ok: true, post: res.post }, 201);
+    revalidatePublicPaths('/achievements', '/press-release', '/activity-post'); return jsonResponse({ ok: true, post: res.post }, 201);
   } catch {
     return jsonResponse({ ok: false, error: 'Unable to create post.' }, 500);
   }

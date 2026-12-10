@@ -9,11 +9,12 @@ export default function PhotoGallery({ dates = [], initialPage = 1, pageSize = 2
     if (!Array.isArray(dates)) return [];
     return dates.flatMap(({ dateKey, dateLabel, photos: datePhotos }) =>
       Array.isArray(datePhotos)
-        ? datePhotos.map((photo, photoIndex) => ({
-            ...photo,
+        ? datePhotos.map((photo) => ({
+            id: photo.id,
+            src: photo.src,
+            alt: photo.alt,
             dateKey: dateKey || 'undated',
             dateLabel: dateLabel || 'Other moments',
-            photoIndex,
           }))
         : []
     );

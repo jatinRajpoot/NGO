@@ -3,7 +3,7 @@ import PageHero from '../components/PageHero';
 import PhotoGallery from '../components/PhotoGallery';
 import { listGalleryPhotos } from '../lib/gallery-store';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export const metadata = {
   title: 'Photo Gallery | GSDD Foundation',
@@ -59,11 +59,11 @@ export default async function GalleryPage({ searchParams }) {
       });
     }
 
+    // Wave B1: omit per-photo `date` from SSR props — dateKey already carries it.
     photosByDate.get(dateKey).photos.push({
       id: photo.id || photo.src,
       src: photo.src,
       alt: photo.alt || `Gallery photograph from ${dateLabel}`,
-      date: photo.date,
     });
   }
 
