@@ -17,7 +17,8 @@
     "test:donor": "node tests/donor-portal.test.mjs",
     "test:team": "node tests/team-and-certificate-portal.test.mjs",
     "test:review": "node tests/review-store.regression.mjs && node tests/review-workflows.regression.mjs && node tests/review-http.integration.mjs",
-    "test:features": "node tests/run-feature-tests.mjs"
+    "test:features": "node tests/run-feature-tests.mjs",
+    "test:smoke": "node tests/characterization-smoke.test.mjs"
   },
   "overrides": {
     "postcss": "8.5.32"
