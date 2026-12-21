@@ -121,8 +121,8 @@
 }
 
 .adm-tab.active {
-  color: #2563eb;
-  border-bottom-color: #2563eb;
+  color: #15803d;
+  border-bottom-color: #15803d;
 }
 
 .adm-tab-badge {
@@ -364,12 +364,13 @@
 
 .adm-btn-primary {
   color: #ffffff;
-  background: #2563eb;
-  border-color: #2563eb;
+  background: #0f2957;
+  border-color: #0f2957;
 }
 
 .adm-btn-primary:hover {
-  background: #1d4ed8;
+  background: #1e3a5f;
+  border-color: #1e3a5f;
 }
 
 .adm-btn-outline {
@@ -916,4 +917,1268 @@ textarea.adm-form-control {
     margin: 0 auto !important;
     padding: 24px 30px !important;
   }
+}
+
+/* =====================================================================
+   Admin Shell Upgrade (WS8) — dark-navy grouped sidebar (Videos 1/5/7),
+   topbar quick-jump + theme toggle, greeting, and thorough .adm-dark.
+   Sidebar overrides use .admin-root specificity to sit above the light
+   sidebar in admin-dashboard.css without editing that file.
+   ===================================================================== */
+
+/* --- Dark-navy sidebar (#0f172a) --- */
+.admin-root .admin-sidebar {
+  background: #0f172a;
+  border-right: 1px solid #1e293b;
+  scrollbar-color: #334155 transparent;
+}
+.admin-root .admin-sidebar::-webkit-scrollbar-thumb { background: #334155; }
+.admin-root .admin-sidebar::-webkit-scrollbar-thumb:hover { background: #475569; }
+.admin-root .admin-sidebar-card {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
+  padding: 18px 12px 14px;
+}
+.admin-root .admin-sb-head { padding: 2px 8px 10px; }
+.admin-root .admin-sb-icon-wrap { color: #ffffff; }
+.admin-root .admin-sb-icon-grid { stroke: #60a5fa; }
+.admin-root .admin-sb-title { color: #f8fafc; font-size: 17px; }
+.admin-root .admin-sb-divider { border-top-color: #1e293b; margin: 8px 4px 4px; }
+
+/* Crisp uppercase group headers */
+.admin-root .admin-sb-group { display: flex; flex-direction: column; gap: 3px; }
+.admin-root .admin-sb-group-label {
+  padding: 16px 12px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #94a3b8;
+}
+.admin-root .admin-sb-group:first-child .admin-sb-group-label { padding-top: 6px; }
+
+.admin-root .admin-sb-nav { gap: 0; }
+.admin-root .admin-sb-item {
+  color: #cbd5e1;
+  border: 1px solid transparent;
+  border-radius: 8px;
+}
+.admin-root .admin-sb-item:hover { background: #1e293b; color: #ffffff; }
+.admin-root .admin-sb-item.is-active {
+  background: #15803d;
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 #86efac, 0 4px 12px rgba(21, 128, 61, 0.32);
+}
+.admin-root .admin-sb-item-icon { color: #94a3b8; }
+.admin-root .admin-sb-item:hover .admin-sb-item-icon { color: #e2e8f0; }
+.admin-root .admin-sb-item.is-active .admin-sb-item-icon { color: #ffffff; }
+
+/* Sidebar user / logout on navy */
+.admin-root .admin-sb-user-text strong { color: #f1f5f9; }
+.admin-root .admin-sb-user-text small { color: #94a3b8; }
+.admin-root .admin-sb-avatar { background: #166534; }
+.admin-root .admin-sb-logout-btn {
+  border-color: #334155;
+  color: #cbd5e1;
+  background: #1e293b;
+}
+.admin-root .admin-sb-logout-btn:hover {
+  color: #fca5a5;
+  background: rgba(220, 38, 38, 0.18);
+  border-color: rgba(248, 113, 113, 0.4);
+}
+
+/* --- Topbar quick-jump search + theme toggle --- */
+.admin-topbar-search { flex: 1 1 auto; min-width: 0; max-width: 560px; margin: 0 8px; }
+.admin-utility-strip-topbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+.admin-utility-strip-topbar .admin-global-search-wrap { flex: 1 1 auto; max-width: none; }
+.admin-utility-strip-topbar .admin-theme-toggle { flex-shrink: 0; }
+@media (max-width: 800px) {
+  .admin-topbar { flex-wrap: wrap; padding-block: 10px; }
+  .admin-topbar-search { order: 3; flex-basis: 100%; max-width: none; margin: 0; }
+}
+
+/* --- Overview greeting (Video 1/5 header) --- */
+.admin-greeting { margin-bottom: 20px; }
+.admin-greeting h2 {
+  margin: 0 0 4px;
+  font-family: 'Plus Jakarta Sans', Inter, -apple-system, sans-serif;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #0f172a;
+}
+.admin-greeting p { margin: 0; font-size: 13px; color: #64748b; }
+
+/* --- Dark mode: .adm-dark / [data-admin-theme="dark"] / [data-theme="dark"] ---
+   Toggle sets all three on .admin-root (see AdminChromeBar). Covers surfaces,
+   cards, tables, modals, inputs, borders and text contrast. Certificate / ID
+   card / letterhead paper previews keep their own light backgrounds. */
+.admin-root.adm-dark,
+.admin-root[data-admin-theme="dark"],
+.admin-root[data-theme="dark"] {
+  --adm-surface: #111b2e;
+  --adm-surface-2: #162238;
+  --adm-input: #17233b;
+  --adm-border: #24324d;
+  --adm-border-soft: #1e2c46;
+  --adm-text: #e2e8f0;
+  --adm-text-muted: #94a3b8;
+  --adm-heading: #f8fafc;
+  color-scheme: dark;
+  background: #0b1220;
+  color: #e2e8f0;
+}
+
+.admin-root.adm-dark .adm-card,
+.admin-root[data-theme="dark"] .adm-card,
+.admin-root.adm-dark .adm-stat-card,
+.admin-root[data-theme="dark"] .adm-stat-card,
+.admin-root.adm-dark .adm-control-bar,
+.admin-root[data-theme="dark"] .adm-control-bar,
+.admin-root.adm-dark .adm-modal-box,
+.admin-root[data-theme="dark"] .adm-modal-box,
+.admin-root.adm-dark .adm-modal-footer,
+.admin-root[data-theme="dark"] .adm-modal-footer,
+.admin-root.adm-dark .adm-team-card,
+.admin-root[data-theme="dark"] .adm-team-card,
+.admin-root.adm-dark .admin-card,
+.admin-root[data-theme="dark"] .admin-card,
+.admin-root.adm-dark .admin-topbar,
+.admin-root[data-theme="dark"] .admin-topbar,
+.admin-root.adm-dark .admin-utility-strip,
+.admin-root[data-theme="dark"] .admin-utility-strip,
+.admin-root.adm-dark .admin-search-dropdown,
+.admin-root[data-theme="dark"] .admin-search-dropdown,
+.admin-root.adm-dark .admin-modal-card,
+.admin-root[data-theme="dark"] .admin-modal-card,
+.admin-root.adm-dark .overview-kpi-card,
+.admin-root[data-theme="dark"] .overview-kpi-card,
+.admin-root.adm-dark .overview-panel,
+.admin-root[data-theme="dark"] .overview-panel,
+.admin-root.adm-dark .admin-notification-popover,
+.admin-root[data-theme="dark"] .admin-notification-popover,
+.admin-root.adm-dark .admin-toast,
+.admin-root[data-theme="dark"] .admin-toast {
+  background: #111b2e !important;
+  color: #e2e8f0 !important;
+  border-color: #24324d !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+/* Sidebar card stays transparent so the navy shell shows through. */
+.admin-root.adm-dark .admin-sidebar-card,
+.admin-root[data-theme="dark"] .admin-sidebar-card { box-shadow: none; border: 0; }
+
+.admin-root.adm-dark h1,
+.admin-root[data-theme="dark"] h1,
+.admin-root.adm-dark h2,
+.admin-root[data-theme="dark"] h2,
+.admin-root.adm-dark h3,
+.admin-root[data-theme="dark"] h3,
+.admin-root.adm-dark strong,
+.admin-root[data-theme="dark"] strong,
+.admin-root.adm-dark .adm-sec-title-wrap h2,
+.admin-root[data-theme="dark"] .adm-sec-title-wrap h2,
+.admin-root.adm-dark .adm-card-title,
+.admin-root[data-theme="dark"] .adm-card-title,
+.admin-root.adm-dark .adm-stat-value,
+.admin-root[data-theme="dark"] .adm-stat-value,
+.admin-root.adm-dark .adm-team-name,
+.admin-root[data-theme="dark"] .adm-team-name,
+.admin-root.adm-dark .admin-greeting h2,
+.admin-root[data-theme="dark"] .admin-greeting h2,
+.admin-root.adm-dark .overview-kpi-value,
+.admin-root[data-theme="dark"] .overview-kpi-value,
+.admin-root.adm-dark .overview-panel-title,
+.admin-root[data-theme="dark"] .overview-panel-title {
+  color: #f8fafc !important;
+}
+
+.admin-root.adm-dark p,
+.admin-root[data-theme="dark"] p,
+.admin-root.adm-dark .adm-sec-title-wrap p,
+.admin-root[data-theme="dark"] .adm-sec-title-wrap p,
+.admin-root.adm-dark .adm-stat-label,
+.admin-root[data-theme="dark"] .adm-stat-label,
+.admin-root.adm-dark .adm-team-bio,
+.admin-root[data-theme="dark"] .adm-team-bio,
+.admin-root.adm-dark .admin-greeting p,
+.admin-root[data-theme="dark"] .admin-greeting p,
+.admin-root.adm-dark .admin-breadcrumb,
+.admin-root[data-theme="dark"] .admin-breadcrumb {
+  color: #94a3b8 !important;
+}
+
+/* Inputs, selects, textareas */
+.admin-root.adm-dark .adm-form-control,
+.admin-root[data-theme="dark"] .adm-form-control,
+.admin-root.adm-dark .adm-search-input,
+.admin-root[data-theme="dark"] .adm-search-input,
+.admin-root.adm-dark .adm-select,
+.admin-root[data-theme="dark"] .adm-select,
+.admin-root.adm-dark .adm-search-box input,
+.admin-root[data-theme="dark"] .adm-search-box input,
+.admin-root.adm-dark .admin-input,
+.admin-root[data-theme="dark"] .admin-input,
+.admin-root.adm-dark .admin-select,
+.admin-root[data-theme="dark"] .admin-select,
+.admin-root.adm-dark .admin-textarea,
+.admin-root[data-theme="dark"] .admin-textarea,
+.admin-root.adm-dark .admin-global-search-input,
+.admin-root[data-theme="dark"] .admin-global-search-input,
+.admin-root.adm-dark input:not([type="checkbox"]):not([type="radio"]),
+.admin-root[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]),
+.admin-root.adm-dark select,
+.admin-root[data-theme="dark"] select,
+.admin-root.adm-dark textarea,
+.admin-root[data-theme="dark"] textarea {
+  background: #17233b !important;
+  color: #e2e8f0 !important;
+  border-color: #2d3e5e !important;
+}
+.admin-root.adm-dark .adm-form-control:focus,
+.admin-root[data-theme="dark"] .adm-form-control:focus,
+.admin-root.adm-dark .adm-search-input:focus,
+.admin-root[data-theme="dark"] .adm-search-input:focus,
+.admin-root.adm-dark .admin-global-search-input:focus,
+.admin-root[data-theme="dark"] .admin-global-search-input:focus {
+  border-color: #3b82f6 !important;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25) !important;
+}
+.admin-root.adm-dark .adm-form-group label,
+.admin-root[data-theme="dark"] .adm-form-group label,
+.admin-root.adm-dark label,
+.admin-root[data-theme="dark"] label { color: #cbd5e1 !important; }
+.admin-root.adm-dark ::placeholder,
+.admin-root[data-theme="dark"] ::placeholder { color: #64748b !important; }
+
+/* Tables */
+.admin-root.adm-dark .adm-table th,
+.admin-root[data-theme="dark"] .adm-table th,
+.admin-root.adm-dark .admin-table th,
+.admin-root[data-theme="dark"] .admin-table th {
+  background: #162238 !important;
+  color: #cbd5e1 !important;
+  border-color: #24324d !important;
+}
+.admin-root.adm-dark .adm-table td,
+.admin-root[data-theme="dark"] .adm-table td,
+.admin-root.adm-dark .admin-table td,
+.admin-root[data-theme="dark"] .admin-table td {
+  color: #e2e8f0 !important;
+  border-color: #1e2c46 !important;
+}
+.admin-root.adm-dark .adm-table tr:hover td,
+.admin-root[data-theme="dark"] .adm-table tr:hover td,
+.admin-root.adm-dark .admin-table tr:hover td,
+.admin-root[data-theme="dark"] .admin-table tr:hover td { background: #162238 !important; }
+.admin-root.adm-dark .adm-card-head,
+.admin-root[data-theme="dark"] .adm-card-head,
+.admin-root.adm-dark .adm-modal-header,
+.admin-root[data-theme="dark"] .adm-modal-header,
+.admin-root.adm-dark .adm-team-actions,
+.admin-root[data-theme="dark"] .adm-team-actions { border-color: #24324d !important; }
+.admin-root.adm-dark .adm-tabs,
+.admin-root[data-theme="dark"] .adm-tabs { border-color: #24324d !important; }
+
+/* Tabs, outline/ghost buttons, pills, icon buttons */
+.admin-root.adm-dark .adm-tab,
+.admin-root[data-theme="dark"] .adm-tab { color: #94a3b8 !important; }
+.admin-root.adm-dark .adm-tab:hover,
+.admin-root[data-theme="dark"] .adm-tab:hover { color: #f1f5f9 !important; }
+.admin-root.adm-dark .adm-tab.active,
+.admin-root[data-theme="dark"] .adm-tab.active {
+  color: #60a5fa !important;
+  border-color: #3b82f6 !important;
+}
+.admin-root.adm-dark .adm-tab-badge,
+.admin-root[data-theme="dark"] .adm-tab-badge {
+  background: #1e293b !important;
+  color: #cbd5e1 !important;
+}
+.admin-root.adm-dark .adm-btn-outline,
+.admin-root[data-theme="dark"] .adm-btn-outline,
+.admin-root.adm-dark .admin-btn-ghost,
+.admin-root[data-theme="dark"] .admin-btn-ghost,
+.admin-root.adm-dark .admin-shortcut-pill,
+.admin-root[data-theme="dark"] .admin-shortcut-pill,
+.admin-root.adm-dark .admin-icon-button,
+.admin-root[data-theme="dark"] .admin-icon-button,
+.admin-root.adm-dark .admin-view-site,
+.admin-root[data-theme="dark"] .admin-view-site,
+.admin-root.adm-dark .admin-button-outline,
+.admin-root[data-theme="dark"] .admin-button-outline,
+.admin-root.adm-dark .adm-btn-icon,
+.admin-root[data-theme="dark"] .adm-btn-icon,
+.admin-root.adm-dark .admin-tab-btn,
+.admin-root[data-theme="dark"] .admin-tab-btn {
+  background: #17233b !important;
+  color: #e2e8f0 !important;
+  border-color: #2d3e5e !important;
+}
+.admin-root.adm-dark .adm-btn-icon:hover,
+.admin-root[data-theme="dark"] .adm-btn-icon:hover,
+.admin-root.adm-dark .admin-icon-button:hover,
+.admin-root[data-theme="dark"] .admin-icon-button:hover,
+.admin-root.adm-dark .admin-shortcut-pill:hover,
+.admin-root[data-theme="dark"] .admin-shortcut-pill:hover {
+  background: #1e2c46 !important;
+  color: #ffffff !important;
+}
+.admin-root.adm-dark .adm-btn-danger,
+.admin-root[data-theme="dark"] .adm-btn-danger {
+  background: rgba(220, 38, 38, 0.16) !important;
+  color: #fca5a5 !important;
+  border-color: rgba(248, 113, 113, 0.35) !important;
+}
+
+/* Badges stay calm on dark surfaces (Round 6C: soft tinted fills, never
+   bright mint blocks with dark text — Active must not shout on dark). */
+.admin-root.adm-dark .adm-badge.green,
+.admin-root[data-theme="dark"] .adm-badge.green,
+.admin-root[data-admin-theme="dark"] .adm-badge.green,
+.admin-root.adm-dark .admin-badge-green,
+.admin-root[data-theme="dark"] .admin-badge-green,
+.admin-root[data-admin-theme="dark"] .admin-badge-green { background: rgba(16, 185, 129, 0.16) !important; color: #6ee7b7 !important; border: 1px solid rgba(52, 211, 153, 0.3) !important; }
+.admin-root.adm-dark .adm-badge.amber,
+.admin-root[data-theme="dark"] .adm-badge.amber,
+.admin-root[data-admin-theme="dark"] .adm-badge.amber,
+.admin-root.adm-dark .admin-badge-amber,
+.admin-root[data-theme="dark"] .admin-badge-amber,
+.admin-root[data-admin-theme="dark"] .admin-badge-amber { background: rgba(245, 158, 11, 0.16) !important; color: #fcd34d !important; border: 1px solid rgba(251, 191, 36, 0.3) !important; }
+.admin-root.adm-dark .adm-badge.red,
+.admin-root[data-theme="dark"] .adm-badge.red { background: rgba(220, 38, 38, 0.2) !important; color: #fca5a5 !important; }
+.admin-root.adm-dark .adm-badge.blue,
+.admin-root[data-theme="dark"] .adm-badge.blue { background: rgba(37, 99, 235, 0.22) !important; color: #93c5fd !important; }
+.admin-root.adm-dark .adm-badge.gray,
+.admin-root[data-theme="dark"] .adm-badge.gray { background: #1e293b !important; color: #cbd5e1 !important; }
+.admin-root.adm-dark .adm-badge.purple,
+.admin-root[data-theme="dark"] .adm-badge.purple { background: rgba(124, 58, 237, 0.22) !important; color: #c4b5fd !important; }
+.admin-root.adm-dark .adm-badge.yellow,
+.admin-root[data-theme="dark"] .adm-badge.yellow { background: rgba(202, 138, 4, 0.22) !important; color: #fde68a !important; }
+
+/* Search dropdown + stat icon chips on dark */
+.admin-root.adm-dark .admin-search-item,
+.admin-root[data-theme="dark"] .admin-search-item { color: #e2e8f0 !important; }
+.admin-root.adm-dark .admin-search-item.is-selected,
+.admin-root[data-theme="dark"] .admin-search-item.is-selected,
+.admin-root.adm-dark .admin-search-item:hover,
+.admin-root[data-theme="dark"] .admin-search-item:hover {
+  background: #1e2c46 !important;
+  color: #93c5fd !important;
+}
+.admin-root.adm-dark .adm-stat-icon,
+.admin-root[data-theme="dark"] .adm-stat-icon { background: rgba(37, 99, 235, 0.18) !important; }
+.admin-root.adm-dark .adm-stat-icon.emerald,
+.admin-root[data-theme="dark"] .adm-stat-icon.emerald { background: rgba(5, 150, 105, 0.18) !important; }
+.admin-root.adm-dark .adm-stat-icon.amber,
+.admin-root[data-theme="dark"] .adm-stat-icon.amber { background: rgba(217, 119, 6, 0.18) !important; }
+.admin-root.adm-dark .adm-stat-icon.purple,
+.admin-root[data-theme="dark"] .adm-stat-icon.purple { background: rgba(124, 58, 237, 0.2) !important; }
+.admin-root.adm-dark .adm-stat-icon.rose,
+.admin-root[data-theme="dark"] .adm-stat-icon.rose { background: rgba(225, 29, 72, 0.18) !important; }
+
+/* =====================================================================
+   Overview dashboard polish (Round 1D) — Row 1 KPIs + summary strip +
+   Row 2 revenue cards + chart/quick-stats grid. Overrides admin-system.css
+   via .admin-root specificity. Light + .adm-dark / [data-theme="dark"] /
+   [data-admin-theme="dark"] all covered; 12px radii, tabular numerals,
+   AA contrast for text (icon tints are decorative, aria-hidden).
+   ===================================================================== */
+
+/* Row 1: 6 KPI cards */
+.admin-root .overview-kpi-grid {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.admin-root .overview-kpi-card {
+  border-radius: 12px;
+  min-width: 0;
+}
+.admin-root .overview-kpi-top {
+  justify-content: flex-start;
+  gap: 10px;
+}
+.admin-root .overview-kpi-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+  line-height: 1.35;
+}
+.admin-root .overview-kpi-icon.blue { background: #eff6ff; color: #2563eb; }
+.admin-root .overview-kpi-icon.emerald { background: #ecfdf5; color: #047857; }
+.admin-root .overview-kpi-icon.violet { background: #f5f3ff; color: #7c3aed; }
+.admin-root .overview-kpi-icon.amber { background: #fef3c7; color: #b45309; }
+.admin-root .overview-kpi-icon.rose { background: #fff1f2; color: #be123c; }
+.admin-root .overview-kpi-icon.cyan { background: #ecfeff; color: #0e7490; }
+.admin-root .overview-kpi-value {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.admin-root .overview-kpi-sub {
+  color: #047857;
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+.admin-root .overview-kpi-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.admin-root .overview-kpi-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #1d4ed8;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.admin-root .overview-kpi-open:hover { text-decoration: underline; }
+.admin-root .overview-kpi-open:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 1px;
+}
+
+/* Health Cards & Partners summary strip */
+.admin-root .overview-summary-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.admin-root .overview-summary-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 190px;
+  min-width: 0;
+  padding: 10px 14px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  font: inherit;
+  text-align: left;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.admin-root button.overview-summary-item { cursor: pointer; }
+.admin-root button.overview-summary-item:hover { border-color: #93c5fd; }
+.admin-root button.overview-summary-item:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+.admin-root .overview-summary-icon { width: 30px; height: 30px; border-radius: 8px; flex-shrink: 0; }
+.admin-root .overview-summary-label { font-size: 12px; font-weight: 600; color: #475569; }
+.admin-root .overview-summary-value {
+  margin-left: auto;
+  font-size: 16px;
+  font-weight: 800;
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Row 2: revenue / collection cards */
+.admin-root .overview-revenue-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 22px;
+}
+.admin-root .overview-revenue-value { font-size: 21px; }
+
+/* Chart + quick stats grid */
+.admin-root .overview-analytics-grid {
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+}
+.admin-root .overview-panel { min-width: 0; border-radius: 12px; }
+.admin-root .overview-chart-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.admin-root .overview-chart-legend {
+  display: flex;
+  gap: 14px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #334155;
+}
+.admin-root .overview-chart-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.admin-root .overview-legend-dot { width: 10px; height: 10px; border-radius: 3px; }
+.admin-root .overview-legend-dot.online { background: #2563eb; }
+.admin-root .overview-legend-dot.cash { background: #f59e0b; }
+.admin-root .overview-chart { width: 100%; height: auto; display: block; }
+.admin-root .overview-chart-gridline { stroke: #e2e8f0; }
+.admin-root .overview-chart-axis-text { fill: #64748b; }
+.admin-root .overview-chart-month-text { fill: #475569; }
+.admin-root .overview-payment { margin-top: 14px; }
+.admin-root .overview-payment-bar {
+  display: flex;
+  height: 14px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #e2e8f0;
+  margin-bottom: 10px;
+}
+.admin-root .overview-payment-bar > span { display: block; height: 100%; }
+.admin-root .overview-payment-bar > span.online { background: #2563eb; }
+.admin-root .overview-payment-bar > span.cash { background: #f59e0b; }
+.admin-root .overview-payment-labels {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 14px;
+  font-size: 13px;
+  color: #334155;
+}
+.admin-root .overview-payment-labels strong.online { color: #1d4ed8; }
+.admin-root .overview-payment-labels strong.cash { color: #b45309; }
+
+/* Quick Stats action rows (clickable deep-links) */
+.admin-root .overview-quick-stat-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 8px;
+  border: 0;
+  border-bottom: 1px solid #f1f5f9;
+  border-radius: 8px;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+}
+.admin-root button.overview-quick-stat-row { cursor: pointer; }
+.admin-root button.overview-quick-stat-row:hover { background: #f8fafc; }
+.admin-root button.overview-quick-stat-row:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 1px;
+}
+.admin-root .overview-quick-stat-row.static { cursor: default; }
+.admin-root .overview-quick-stat-row:last-child { border-bottom: 0; }
+.admin-root .overview-quick-stat-main {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+}
+.admin-root .overview-quick-stat-label { font-size: 13px; font-weight: 600; color: #1e293b; }
+.admin-root .overview-quick-stat-sub { font-size: 11.5px; color: #64748b; line-height: 1.4; }
+.admin-root .overview-quick-stat-value {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.admin-root .overview-quick-stat-value.danger { color: #b91c1c; }
+.admin-root .overview-quick-stat-arrow { color: #94a3b8; flex-shrink: 0; }
+
+/* Feeds */
+.admin-root .overview-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.admin-root .overview-panel .admin-table-wrap { overflow-x: auto; max-width: 100%; }
+.admin-root .overview-activity-list { display: flex; flex-direction: column; gap: 12px; }
+.admin-root .overview-activity-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #f1f5f9;
+}
+.admin-root .overview-activity-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.admin-root .overview-activity-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: #fef3c7;
+  color: #b45309;
+}
+.admin-root .overview-activity-icon.donation { background: #dcfce7; color: #15803d; }
+.admin-root .overview-activity-icon.member { background: #dbeafe; color: #1d4ed8; }
+.admin-root .overview-activity-text { min-width: 0; }
+.admin-root .overview-activity-title { font-size: 13px; font-weight: 600; color: #1e293b; overflow-wrap: anywhere; }
+.admin-root .overview-activity-sub { font-size: 12px; color: #64748b; overflow-wrap: anywhere; }
+.admin-root .overview-activity-empty { margin: 0; font-size: 12.5px; color: #64748b; }
+
+/* Loading skeleton + error state */
+.admin-root .overview-skel {
+  border-radius: 12px;
+  background: linear-gradient(100deg, #e8edf4 40%, #f4f7fb 50%, #e8edf4 60%);
+  background-size: 200% 100%;
+  animation: overview-pulse 1.4s ease-in-out infinite;
+}
+.admin-root .overview-skel-kpi,
+.admin-root .overview-skel-revenue { height: 118px; }
+.admin-root .overview-skel-revenue { margin-bottom: 0; }
+.admin-root .overview-skel-panel { height: 300px; }
+@keyframes overview-pulse { to { background-position: -200% 0; } }
+.admin-root .overview-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.admin-root .overview-state-card { padding: 24px; border-color: #fecaca; }
+.admin-root .overview-state-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #b91c1c;
+}
+
+/* Responsive stacking */
+@media (max-width: 1400px) {
+  .admin-root .overview-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .admin-root .overview-revenue-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 960px) {
+  .admin-root .overview-analytics-grid,
+  .admin-root .overview-feeds-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .admin-root .overview-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-root .overview-revenue-grid { grid-template-columns: 1fr; }
+  .admin-root .overview-summary-item { flex-basis: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-root .overview-skel { animation: none; }
+}
+
+/* Dark mode — all three theme hooks */
+.admin-root.adm-dark .overview-summary-item,
+.admin-root[data-theme="dark"] .overview-summary-item,
+.admin-root[data-admin-theme="dark"] .overview-summary-item {
+  background: #111b2e !important;
+  border-color: #24324d !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+.admin-root.adm-dark .overview-summary-label,
+.admin-root[data-theme="dark"] .overview-summary-label,
+.admin-root[data-admin-theme="dark"] .overview-summary-label { color: #cbd5e1 !important; }
+.admin-root.adm-dark .overview-summary-value,
+.admin-root[data-theme="dark"] .overview-summary-value,
+.admin-root[data-admin-theme="dark"] .overview-summary-value { color: #f8fafc !important; }
+.admin-root.adm-dark .overview-kpi-label,
+.admin-root[data-theme="dark"] .overview-kpi-label,
+.admin-root[data-admin-theme="dark"] .overview-kpi-label { color: #cbd5e1 !important; }
+.admin-root.adm-dark .overview-kpi-sub,
+.admin-root[data-theme="dark"] .overview-kpi-sub,
+.admin-root[data-admin-theme="dark"] .overview-kpi-sub { color: #6ee7b7 !important; }
+.admin-root.adm-dark .overview-kpi-open,
+.admin-root[data-theme="dark"] .overview-kpi-open,
+.admin-root[data-admin-theme="dark"] .overview-kpi-open { color: #93c5fd !important; }
+.admin-root.adm-dark button.overview-summary-item:hover,
+.admin-root[data-theme="dark"] button.overview-summary-item:hover,
+.admin-root[data-admin-theme="dark"] button.overview-summary-item:hover { border-color: #3b82f6 !important; }
+.admin-root.adm-dark .overview-chart-legend,
+.admin-root[data-theme="dark"] .overview-chart-legend,
+.admin-root[data-admin-theme="dark"] .overview-chart-legend { color: #cbd5e1 !important; }
+.admin-root.adm-dark .overview-chart-gridline,
+.admin-root[data-theme="dark"] .overview-chart-gridline,
+.admin-root[data-admin-theme="dark"] .overview-chart-gridline { stroke: #24324d; }
+.admin-root.adm-dark .overview-chart-axis-text,
+.admin-root[data-theme="dark"] .overview-chart-axis-text,
+.admin-root[data-admin-theme="dark"] .overview-chart-axis-text { fill: #94a3b8; }
+.admin-root.adm-dark .overview-chart-month-text,
+.admin-root[data-theme="dark"] .overview-chart-month-text,
+.admin-root[data-admin-theme="dark"] .overview-chart-month-text { fill: #cbd5e1; }
+.admin-root.adm-dark .overview-payment-bar,
+.admin-root[data-theme="dark"] .overview-payment-bar,
+.admin-root[data-admin-theme="dark"] .overview-payment-bar { background: #1e293b; }
+.admin-root.adm-dark .overview-payment-labels,
+.admin-root[data-theme="dark"] .overview-payment-labels,
+.admin-root[data-admin-theme="dark"] .overview-payment-labels { color: #cbd5e1 !important; }
+.admin-root.adm-dark .overview-payment-labels strong.online,
+.admin-root[data-theme="dark"] .overview-payment-labels strong.online,
+.admin-root[data-admin-theme="dark"] .overview-payment-labels strong.online { color: #93c5fd !important; }
+.admin-root.adm-dark .overview-payment-labels strong.cash,
+.admin-root[data-theme="dark"] .overview-payment-labels strong.cash,
+.admin-root[data-admin-theme="dark"] .overview-payment-labels strong.cash { color: #fcd34d !important; }
+.admin-root.adm-dark .overview-quick-stat-row,
+.admin-root[data-theme="dark"] .overview-quick-stat-row,
+.admin-root[data-admin-theme="dark"] .overview-quick-stat-row { border-bottom-color: #1e2c46 !important; }
+.admin-root.adm-dark button.overview-quick-stat-row:hover,
+.admin-root[data-theme="dark"] button.overview-quick-stat-row:hover,
+.admin-root[data-admin-theme="dark"] button.overview-quick-stat-row:hover { background: #162238 !important; }
+.admin-root.adm-dark .overview-quick-stat-label,
+.admin-root[data-theme="dark"] .overview-quick-stat-label,
+.admin-root[data-admin-theme="dark"] .overview-quick-stat-label { color: #e2e8f0 !important; }
+.admin-root.adm-dark .overview-quick-stat-sub,
+.admin-root[data-theme="dark"] .overview-quick-stat-sub,
+.admin-root[data-admin-theme="dark"] .overview-quick-stat-sub { color: #94a3b8 !important; }
+.admin-root.adm-dark .overview-quick-stat-value,
+.admin-root[data-theme="dark"] .overview-quick-stat-value,
+.admin-root[data-admin-theme="dark"] .overview-quick-stat-value { color: #f8fafc !important; }
+.admin-root.adm-dark .overview-quick-stat-value.danger,
+.admin-root[data-theme="dark"] .overview-quick-stat-value.danger,
+.admin-root[data-admin-theme="dark"] .overview-quick-stat-value.danger { color: #fca5a5 !important; }
+.admin-root.adm-dark .overview-quick-stat-arrow,
+.admin-root[data-theme="dark"] .overview-quick-stat-arrow,
+.admin-root[data-admin-theme="dark"] .overview-quick-stat-arrow { color: #64748b !important; }
+.admin-root.adm-dark .overview-activity-row,
+.admin-root[data-theme="dark"] .overview-activity-row,
+.admin-root[data-admin-theme="dark"] .overview-activity-row { border-bottom-color: #1e2c46 !important; }
+.admin-root.adm-dark .overview-activity-title,
+.admin-root[data-theme="dark"] .overview-activity-title,
+.admin-root[data-admin-theme="dark"] .overview-activity-title { color: #e2e8f0 !important; }
+.admin-root.adm-dark .overview-activity-sub,
+.admin-root[data-theme="dark"] .overview-activity-sub,
+.admin-root[data-admin-theme="dark"] .overview-activity-sub,
+.admin-root.adm-dark .overview-activity-empty,
+.admin-root[data-theme="dark"] .overview-activity-empty,
+.admin-root[data-admin-theme="dark"] .overview-activity-empty { color: #94a3b8 !important; }
+.admin-root.adm-dark .overview-activity-icon,
+.admin-root[data-theme="dark"] .overview-activity-icon,
+.admin-root[data-admin-theme="dark"] .overview-activity-icon { background: rgba(217, 119, 6, 0.18) !important; color: #fcd34d !important; }
+.admin-root.adm-dark .overview-activity-icon.donation,
+.admin-root[data-theme="dark"] .overview-activity-icon.donation,
+.admin-root[data-admin-theme="dark"] .overview-activity-icon.donation { background: rgba(22, 163, 74, 0.22) !important; color: #86efac !important; }
+.admin-root.adm-dark .overview-activity-icon.member,
+.admin-root[data-theme="dark"] .overview-activity-icon.member,
+.admin-root[data-admin-theme="dark"] .overview-activity-icon.member { background: rgba(37, 99, 235, 0.22) !important; color: #93c5fd !important; }
+.admin-root.adm-dark .overview-kpi-icon.blue,
+.admin-root[data-theme="dark"] .overview-kpi-icon.blue,
+.admin-root[data-admin-theme="dark"] .overview-kpi-icon.blue { background: rgba(37, 99, 235, 0.18) !important; color: #93c5fd !important; }
+.admin-root.adm-dark .overview-kpi-icon.emerald,
+.admin-root[data-theme="dark"] .overview-kpi-icon.emerald,
+.admin-root[data-admin-theme="dark"] .overview-kpi-icon.emerald { background: rgba(5, 150, 105, 0.18) !important; color: #6ee7b7 !important; }
+.admin-root.adm-dark .overview-kpi-icon.violet,
+.admin-root[data-theme="dark"] .overview-kpi-icon.violet,
+.admin-root[data-admin-theme="dark"] .overview-kpi-icon.violet { background: rgba(124, 58, 237, 0.2) !important; color: #c4b5fd !important; }
+.admin-root.adm-dark .overview-kpi-icon.amber,
+.admin-root[data-theme="dark"] .overview-kpi-icon.amber,
+.admin-root[data-admin-theme="dark"] .overview-kpi-icon.amber { background: rgba(217, 119, 6, 0.18) !important; color: #fcd34d !important; }
+.admin-root.adm-dark .overview-kpi-icon.rose,
+.admin-root[data-theme="dark"] .overview-kpi-icon.rose,
+.admin-root[data-admin-theme="dark"] .overview-kpi-icon.rose { background: rgba(225, 29, 72, 0.18) !important; color: #fda4af !important; }
+.admin-root.adm-dark .overview-kpi-icon.cyan,
+.admin-root[data-theme="dark"] .overview-kpi-icon.cyan,
+.admin-root[data-admin-theme="dark"] .overview-kpi-icon.cyan { background: rgba(8, 145, 178, 0.18) !important; color: #67e8f9 !important; }
+.admin-root.adm-dark .overview-state-card,
+.admin-root[data-theme="dark"] .overview-state-card,
+.admin-root[data-admin-theme="dark"] .overview-state-card { border-color: rgba(248, 113, 113, 0.4) !important; }
+.admin-root.adm-dark .overview-state-error,
+.admin-root[data-theme="dark"] .overview-state-error,
+.admin-root[data-admin-theme="dark"] .overview-state-error { color: #fca5a5 !important; }
+.admin-root.adm-dark .overview-skel,
+.admin-root[data-theme="dark"] .overview-skel,
+.admin-root[data-admin-theme="dark"] .overview-skel {
+  background: linear-gradient(100deg, #1e293b 40%, #24344d 50%, #1e293b 60%);
+  background-size: 200% 100%;
+}
+
+/* =====================================================================
+   Round 2A — dock removal on desktop, WhatsApp-portal clash fix (CSS
+   side), true fixed export modal hooks, sidebar polish, and vibrant
+   colored KPI cards (video_1/frame_001.jpg parity). Light rules below
+   carry NO !important where a dark-mode !important rule already exists
+   above, so .adm-dark / [data-theme="dark"] always wins in dark mode.
+   ===================================================================== */
+
+/* --- Light canvas #f1f5f9 so white KPI cards pop (dark keeps #0b1220) --- */
+body:has(.admin-root) { background: #f1f5f9; }
+.admin-root { background: #f1f5f9; }
+
+/* --- Sidebar: sans display title, real logo, sticky full height --- */
+.admin-root .admin-sb-title {
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.admin-root .admin-sb-logo-wrap {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  padding: 2px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.28);
+}
+.admin-root .admin-sb-logo {
+  display: block;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: contain;
+  background: #ffffff;
+}
+@media (min-width: 801px) {
+  .admin-root .admin-sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    max-height: 100vh;
+    overflow-y: auto;
+    align-self: start;
+  }
+}
+
+/* --- Unified overview header (greeting + subtitle + Refresh Data) --- */
+.admin-root .overview-unified-header { align-items: flex-start; }
+.admin-root .overview-unified-header h1 {
+  font-family: var(--font-display), system-ui, sans-serif;
+}
+
+/* --- Bottom quick dock: hidden on desktop, docked cleanly on mobile ---
+   Exact class rendered by AdminBottomQuickBar is .admin-bottom-quickbar
+   (also given the .adm-bottom-dock alias in AdminChromeBar.jsx). */
+@media (min-width: 1024px) {
+  .admin-root .admin-bottom-quickbar,
+  .admin-root .adm-bottom-dock,
+  .admin-bottom-quickbar,
+  .adm-bottom-dock {
+    display: none !important;
+  }
+}
+@media (max-width: 1023.98px) {
+  .admin-root .admin-bottom-quickbar,
+  .admin-root .adm-bottom-dock {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    z-index: 60;
+    width: auto;
+    max-width: 680px;
+    margin: 0 auto;
+  }
+  .admin-root .admin-bottom-qb-btn {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .admin-root .admin-main { padding-bottom: 96px; }
+}
+
+/* --- Vibrant KPI cards: 3px top accent + saturated icon badge ---
+   Indigo/Blue Members, Emerald Donations, Violet Campaigns, Amber
+   Events, Rose Beneficiaries, Teal Interns (blue kept for revenue). */
+.admin-root .overview-kpi-card {
+  position: relative;
+  overflow: hidden;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+.admin-root .overview-kpi-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: #2563eb;
+}
+/* Round 3B: legacy accent classes unified to navy (emerald for donations). */
+.admin-root .overview-kpi-accent-indigo::before { background: #1e40af; }
+.admin-root .overview-kpi-accent-blue::before { background: #1e40af; }
+.admin-root .overview-kpi-accent-emerald::before { background: #059669; }
+.admin-root .overview-kpi-accent-violet::before { background: #1e40af; }
+.admin-root .overview-kpi-accent-amber::before { background: #1e40af; }
+.admin-root .overview-kpi-accent-rose::before { background: #1e40af; }
+.admin-root .overview-kpi-accent-teal::before { background: #1e40af; }
+.admin-root .overview-kpi-accent-cyan::before { background: #1e40af; }
+
+.admin-root .overview-kpi-icon { width: 38px; height: 38px; border-radius: 10px; }
+.admin-root .overview-kpi-icon.indigo { background: #e0e7ff; color: #4338ca; }
+.admin-root .overview-kpi-icon.blue { background: #dbeafe; color: #1d4ed8; }
+.admin-root .overview-kpi-icon.emerald { background: #d1fae5; color: #047857; }
+.admin-root .overview-kpi-icon.violet { background: #ede9fe; color: #6d28d9; }
+.admin-root .overview-kpi-icon.amber { background: #fef3c7; color: #b45309; }
+.admin-root .overview-kpi-icon.rose { background: #ffe4e6; color: #be123c; }
+.admin-root .overview-kpi-icon.teal { background: #ccfbf1; color: #0f766e; }
+.admin-root .overview-kpi-icon.cyan { background: #cffafe; color: #0e7490; }
+
+/* Concise single-line KPI sub-labels (text shortened in JSX as well) */
+.admin-root .overview-kpi-sub {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+/* "Open ↗" text link -> subtle pill "View →" */
+.admin-root .overview-kpi-open {
+  padding: 4px 9px;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  background: #f8fafc;
+  font-size: 11px;
+  line-height: 1.2;
+}
+.admin-root .overview-kpi-open:hover {
+  background: #eef2ff;
+  border-color: #c7d2fe;
+  text-decoration: none;
+}
+.admin-root.adm-dark .overview-kpi-open,
+.admin-root[data-theme="dark"] .overview-kpi-open,
+.admin-root[data-admin-theme="dark"] .overview-kpi-open {
+  background: #17233b !important;
+  border-color: #2d3e5e !important;
+  color: #93c5fd !important;
+}
+
+/* --- Light-mode secondary/table text darkened to #475569 (WCAG AA+) ---
+   Existing .adm-dark rules above use !important and still win in dark. */
+.admin-root .adm-table td,
+.admin-root .admin-table td { color: #334155; }
+.admin-root .adm-table th,
+.admin-root .admin-table th { color: #475569; }
+.admin-root .adm-stat-label,
+.admin-root .overview-quick-stat-sub,
+.admin-root .overview-activity-sub,
+.admin-root .overview-activity-empty,
+.admin-root .adm-sec-title-wrap p,
+.admin-root .adm-team-bio { color: #475569; }
+
+/* =====================================================================
+   Round 3B — unified 2-band KPI layout, no sublabel truncation,
+   designed empty states, healthcare table subtext, dark contrast.
+   Appended last so these rules win over the Round 1D/2A blocks above.
+   ===================================================================== */
+
+/* --- Healthcare table: single-line monospace Health IDs + legible subtext --- */
+.admin-root .healthcare-id {
+  white-space: nowrap;
+  font-family: monospace;
+  font-size: 0.82rem;
+}
+.admin-root .healthcare-subtext { color: #475569; font-size: 12.5px; }
+
+/* --- Two disciplined KPI bands (4 equal cards each on desktop) --- */
+.admin-root .overview-band-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+.admin-root .overview-band-primary { margin-bottom: 14px; }
+.admin-root .overview-band-secondary { margin-bottom: 22px; }
+
+/* Band 1: unified 3px navy top accent (emerald only for Donations). */
+.admin-root .overview-kpi-band-1 { position: relative; overflow: hidden; }
+.admin-root .overview-kpi-band-1::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: #1e40af;
+}
+.admin-root .overview-kpi-band-1.overview-kpi-emerald::before { background: #059669; }
+
+/* Band 2: clean flat bordered surface — no rainbow top accent. */
+.admin-root .overview-kpi-band-2 { position: relative; }
+.admin-root .overview-kpi-band-2::before { content: none; }
+
+/* Unified icon tints (navy / emerald / neutral slate) */
+.admin-root .overview-kpi-icon.navy { background: #eff6ff; color: #1e40af; }
+.admin-root .overview-kpi-icon.emerald { background: #ecfdf5; color: #047857; }
+.admin-root .overview-kpi-icon.muted { background: #f1f5f9; color: #334155; }
+
+/* Whole-card buttons: hover lift + border highlight, discreet arrow only */
+.admin-root button.overview-kpi-card { cursor: pointer; text-align: left; font: inherit; transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease; }
+.admin-root button.overview-kpi-card:hover { transform: translateY(-1px); border-color: #93c5fd; box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08); }
+.admin-root button.overview-kpi-card:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+.admin-root .overview-kpi-top { justify-content: space-between; }
+.admin-root .overview-kpi-top-main { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
+.admin-root .overview-kpi-arrow { color: #94a3b8; flex-shrink: 0; }
+.admin-root button.overview-kpi-card:hover .overview-kpi-arrow { color: #2563eb; }
+
+/* NEVER truncate KPI sublabels — JSX keeps them short enough for one line. */
+.admin-root .overview-kpi-sub {
+  white-space: nowrap;
+  overflow: visible;
+  text-overflow: clip;
+  font-variant-numeric: tabular-nums;
+}
+.admin-root .overview-kpi-value { font-variant-numeric: tabular-nums; }
+.admin-root .overview-quick-stat-value,
+.admin-root .overview-summary-value { font-variant-numeric: tabular-nums; }
+
+/* Demo preview badge + designed empty states */
+.admin-root .overview-header-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.admin-root .overview-demo-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #92400e;
+  background: #fef3c7;
+  border: 1px solid #fde68a;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.admin-root .overview-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 28px 18px;
+}
+.admin-root .overview-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #eff6ff;
+  color: #2563eb;
+}
+.admin-root .overview-empty-title { margin: 0; font-size: 15px; font-weight: 700; color: #0f172a; }
+.admin-root .overview-empty-text { margin: 0; font-size: 12.5px; line-height: 1.5; color: #475569; max-width: 360px; }
+.admin-root .overview-empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 8px; }
+.admin-root .overview-table-sub { display: block; margin-top: 2px; font-size: 12px; color: #475569; }
+
+/* Responsive KPI bands: 4-col desktop, 2-col tablet, 1-col mobile */
+@media (max-width: 1199px) {
+  .admin-root .overview-band-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .admin-root .overview-band-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* --- Dark mode contrast upgrade (all three theme hooks) ---
+   Secondary labels/subtitles #cbd5e1, table muted text #94a3b8,
+   chart axis labels #cbd5e1, gridlines rgba(148, 163, 184, 0.22). */
+.admin-root.adm-dark .adm-sec-title-wrap p,
+.admin-root[data-theme="dark"] .adm-sec-title-wrap p,
+.admin-root[data-admin-theme="dark"] .adm-sec-title-wrap p,
+.admin-root.adm-dark .admin-section-header p,
+.admin-root[data-theme="dark"] .admin-section-header p,
+.admin-root[data-admin-theme="dark"] .admin-section-header p,
+.admin-root.adm-dark .overview-kpi-label,
+.admin-root[data-theme="dark"] .overview-kpi-label,
+.admin-root[data-admin-theme="dark"] .overview-kpi-label,
+.admin-root.adm-dark .adm-stat-label,
+.admin-root[data-theme="dark"] .adm-stat-label,
+.admin-root[data-admin-theme="dark"] .adm-stat-label,
+.admin-root.adm-dark .overview-chart-legend,
+.admin-root[data-theme="dark"] .overview-chart-legend,
+.admin-root[data-admin-theme="dark"] .overview-chart-legend,
+.admin-root.adm-dark .overview-payment-labels,
+.admin-root[data-theme="dark"] .overview-payment-labels,
+.admin-root[data-admin-theme="dark"] .overview-payment-labels { color: #cbd5e1 !important; }
+.admin-root.adm-dark .adm-table td small,
+.admin-root[data-theme="dark"] .adm-table td small,
+.admin-root[data-admin-theme="dark"] .adm-table td small,
+.admin-root.adm-dark .admin-table td small,
+.admin-root[data-theme="dark"] .admin-table td small,
+.admin-root[data-admin-theme="dark"] .admin-table td small,
+.admin-root.adm-dark .healthcare-subtext,
+.admin-root[data-theme="dark"] .healthcare-subtext,
+.admin-root[data-admin-theme="dark"] .healthcare-subtext,
+.admin-root.adm-dark .overview-table-sub,
+.admin-root[data-theme="dark"] .overview-table-sub,
+.admin-root[data-admin-theme="dark"] .overview-table-sub,
+.admin-root.adm-dark .overview-quick-stat-sub,
+.admin-root[data-theme="dark"] .overview-quick-stat-sub,
+.admin-root[data-admin-theme="dark"] .overview-quick-stat-sub,
+.admin-root.adm-dark .overview-activity-sub,
+.admin-root[data-theme="dark"] .overview-activity-sub,
+.admin-root[data-admin-theme="dark"] .overview-activity-sub,
+.admin-root.adm-dark .overview-empty-text,
+.admin-root[data-theme="dark"] .overview-empty-text,
+.admin-root[data-admin-theme="dark"] .overview-empty-text { color: #94a3b8 !important; }
+.admin-root.adm-dark .overview-chart-axis-text,
+.admin-root[data-theme="dark"] .overview-chart-axis-text,
+.admin-root[data-admin-theme="dark"] .overview-chart-axis-text { fill: #cbd5e1; }
+.admin-root.adm-dark .overview-chart-gridline,
+.admin-root[data-theme="dark"] .overview-chart-gridline,
+.admin-root[data-admin-theme="dark"] .overview-chart-gridline { stroke: rgba(148, 163, 184, 0.22); }
+.admin-root.adm-dark .overview-chart-month-text,
+.admin-root[data-theme="dark"] .overview-chart-month-text,
+.admin-root[data-admin-theme="dark"] .overview-chart-month-text { fill: #cbd5e1; }
+.admin-root.adm-dark .overview-empty-title,
+.admin-root[data-theme="dark"] .overview-empty-title,
+.admin-root[data-admin-theme="dark"] .overview-empty-title { color: #f8fafc !important; }
+.admin-root.adm-dark .overview-empty-icon,
+.admin-root[data-theme="dark"] .overview-empty-icon,
+.admin-root[data-admin-theme="dark"] .overview-empty-icon { background: rgba(37, 99, 235, 0.18) !important; color: #93c5fd !important; }
+.admin-root.adm-dark .overview-demo-badge,
+.admin-root[data-theme="dark"] .overview-demo-badge,
+.admin-root[data-admin-theme="dark"] .overview-demo-badge { background: rgba(245, 158, 11, 0.18) !important; color: #fde68a !important; border: 1px solid rgba(251, 191, 36, 0.45) !important; }
+.admin-root.adm-dark .overview-kpi-arrow,
+.admin-root[data-theme="dark"] .overview-kpi-arrow,
+.admin-root[data-admin-theme="dark"] .overview-kpi-arrow { color: #94a3b8 !important; }
+.admin-root.adm-dark .overview-kpi-icon.navy,
+.admin-root[data-theme="dark"] .overview-kpi-icon.navy,
+.admin-root[data-admin-theme="dark"] .overview-kpi-icon.navy { background: rgba(37, 99, 235, 0.18) !important; color: #93c5fd !important; }
+.admin-root.adm-dark .overview-kpi-icon.muted,
+.admin-root[data-theme="dark"] .overview-kpi-icon.muted,
+.admin-root[data-admin-theme="dark"] .overview-kpi-icon.muted { background: #1e293b !important; color: #cbd5e1 !important; }
+
+/* =====================================================================
+   Round 4C — sidebar fit within a 900px desktop viewport: tighter nav
+   item padding + group spacing, thin scrollbar, and bottom breathing
+   room so the last groups are never sliced in half at the fold.
+   ===================================================================== */
+.admin-root .admin-sidebar {
+  padding-bottom: 28px;
+  scrollbar-width: thin;
+  scrollbar-color: #334155 transparent;
+}
+.admin-root .admin-sidebar::-webkit-scrollbar { width: 5px; }
+.admin-root .admin-sidebar::-webkit-scrollbar-track { background: transparent; }
+.admin-root .admin-sidebar::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+.admin-root .admin-sidebar::-webkit-scrollbar-thumb:hover { background: #475569; }
+.admin-root .admin-sidebar-card { padding-bottom: 28px; }
+.admin-root .admin-sb-group { margin-top: 10px; }
+.admin-root .admin-sb-group:first-child { margin-top: 0; }
+.admin-root .admin-sb-group-label { padding: 10px 12px 5px; }
+.admin-root .admin-sb-group:first-child .admin-sb-group-label { padding-top: 4px; }
+.admin-root .admin-sb-item { padding: 7px 11px; }
+
+/* =====================================================================
+   Round 5C — demo badge dark contrast + navy primary CTAs.
+   .admin-btn-primary is defined in admin-system.css (not owned here);
+   this .admin-root-scoped override aligns Overview CTAs with the
+   unified navy (#0f2957) / emerald palette without touching that file.
+   ===================================================================== */
+.admin-root .admin-btn-primary {
+  background: #0f2957;
+  border-color: #0f2957;
+  color: #ffffff;
+}
+.admin-root .admin-btn-primary:hover {
+  background: #1e3a5f;
+  border-color: #1e3a5f;
+}
+.admin-root.adm-dark .overview-demo-badge,
+.admin-root[data-theme="dark"] .overview-demo-badge,
+.admin-root[data-admin-theme="dark"] .overview-demo-badge {
+  background: rgba(245, 158, 11, 0.18) !important;
+  color: #fde68a !important;
+  border: 1px solid rgba(251, 191, 36, 0.45) !important;
+}
+
+/* =====================================================================
+   Round 6C — un-truncated admin sidebar + unified KPI top accent.
+   Desktop (>=1024px) sidebar is an independently scrolling flex-column
+   shell; tighter nav density so every group (incl. OPERATIONS &
+   PARTNERS) fits a 900px viewport with a scroll cue, never sliced.
+   ===================================================================== */
+@media (min-width: 1024px) {
+  .admin-root .admin-sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    max-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #334155 transparent;
+  }
+  .admin-root .admin-sidebar-card { flex: 1 0 auto; }
+  .admin-root .admin-sb-item {
+    padding: 5.5px 10px;
+    font-size: 12.5px;
+    line-height: 1.25;
+  }
+  .admin-root .admin-sb-group { margin-top: 8px; }
+  .admin-root .admin-sb-group-label {
+    margin-top: 8px;
+    padding-top: 0;
+    padding-bottom: 3px;
+  }
+  .admin-root .admin-sb-group:first-child { margin-top: 0; }
+  .admin-root .admin-sb-group:first-child .admin-sb-group-label { margin-top: 0; }
+}
+
+/* One calm top accent on EVERY KPI card (no alternating navy/emerald). */
+.admin-root .overview-kpi-card::before,
+.admin-root .overview-kpi-band-1::before,
+.admin-root .overview-kpi-band-1.overview-kpi-emerald::before {
+  background: #0f2957;
+}
+.admin-root .overview-kpi-band-2 { position: relative; overflow: hidden; }
+.admin-root .overview-kpi-band-2::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: #0f2957;
+}
+.admin-root.adm-dark .overview-kpi-card::before,
+.admin-root[data-theme="dark"] .overview-kpi-card::before,
+.admin-root[data-admin-theme="dark"] .overview-kpi-card::before,
+.admin-root.adm-dark .overview-kpi-band-1::before,
+.admin-root[data-theme="dark"] .overview-kpi-band-1::before,
+.admin-root[data-admin-theme="dark"] .overview-kpi-band-1::before,
+.admin-root.adm-dark .overview-kpi-band-2::before,
+.admin-root[data-theme="dark"] .overview-kpi-band-2::before,
+.admin-root[data-admin-theme="dark"] .overview-kpi-band-2::before {
+  background: #3b82f6 !important;
+}
+
+
+/* Editorial NGO Admin Surface Polish */
+.admin-root {
+  background: #F8F7F4 !important;
+}
+.admin-root .admin-sidebar-card {
+  background: #16191D !important;
+}
+.admin-root .admin-topbar {
+  background: rgba(255, 255, 255, 0.94) !important;
+  border-bottom: 1px solid #E6E1D6 !important;
+}
+.admin-root .admin-card,
+.admin-root .overview-kpi-card,
+.admin-root .overview-panel {
+  border-color: #E6E1D6 !important;
+  border-radius: 14px !important;
+}
+.admin-root .overview-unified-header h1 {
+  font-family: var(--font-editorial, 'Newsreader', Georgia, serif) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.02em !important;
 }

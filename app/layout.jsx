@@ -1,4 +1,4 @@
-import { Inter, Plus_Jakarta_Sans, Noto_Sans_Devanagari } from 'next/font/google';
+import { Inter, Plus_Jakarta_Sans, Noto_Sans_Devanagari, Newsreader } from 'next/font/google';
 import './globals.css';
 import './mobile-layout.css';
 import './public-pages.css';
@@ -30,6 +30,13 @@ const notoSansDevanagari = Noto_Sans_Devanagari({
   display: 'swap',
   preload: false,
   variable: '--font-devanagari',
+});
+
+const newsreader = Newsreader({
+  subsets: ['latin'],
+  weight: ['500', '600', '700'],
+  display: 'swap',
+  variable: '--font-editorial',
 });
 
 const organizationSchema = {
@@ -93,7 +100,7 @@ export default function RootLayout({ children }) {
     <html
       lang="en"
       data-scroll-behavior="smooth"
-      className={`${inter.variable} ${plusJakartaSans.variable} ${notoSansDevanagari.variable}`}
+      className={`${inter.variable} ${plusJakartaSans.variable} ${notoSansDevanagari.variable} ${newsreader.variable}`}
     >
       <body>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema).replace(/</g, '\\u003c') }} />

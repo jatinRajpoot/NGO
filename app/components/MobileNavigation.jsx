@@ -3,6 +3,98 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { usePathname } from 'next/navigation';
 
+// Single source of truth for the primary navigation tree. SiteHeader renders
+// this exact tree on desktop (dropdowns) and inside this mobile drawer, so
+// desktop and mobile navigation can never drift apart.
+export const siteNavItems = [
+  { label: 'Home', href: '/' },
+  {
+    label: 'About Us',
+    href: '/about/',
+    children: [
+      ['Mission', '/about/#mission'],
+      ['Vision', '/about/#vision'],
+      ['Impact', '/impact/'],
+      ['Success Stories', '/success-stories/'],
+      ['Key Programs & Core Areas', '/core-areas/'],
+      ['Our Goal', '/about/#goal'],
+      ['Work Sectors', '/work-sectors/'],
+      ['Management Body', '/management-body/'],
+      ['Advisor Board Trustee', '/advisor-board/'],
+      ['HR Policy', '/hr-policy/'],
+    ],
+  },
+  {
+    label: 'Health & Projects',
+    href: '/projects/',
+    children: [
+      ['Active Projects', '/projects/'],
+      ['Apply Health Card', '/healthcard/?tab=apply'],
+      ['Download Old Health Card', '/healthcard/?tab=download'],
+      ['Renew Health Card', '/healthcard/?tab=renew'],
+      ['Healthcare Partner Network', '/healthcare-partners/'],
+      ['Program Activity', '/activity-post/'],
+      ['Campaigns', '/campaigns/'],
+    ],
+  },
+  {
+    label: 'Membership & ID',
+    href: '/membership/',
+    children: [
+      ['Member Apply', '/member/register/'],
+      ['Download ID Card', '/id-card/?tab=download'],
+      ['Renew ID Card', '/id-card/?tab=renew'],
+      ['Apply Card', '/id-card/?tab=apply'],
+      ['Member Verification', '/member-verification/'],
+      ['Join Us / Volunteering & Internship', '/internships/'],
+    ],
+  },
+  {
+    label: 'Partners & Jobs',
+    href: '/partners/',
+    children: [
+      ['Our Partners — 10 Categories', '/partners/'],
+      ['Franchise / DSA / Affiliate', '/partners/?category=Franchise'],
+      ['All Jobs', '/jobs/'],
+      ['State / District / Block / Panchayat Coordinator', '/jobs/?tier=state'],
+      ['Career Guidance', '/career-guidance/'],
+    ],
+  },
+  {
+    label: 'Transparency & Media',
+    href: '/audit-report/',
+    children: [
+      ['Audit Report', '/audit-report/'],
+      ['Our Certificates & 12A/80G', '/our-certificates/'],
+      ['Photo Gallery', '/gallery/'],
+      ['Video Gallery', '/video-gallery/'],
+      ['Podcast & Radio', '/podcast/'],
+      ['Latest News', '/news/'],
+      ['Events & Calendar', '/events/calendar/'],
+      ['Our Solution', '/our-solution/'],
+    ],
+  },
+  {
+    label: 'Donate',
+    href: '/donate/',
+    children: [
+      ['Donate Now', '/donate/'],
+      ['Donor Card', '/donor-card/'],
+      ['Donor Receipt & List of Donors', '/donation-history/'],
+      ['Auto Pay Recurring', '/autopay-donate/'],
+    ],
+  },
+  {
+    label: 'Contact',
+    href: '/contact/',
+    children: [
+      ['Contact Us', '/contact/'],
+      ['Feedback', '/feedback/'],
+      ['Complaints', '/complaints/'],
+    ],
+  },
+];
+
 export default function MobileNavigation({ children }) {
   const [isOpen, setIsOpen] = useState(false);
   const detailsRef = useRef(null);

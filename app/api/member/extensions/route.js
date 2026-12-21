@@ -5,9 +5,14 @@ import {
   getMemberExtensionsSnapshot,
   saveMemberPhoto,
 } from '../../../lib/membership-suite-store';
+import { checkFormDataLimit } from '../../../lib/api-helpers';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+
+function isSandboxEnabled() {
+  return !(process.env.NODE_ENV === 'production' && process.env.ENABLE_SANDBOX_PAYMENTS !== 'true');
+}
 
 export async function GET(request) {
   const member = await requireAuthenticatedMember(request);
@@ -24,7 +29,15 @@ export async function POST(request) {
 
   const ctype = (request.headers.get('content-type') || '').toLowerCase();
   if (ctype.includes('multipart/form-data')) {
-    const fd = await request.formData();
+    const limitError = checkFormDataLimit(request, 10 * 1024 * 1024);
+    if (limitError) return limitError;
+    let fd;
+    try {
+      fd = await request.formData();
+    } catch (err) {
+      console.error(`[member/extensions] malformed multipart body: ${err?.message || err}`);
+      return jsonNoStore({ ok: false, error: 'invalid_multipart_body' }, 400);
+    }
     const entry = fd.get('photo');
     if (!entry || typeof entry !== 'object' || typeof entry.arrayBuffer !== 'function') {
       return jsonNoStore({ ok: false, error: 'Select a valid image file.' }, 400);
@@ -32,8 +45,15 @@ export async function POST(request) {
     if (entry.size > 2 * 1024 * 1024) {
       return jsonNoStore({ ok: false, error: 'Photo size must be 2 MB or less.' }, 413);
     }
+    let photoBuffer;
+    try {
+      photoBuffer = Buffer.from(await entry.arrayBuffer());
+    } catch (err) {
+      console.error(`[member/extensions] failed to read photo: ${err?.message || err}`);
+      return jsonNoStore({ ok: false, error: 'invalid_multipart_body' }, 400);
+    }
     const saved = await saveMemberPhoto({
-      buffer: Buffer.from(await entry.arrayBuffer()),
+      buffer: photoBuffer,
       filename: entry.name || 'avatar.png',
       contentType: entry.type || '',
     });
@@ -46,6 +66,9 @@ export async function POST(request) {
   if (!body || typeof body !== 'object') return jsonNoStore({ ok: false, error: 'invalid_json' }, 400);
 
   if (body.action === 'gateway_donate') {
+    if (!isSandboxEnabled()) {
+      return jsonNoStore({ ok: false, error: 'sandbox_payments_disabled' }, 403);
+    }
     const gateway = String(body.gateway || 'phonepe').toLowerCase();
     if (gateway === 'phonepe' && (String(body.username) !== 'test' || String(body.password) !== 'test')) {
       return jsonNoStore({

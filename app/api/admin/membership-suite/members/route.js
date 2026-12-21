@@ -6,6 +6,7 @@ import {
   toCsv,
   updateExtendedMember,
 } from '../../../../lib/membership-suite-store';
+import { revalidatePublicPaths } from '../../../../lib/revalidate-public';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -55,6 +56,7 @@ export async function POST(request) {
 
   const res = await createExtendedMember(body);
   if (!res.ok) return jsonResponse({ ok: false, error: res.error }, res.status);
+  revalidatePublicPaths('/general-members', '/membership', '/management-body');
   return jsonResponse({ ok: true, member: res.member }, 201);
 }
 
@@ -67,6 +69,7 @@ export async function PATCH(request) {
 
   const res = await updateExtendedMember(String(body.id || ''), body);
   if (!res.ok) return jsonResponse({ ok: false, error: res.error }, res.status);
+  revalidatePublicPaths('/general-members', '/membership', '/management-body');
   return jsonResponse({ ok: true, member: res.member }, 200);
 }
 
@@ -79,5 +82,6 @@ export async function DELETE(request) {
 
   const res = await deleteExtendedMembers(body.ids || body.id);
   if (!res.ok) return jsonResponse({ ok: false, error: res.error }, res.status);
+  revalidatePublicPaths('/general-members', '/membership', '/management-body');
   return jsonResponse({ ok: true, deletedCount: res.deletedCount }, 200);
 }

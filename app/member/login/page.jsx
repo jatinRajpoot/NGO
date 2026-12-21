@@ -6,6 +6,8 @@ import { useRouter } from 'next/navigation';
 import { LogIn, AlertCircle } from 'lucide-react';
 import '../member.css';
 
+const SHOW_DEMO_HINTS = process.env.NEXT_PUBLIC_ENABLE_DEMO_HINTS === 'true';
+
 export default function MemberLoginPage() {
   const router = useRouter();
   const [identifier, setIdentifier] = useState('');
@@ -104,6 +106,7 @@ export default function MemberLoginPage() {
           </button>
         </form>
 
+        {SHOW_DEMO_HINTS && (
         <div className="quick-login-chips">
           <span style={{ fontSize: '11px', fontWeight: '700', color: 'var(--gsdd-navy-dark)', display: 'block', marginBottom: '4px' }}>
             Demo Member Accounts:
@@ -123,6 +126,7 @@ export default function MemberLoginPage() {
             Sunita Devi (Vice President)
           </button>
         </div>
+        )}
 
         <div style={{ textAlign: 'center', fontSize: '13px', color: 'var(--gsdd-text-muted)', paddingTop: '14px', borderTop: '1px solid #EFECE6' }}>
           <div style={{ marginBottom: '8px' }}>

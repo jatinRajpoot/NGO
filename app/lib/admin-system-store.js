@@ -776,18 +776,24 @@ export async function getAdminOverviewData() {
   const previousMonth = Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1);
   const joinedThisMonth = members.filter(m => timestamp(m) >= monthStart).length;
   const joinedPreviously = members.filter(m => timestamp(m) >= previousMonth && timestamp(m) < monthStart).length;
-  const recentMembers = [...members].sort((a, b) => timestamp(b) - timestamp(a)).slice(0, 6).map(m => ({ id: m.id, name: m.name, district: m.district || '', status: m.accountStatus || m.status, joinedAt: m.joinedAt || m.joinDate || m.createdAt }));
+  const recentMembers = [...members].sort((a, b) => timestamp(b) - timestamp(a)).slice(0, 6).map(m => ({ id: m.id, name: m.name, district: m.district || '', designation: m.designation || m.role || '', status: m.accountStatus || m.status, joinedAt: m.joinedAt || m.joinDate || m.createdAt }));
   const recentActivity = [
     ...donations.map(d => ({ id: `don-${d.id}`, kind: 'donation', title: `Donation of Rs. ${Number(d.amount).toLocaleString('en-IN')} received`, subtitle: d.donorName, timestamp: d.createdAt || d.date })),
     ...recentMembers.map(m => ({ id: `mem-${m.id}`, kind: 'member', title: `Member enrolled: ${m.name}`, subtitle: m.district, timestamp: m.joinedAt })),
   ].sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp)).slice(0, 7);
+  const expenseThisMonth = sum(expenses.filter(e => Date.parse(e.date || e.createdAt || '') >= monthStart));
+  const upcomingThisMonth = upcoming.filter(e => Date.parse(e.date || e.startDate) >= monthStart && Date.parse(e.date || e.startDate) < Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1)).length;
   return {
+    isSamplePreview: false,
     kpis: {
-      totalMembers: { count: members.length, monthlyGrowth: joinedPreviously ? `${Math.round((joinedThisMonth - joinedPreviously) / joinedPreviously * 100)}%` : 'No prior month' },
+      totalMembers: { count: members.length, monthlyGrowth: joinedPreviously ? `${Math.round((joinedThisMonth - joinedPreviously) / joinedPreviously * 100)}%` : 'No prior month', joinedThisMonth, joinedPreviously },
       totalDonations: { amount: total, count: donations.length, monthlyTotal: sum(donations.filter(d => timestamp(d) >= monthStart)) },
-      activeCampaigns: { count: activeCampaigns.length, totalRaised: raised }, upcomingEvents: { count: upcoming.length },
+      activeCampaigns: { count: activeCampaigns.length, totalRaised: raised }, upcomingEvents: { count: upcoming.length, thisMonthCount: upcomingThisMonth },
       beneficiaries: { count: beneficiaries.length, activeCount: beneficiaries.filter(b => b.status === 'Active').length },
       activeInterns: { count: interns.filter(i => i.status === 'Approved').length, certificatesIssued: interns.filter(i => i.status === 'Approved' && i.certificateId).length },
+      expenses: { amount: expenseThisMonth, thisMonth: expenseThisMonth, percentOfDonations: total ? Math.round(expenseThisMonth / total * 100) : 0 },
+      totalExpenses: { amount: expenseThisMonth, thisMonth: expenseThisMonth, percentOfDonations: total ? Math.round(expenseThisMonth / total * 100) : 0 },
+      netBalance: { amount: total - expenseThisMonth },
       totalMembershipFee: { amount: sum(fees.filter(f => f.status === 'Verified')) },
       totalMemberDonation: { amount: sum(memberDonations), count: memberDonations.length },
       totalVisitorDonation: { amount: sum(visitorDonations), count: visitorDonations.length },
@@ -798,7 +804,7 @@ export async function getAdminOverviewData() {
     quickStats: {
       activeMembersLast30Days: members.filter(m => m.status === 'Active' && timestamp(m) >= now.getTime() - 30 * 86400000).length,
       approvedIds: members.filter(m => m.status === 'Active').length, pendingIds: members.filter(m => m.status !== 'Active').length,
-      expenseThisMonth: sum(expenses.filter(e => Date.parse(e.date || e.createdAt || '') >= monthStart)), monthlyBudget: 0,
+      expenseThisMonth, monthlyBudget: 0, netBalance: total - expenseThisMonth,
       activeProjects: projects.filter(p => p.status === 'Active').length, completedProjects: projects.filter(p => p.status === 'Completed').length,
       pendingEnquiries: inquiries.filter(i => i.status === 'new').length, pendingComplaints: complaints.filter(c => !['Resolved', 'Rejected'].includes(c.status)).length,
       pendingReconciliations: pending.pendingDonations.length + pending.pendingFeePayments.length + pending.pendingCertificates.length,

@@ -64,6 +64,13 @@ jobs:
       - name: Run public smoke tests
         run: npm run test:public
 
+      - name: Run portal regression tests
+        run: |
+          npm run test:profile
+          npm run test:member
+          npm run test:donor
+          npm run test:team
+
       - name: Run cross-feature regression tests
         run: npm run test:review
 

@@ -21,8 +21,16 @@ const SECRET_FILENAME = 'team-session-secret.key';
 
 let cachedSecret = null;
 let cachedGcsClient = null;
-const memoryRevoked = new Set();
-const teamStore = createJsonStore({ prefix: 'team', getBucket: getGcsBucket, getDirectory: getTeamDataDir, filename: name => name, examples: true });
+const memoryRevoked = new Map(); // nonce -> expiresAt (epoch seconds)
+
+function pruneMemoryRevoked() {
+  const now = Math.floor(Date.now() / 1000);
+  for (const [nonce, expiresAt] of memoryRevoked) {
+    if (!Number.isSafeInteger(expiresAt) || expiresAt <= now) memoryRevoked.delete(nonce);
+  }
+}
+
+const teamStore = createJsonStore({ prefix: 'team', getBucket: getGcsBucket, getDirectory: getTeamDataDir, filename: name => name, examples: true, bypassCache: true });
 
 function getTeamDataDir() {
   const candidates = [
@@ -110,6 +118,9 @@ function deriveKey(password, salt) {
 }
 
 export async function hashTeamPassword(password) {
+  if (typeof password !== 'string' || password.length < 8 || password.length > 512) {
+    throw new Error('Team password must be at least 8 characters long');
+  }
   const salt = randomBytes(16).toString('hex');
   const derived = await deriveKey(password, salt);
   return `${salt}:${derived.toString('hex')}`;
@@ -166,9 +177,12 @@ export async function authenticateTeamMember(identifier, password) {
     return account && ok ? { member: sanitizeTeamMember(account), tokenVersion: Number(account.tokenVersion || 1) } : null;
   }
 
-  // Otherwise check explicitly configured server secret for executive portal
+  // Otherwise check explicitly configured server secret for executive portal.
+  // The global TEAM_PORTAL_PASSWORD fallback is disabled in production: one
+  // shared password must never log into hash-less accounts at scale.
   const envMemberKey = `TEAM_PASSWORD_${String(account.id || '').replace(/[^A-Za-z0-9]/g, '_').toUpperCase()}`;
-  const configuredSecret = (process.env[envMemberKey] || process.env.TEAM_PORTAL_PASSWORD || '').trim();
+  const globalFallback = process.env.NODE_ENV === 'production' ? '' : (process.env.TEAM_PORTAL_PASSWORD || '');
+  const configuredSecret = (process.env[envMemberKey] || globalFallback || '').trim();
   await deriveKey(password, '00000000000000000000000000000000');
   if (configuredSecret.length < 8) {
     return null;
@@ -206,7 +220,9 @@ export async function verifyTeamSessionToken(token) {
   if (!/^[A-Za-z0-9_-]{22}$/.test(nonce) || !/^[A-Za-z0-9_-]{43}$/.test(sig)) return null;
 
   const expiresAt = Number(expiresRaw);
-  if (!Number.isSafeInteger(expiresAt) || expiresAt <= Math.floor(Date.now() / 1000)) return null;
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (!Number.isSafeInteger(expiresAt) || expiresAt <= nowSec) return null;
+  if (expiresAt > nowSec + TEAM_SESSION_MAX_AGE + 300) return null;
 
   const payload = `t1.${memberId}.${tvRaw}.${expiresRaw}.${nonce}`;
   const expectedSig = signPayload(payload, getSessionSecret());
@@ -214,6 +230,7 @@ export async function verifyTeamSessionToken(token) {
   const expBuf = Buffer.from(expectedSig);
   if (sigBuf.length !== expBuf.length || !timingSafeEqual(sigBuf, expBuf)) return null;
 
+  pruneMemoryRevoked();
   if (memoryRevoked.has(nonce)) return null;
   const revokedList = await readJsonFile(REVOCATION_FILENAME, () => ({ revoked: [] }));
   const now = Math.floor(Date.now() / 1000);
@@ -221,7 +238,7 @@ export async function verifyTeamSessionToken(token) {
     Array.isArray(revokedList?.revoked) &&
     revokedList.revoked.some((entry) => entry && entry.nonce === nonce && entry.expiresAt > now)
   ) {
-    memoryRevoked.add(nonce);
+    memoryRevoked.set(nonce, expiresAt);
     return null;
   }
 
@@ -262,7 +279,8 @@ export async function revokeTeamSession(request) {
   }
   const session = await verifyTeamSessionToken(token);
   if (!session) return false;
-  memoryRevoked.add(session.nonce);
+  pruneMemoryRevoked();
+  memoryRevoked.set(session.nonce, session.expiresAt);
   await teamStore.run(REVOCATION_FILENAME, async () => {
     const data = await readJsonFile(REVOCATION_FILENAME, () => ({ revoked: [] }));
     const now = Math.floor(Date.now() / 1000);
@@ -270,7 +288,7 @@ export async function revokeTeamSession(request) {
       (entry) => entry && entry.nonce && entry.expiresAt > now && entry.nonce !== session.nonce
     );
     active.push({ nonce: session.nonce, expiresAt: session.expiresAt });
-    await writeJsonFile(REVOCATION_FILENAME, { revoked: active.slice(-1024) });
+    await writeJsonFile(REVOCATION_FILENAME, { revoked: active });
   });
   return true;
 }
@@ -294,6 +312,6 @@ export function teamCookieOptions(request) {
     sameSite: 'lax',
     path: '/',
     maxAge: TEAM_SESSION_MAX_AGE,
-    secure: Boolean(isHttps || (process.env.NODE_ENV === 'production' && process.env.GALLERY_BUCKET)),
+    secure: Boolean(isHttps || process.env.NODE_ENV === 'production'),
   };
 }

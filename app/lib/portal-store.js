@@ -14,7 +14,7 @@ import { dispatchNotification } from './notifier';
 import { verifyInternshipCertificate } from './operations-store';
 
 let cachedGcsClient = null;
-const collectionStore = createJsonStore({ prefix: 'portal', getBucket: getGcsBucket, getDirectory: getDataDir });
+const collectionStore = createJsonStore({ prefix: 'portal', getBucket: getGcsBucket, getDirectory: getDataDir, bypassCache: true });
 const withLock = collectionStore.run;
 const legacyApplicationStore = createJsonStore({ prefix: 'portal', getBucket: getGcsBucket, getDirectory: getDataDir });
 
@@ -219,6 +219,35 @@ function todayIso() {
   return new Date().toISOString().split('T')[0];
 }
 
+function isoDatePlusDays(days) {
+  return new Date(Date.now() + days * 86400000).toISOString().split('T')[0];
+}
+
+function isoDatePlusYears(years) {
+  const d = new Date();
+  d.setFullYear(d.getFullYear() + years);
+  return d.toISOString().split('T')[0];
+}
+
+const SELF_REGISTRATION_DESIGNATIONS = new Set([
+  'General Member',
+  'Volunteer',
+  'Student Member',
+  'Supporter',
+  'Associate Member',
+]);
+
+function safeSelfRegistrationDesignation(value) {
+  const candidate = String(value || '').trim();
+  return SELF_REGISTRATION_DESIGNATIONS.has(candidate) ? candidate : 'General Member';
+}
+
+function isDemoLoginBlocked(account) {
+  return Boolean(account?.isDemoAccount)
+    && process.env.NODE_ENV === 'production'
+    && process.env.ENABLE_DEMO_SEED_DATA !== 'true';
+}
+
 function sanitizeMember(member) {
   if (!member) return null;
   const { passwordHash, ...safe } = member;
@@ -314,7 +343,7 @@ async function buildInitialMembers() {
       feeStatus: 'Paid',
       status: 'Active',
       joinDate: '2026-01-15',
-      validTill: '2027-01-14',
+      validTill: isoDatePlusYears(1),
       bloodGroup: 'B+',
       avatar: '',
       bio: 'Leads grassroots women self-help groups and vocational training workshops.',
@@ -614,7 +643,7 @@ async function buildInitialSubscriptions() {
       program: 'Rural Healthcare & Mobile Health Units',
       amount: 2500,
       billingDay: '1st of every month',
-      nextDeduction: '2026-04-01',
+      nextDeduction: isoDatePlusDays(30),
       paymentMethod: 'Demo Mandate (UPI Autopay Simulation)',
       status: 'Active',
       startDate: '2026-02-01',
@@ -739,7 +768,8 @@ export async function registerMemberAccount(input, { requireApproval = true } = 
   const phone = String(input?.phone || '').trim();
   const password = String(input?.password || '');
   const category = String(input?.category || 'Executive Member').trim();
-  const designation = String(input?.designation || 'Executive Member').trim();
+  // Public self-registration can never claim privileged designations.
+  const designation = safeSelfRegistrationDesignation(input?.designation);
   const bloodGroup = String(input?.bloodGroup || 'O+').trim();
   const gender = String(input?.gender || 'Male').trim();
   const address = String(input?.address || '').trim();
@@ -784,7 +814,7 @@ export async function registerMemberAccount(input, { requireApproval = true } = 
       feeStatus: 'Pending',
       status: requireApproval ? 'Pending' : 'Active',
       joinDate: todayIso(),
-      validTill: category === 'Life Member' ? 'Lifetime' : '2027-01-15',
+      validTill: category === 'Life Member' ? 'Lifetime' : isoDatePlusYears(1),
       bloodGroup,
       gender,
       avatar: '',
@@ -837,6 +867,7 @@ export async function authenticateMemberAccount(identifier, password) {
 
   const valid = await verifyPassword(password, found ? found.passwordHash : '');
   if (!found || !valid || !['Active'].includes(found.accountStatus || found.status)) return null;
+  if (isDemoLoginBlocked(found)) return null;
   return sanitizeMember(found);
 }
 
@@ -961,18 +992,15 @@ export async function addMemberMessage(memberId, input) {
     return { ok: false, status: 400, error: 'Subject and message content are required.' };
   }
 
-  return withLock('members', async () => {
+  // Write first (email outside the lock so CAS retries never re-send).
+  let memberNameForEmail = '';
+  let memberEmailForEmail = '';
+  const written = await withLock('members', async () => {
     const members = await readCollection('members', buildInitialMembers);
     const idx = members.findIndex((m) => m.id === memberId);
     if (idx === -1) return { ok: false, status: 404, error: 'Member not found' };
-
-    const delivery = await dispatchNotification({
-      channel: 'email',
-      recipient: organization.email,
-      subject: `[Member Message: ${department}] ${subject}`,
-      text: `From: ${members[idx].name} (${members[idx].id}, ${members[idx].email})\n\n${text}`,
-      metadata: { memberId, department },
-    });
+    memberNameForEmail = members[idx].name;
+    memberEmailForEmail = members[idx].email;
 
     const newMsg = {
       id: `msg-${randomUUID().slice(0, 8)}`,
@@ -982,8 +1010,8 @@ export async function addMemberMessage(memberId, input) {
       text,
       date: todayIso(),
       unread: false,
-      deliveryStatus: delivery.status,
-      deliveryDetail: delivery.detail,
+      deliveryStatus: 'pending',
+      deliveryDetail: 'Dispatch pending',
     };
 
     members[idx] = {
@@ -991,8 +1019,30 @@ export async function addMemberMessage(memberId, input) {
       messages: [newMsg, ...(members[idx].messages || [])],
     };
     await writeCollection('members', members);
-    return { ok: true, status: 201, message: newMsg, delivery };
+    return { ok: true, status: 201, message: newMsg };
   });
+  if (!written.ok) return written;
+
+  const delivery = await dispatchNotification({
+    channel: 'email',
+    recipient: organization.email,
+    subject: `[Member Message: ${department}] ${subject}`,
+    text: `From: ${memberNameForEmail} (${memberId}, ${memberEmailForEmail})\n\n${text}`,
+    metadata: { memberId, department },
+  });
+
+  let finalMessage = written.message;
+  await withLock('members', async () => {
+    const members = await readCollection('members', buildInitialMembers);
+    const idx = members.findIndex((m) => m.id === memberId);
+    if (idx === -1) return;
+    const messages = (members[idx].messages || []).map((m) =>
+      m.id === written.message.id ? { ...m, deliveryStatus: delivery.status, deliveryDetail: delivery.detail } : m);
+    members[idx] = { ...members[idx], messages };
+    await writeCollection('members', members);
+    finalMessage = messages.find((m) => m.id === written.message.id) || finalMessage;
+  });
+  return { ok: true, status: 201, message: finalMessage, delivery };
 }
 
 export async function submitMemberFeePayment(memberId, input) {
@@ -1131,6 +1181,7 @@ export async function authenticateDonorAccount(identifier, password) {
 
   const valid = await verifyPassword(password, found ? found.passwordHash : '');
   if (!found || !valid) return null;
+  if (isDemoLoginBlocked(found)) return null;
   return sanitizeDonor(found);
 }
 
@@ -1225,6 +1276,7 @@ export async function createDonorSubscription(donorId, input) {
   const amount = Number(input?.amount);
   const billingDay = String(input?.billingDay || '1st of every month').trim().slice(0, 60);
   const paymentMethod = String(input?.paymentMethod || 'Demo Mandate (UPI Autopay Simulation)').trim().slice(0, 80);
+  const idempotencyKey = String(input?.idempotencyKey || '').trim().slice(0, 128);
 
   if (!Number.isFinite(amount) || amount < 500 || amount > 10000000) {
     return { ok: false, status: 400, error: 'Monthly pledge amount must be at least ₹500.' };
@@ -1232,13 +1284,20 @@ export async function createDonorSubscription(donorId, input) {
 
   return withLock('subscriptions', async () => {
     const subs = await readCollection('subscriptions', buildInitialSubscriptions);
+    if (idempotencyKey) {
+      const existing = subs.find((s) => s.donorId === donorId && s.idempotencyKey === idempotencyKey);
+      if (existing) {
+        return { ok: true, status: 200, idempotentReplay: true, subscription: existing };
+      }
+    }
     const sub = {
       id: `GSDD-SUB-${randomBytes(3).toString('hex').toUpperCase()}`,
       donorId,
+      ...(idempotencyKey ? { idempotencyKey } : {}),
       program,
       amount: Math.round(amount),
       billingDay,
-      nextDeduction: '2026-04-01',
+      nextDeduction: isoDatePlusDays(30),
       paymentMethod,
       status: 'Active',
       startDate: todayIso(),
@@ -1288,19 +1347,23 @@ export async function processSubscriptionCycleDeduction(donorId, subscriptionId,
     return { ok: false, status: 400, error: 'idempotencyKey is required for cycle deduction.' };
   }
 
-  return withLock('subscriptions', async () => {
+  // Phase 1: claim the cycle under the subscriptions lock only. Never hold
+  // subscriptions while acquiring donations (AB/BA deadlock against
+  // reconcilePortalItem's donations -> subscriptions order).
+  let claimed = null;
+  const phase1 = await withLock('subscriptions', async () => {
     const subs = await readCollection('subscriptions', buildInitialSubscriptions);
     const idx = subs.findIndex((s) => s.id === subscriptionId && s.donorId === donorId);
     if (idx === -1) return { ok: false, status: 404, error: 'Subscription mandate not found.' };
 
     const sub = subs[idx];
-    if (sub.status !== 'Active') {
-      return { ok: false, status: 409, error: `Cannot process deduction when mandate status is ${sub.status}.` };
-    }
-
     const existingCycle = (sub.deductionCycles || []).find((c) => c.idempotencyKey === cleanKey);
     if (existingCycle) {
+      claimed = { cycle: existingCycle, subscription: sub, replay: true };
       return { ok: true, status: 200, idempotentReplay: true, cycle: existingCycle, subscription: sub };
+    }
+    if (sub.status !== 'Active') {
+      return { ok: false, status: 409, error: `Cannot process deduction when mandate status is ${sub.status}.` };
     }
 
     const donors = await readCollection('donors', buildInitialDonors);
@@ -1324,23 +1387,38 @@ export async function processSubscriptionCycleDeduction(donorId, subscriptionId,
     };
     subs[idx] = updatedSub;
     await writeCollection('subscriptions', subs);
+    claimed = { cycle: cycleRecord, subscription: updatedSub, replay: false, donor, sub };
+    return { ok: true, status: 201, idempotentReplay: false, cycle: cycleRecord, subscription: updatedSub };
+  });
+  if (!phase1.ok) return phase1;
 
+  // Phase 2: insert the donation OUTSIDE the subscriptions lock, idempotent
+  // by trackingId (also repairs a replay whose donation insert never landed).
+  const trackingId = claimed.cycle.trackingId;
+  const subForDonation = claimed.sub || claimed.subscription;
+  let donorForDonation = claimed.donor;
+  if (!donorForDonation) {
+    const donors = await readCollection('donors', buildInitialDonors);
+    donorForDonation = donors.find((d) => d.id === donorId);
+  }
+  if (donorForDonation) {
     await withLock('donations', async () => {
       const donations = await readCollection('donations', buildInitialDonations);
+      if (donations.some((d) => d.trackingId === trackingId)) return;
       donations.unshift({
         id: `don-${randomUUID().slice(0, 8)}`,
         trackingId,
         receiptNo: null,
         source: 'donor_recurring_demo',
         memberId: null,
-        donorId: donor.id,
-        donorName: donor.name,
-        email: donor.email,
-        pan: donor.pan || '',
-        amount: sub.amount,
+        donorId: donorForDonation.id,
+        donorName: donorForDonation.name,
+        email: donorForDonation.email,
+        pan: donorForDonation.pan || '',
+        amount: subForDonation.amount,
         date: todayIso(),
-        program: sub.program,
-        method: sub.paymentMethod,
+        program: subForDonation.program,
+        method: subForDonation.paymentMethod,
         utr: `DEMO-CYCLE-${trackingId}`,
         frequency: 'monthly',
         type: 'Demo Mandate Cycle (Pending Settlement)',
@@ -1348,47 +1426,75 @@ export async function processSubscriptionCycleDeduction(donorId, subscriptionId,
         receipt80gIssued: false,
         taxDeductible: false,
         isDemoSample: true,
-        subscriptionId: sub.id,
+        subscriptionId: subForDonation.id,
       });
       await writeCollection('donations', donations);
     });
+  }
 
-    return { ok: true, status: 201, idempotentReplay: false, cycle: cycleRecord, subscription: updatedSub };
-  });
+  return phase1;
 }
 
 export async function updateDonorNotificationsAndDispatch(donorId, input) {
+  if (input?.action === 'test_dispatch') {
+    const channel = input?.channel === 'whatsapp' ? 'whatsapp' : 'email';
+    let dispatchRecipient = null;
+    let dispatchName = '';
+    let pendingLogId = null;
+    const written = await withLock('donors', async () => {
+      const donors = await readCollection('donors', buildInitialDonors);
+      const idx = donors.findIndex((d) => d.id === donorId);
+      if (idx === -1) return { ok: false, status: 404, error: 'Donor not found' };
+      const current = donors[idx];
+      dispatchRecipient = channel === 'email' ? current.email : current.phone;
+      dispatchName = current.name;
+      pendingLogId = `LOG-${randomBytes(3).toString('hex').toUpperCase()}`;
+      const logEntry = {
+        id: pendingLogId,
+        channel: channel === 'email' ? 'Email' : 'WhatsApp',
+        recipient: dispatchRecipient,
+        status: 'pending',
+        delivered: false,
+        detail: 'Dispatch pending',
+        timestamp: new Date().toISOString(),
+      };
+      const dispatchLog = [logEntry, ...(current.dispatchLog || [])].slice(0, 25);
+      donors[idx] = { ...current, dispatchLog };
+      await writeCollection('donors', donors);
+      return { ok: true, status: 200, dispatchLog };
+    });
+    if (!written.ok) return written;
+
+    const delivery = await dispatchNotification({
+      channel,
+      recipient: dispatchRecipient,
+      subject: 'GSDD Foundation Donor Notification Test',
+      text: `Notification channel verification for ${dispatchName} (${donorId}).`,
+      metadata: { donorId },
+    });
+
+    let finalLogEntry = null;
+    let finalDispatchLog = written.dispatchLog;
+    await withLock('donors', async () => {
+      const donors = await readCollection('donors', buildInitialDonors);
+      const idx = donors.findIndex((d) => d.id === donorId);
+      if (idx === -1) return;
+      const dispatchLog = (donors[idx].dispatchLog || []).map((entry) =>
+        entry.id === pendingLogId
+          ? { ...entry, status: delivery.status, delivered: delivery.delivered, detail: delivery.detail, timestamp: delivery.timestamp }
+          : entry);
+      donors[idx] = { ...donors[idx], dispatchLog };
+      await writeCollection('donors', donors);
+      finalDispatchLog = dispatchLog;
+      finalLogEntry = dispatchLog.find((e) => e.id === pendingLogId) || null;
+    });
+    return { ok: true, status: 200, delivery, logEntry: finalLogEntry, dispatchLog: finalDispatchLog };
+  }
+
   return withLock('donors', async () => {
     const donors = await readCollection('donors', buildInitialDonors);
     const idx = donors.findIndex((d) => d.id === donorId);
     if (idx === -1) return { ok: false, status: 404, error: 'Donor not found' };
-
-    const current = donors[idx];
-    if (input?.action === 'test_dispatch') {
-      const channel = input?.channel === 'whatsapp' ? 'whatsapp' : 'email';
-      const delivery = await dispatchNotification({
-        channel,
-        recipient: channel === 'email' ? current.email : current.phone,
-        subject: 'GSDD Foundation Donor Notification Test',
-        text: `Notification channel verification for ${current.name} (${current.id}).`,
-        metadata: { donorId: current.id },
-      });
-
-      const logEntry = {
-        id: `LOG-${randomBytes(3).toString('hex').toUpperCase()}`,
-        channel: channel === 'email' ? 'Email' : 'WhatsApp',
-        recipient: channel === 'email' ? current.email : current.phone,
-        status: delivery.status,
-        delivered: delivery.delivered,
-        detail: delivery.detail,
-        timestamp: delivery.timestamp,
-      };
-
-      const dispatchLog = [logEntry, ...(current.dispatchLog || [])].slice(0, 25);
-      donors[idx] = { ...current, dispatchLog };
-      await writeCollection('donors', donors);
-      return { ok: true, status: 200, delivery, logEntry, dispatchLog };
-    }
 
     const notifications = {
       emailReceipts: Boolean(input?.emailReceipts),
@@ -1396,7 +1502,7 @@ export async function updateDonorNotificationsAndDispatch(donorId, input) {
       monthlyReminders: Boolean(input?.monthlyReminders),
       quarterlyReports: Boolean(input?.quarterlyReports),
     };
-    donors[idx] = { ...current, notifications };
+    donors[idx] = { ...donors[idx], notifications };
     await writeCollection('donors', donors);
     return { ok: true, status: 200, notifications };
   });
@@ -1665,17 +1771,9 @@ export async function createInquiryTicket(input) {
     return { ok: false, status: 400, error: 'Name, valid email, and message are required.' };
   }
 
-  return withLock('inquiries', async () => {
+  const written = await withLock('inquiries', async () => {
     const inquiries = await readCollection('inquiries', async () => []);
     const ticketId = `GSDD-ENQ-2026-${randomBytes(3).toString('hex').toUpperCase()}`;
-
-    const delivery = await dispatchNotification({
-      channel: 'email',
-      recipient: organization.email,
-      subject: `Website Enquiry [${ticketId}]: ${topic}`,
-      text: `Name: ${name}\nEmail: ${email}\nPhone: ${phone || 'Not provided'}\nTopic: ${topic}\n\n${message}`,
-      metadata: { ticketId },
-    });
 
     const ticket = {
       ticketId,
@@ -1685,13 +1783,33 @@ export async function createInquiryTicket(input) {
       topic,
       message,
       status: 'Open',
-      deliveryStatus: delivery.status,
+      deliveryStatus: 'pending',
       createdAt: new Date().toISOString(),
     };
     inquiries.unshift(ticket);
     await writeCollection('inquiries', inquiries);
-    return { ok: true, status: 201, ticket, delivery };
+    return { ok: true, status: 201, ticket };
   });
+  if (!written.ok) return written;
+
+  const delivery = await dispatchNotification({
+    channel: 'email',
+    recipient: organization.email,
+    subject: `Website Enquiry [${written.ticket.ticketId}]: ${topic}`,
+    text: `Name: ${name}\nEmail: ${email}\nPhone: ${phone || 'Not provided'}\nTopic: ${topic}\n\n${message}`,
+    metadata: { ticketId: written.ticket.ticketId },
+  });
+
+  let finalTicket = { ...written.ticket, deliveryStatus: delivery.status };
+  await withLock('inquiries', async () => {
+    const inquiries = await readCollection('inquiries', async () => []);
+    const idx = inquiries.findIndex((t) => t.ticketId === written.ticket.ticketId);
+    if (idx === -1) return;
+    inquiries[idx] = { ...inquiries[idx], deliveryStatus: delivery.status };
+    await writeCollection('inquiries', inquiries);
+    finalTicket = inquiries[idx];
+  });
+  return { ok: true, status: 201, ticket: finalTicket, delivery };
 }
 
 export async function createMembershipApplication(input, { requireApproval = true } = {}) {
@@ -1700,7 +1818,8 @@ export async function createMembershipApplication(input, { requireApproval = tru
   const phone = String(input?.phone || '').trim().slice(0, 30);
   const email = String(input?.email || '').trim().toLowerCase().slice(0, 254);
   const tier = String(input?.tier || 'executive-member').trim().slice(0, 60);
-  const designation = String(input?.designation || 'Executive Member').trim().slice(0, 100);
+  // Public self-registration can never claim privileged designations.
+  const designation = safeSelfRegistrationDesignation(input?.designation);
   const address = String(input?.address || '').trim().slice(0, 300);
   const interest = String(input?.interest || '').trim().slice(0, 150);
   const bloodGroup = String(input?.bloodGroup || 'O+').trim().slice(0, 10);
@@ -1791,7 +1910,30 @@ export async function reconcilePortalItem({ kind, id, action, adminUser = 'admin
             donations[idx] = edited;
             await writeCollection('donations', donations);
           }
-          return { ok: true, status: 200, donation: edited };
+          // Self-heal subscription cycle if a previous cross-collection write failed.
+          if (current.subscriptionId) {
+            await withLock('subscriptions', async () => {
+              const subs = await readCollection('subscriptions', buildInitialSubscriptions);
+              const sIdx = subs.findIndex((s) => s.id === current.subscriptionId);
+              if (sIdx !== -1) {
+                const sub = subs[sIdx];
+                const targetCycle = (sub.deductionCycles || []).find((c) => c.trackingId === current.trackingId);
+                if (targetCycle && targetCycle.status !== 'Verified') {
+                  const cycles = (sub.deductionCycles || []).map((c) =>
+                    c.trackingId === current.trackingId ? { ...c, status: 'Verified', receiptNo: donations[idx].receiptNo } : c
+                  );
+                  subs[sIdx] = {
+                    ...sub,
+                    completedDeductions: (sub.completedDeductions || 0) + 1,
+                    totalRecurringPaid: (sub.totalRecurringPaid || 0) + Number(current.amount || 0),
+                    deductionCycles: cycles,
+                  };
+                  await writeCollection('subscriptions', subs);
+                }
+              }
+            });
+          }
+          return { ok: true, status: 200, donation: donations[idx] };
         }
         const receiptNo = current.receiptNo || `GSDD-REC-2026-${randomBytes(3).toString('hex').toUpperCase()}`;
         donations[idx] = {
@@ -1823,16 +1965,43 @@ export async function reconcilePortalItem({ kind, id, action, adminUser = 'admin
           const sIdx = subs.findIndex((s) => s.id === current.subscriptionId);
           if (sIdx !== -1) {
             const sub = subs[sIdx];
-            const cycles = (sub.deductionCycles || []).map((c) =>
-              c.trackingId === current.trackingId ? { ...c, status: 'Verified', receiptNo: donations[idx].receiptNo } : c
-            );
-            subs[sIdx] = {
-              ...sub,
-              completedDeductions: (sub.completedDeductions || 0) + 1,
-              totalRecurringPaid: (sub.totalRecurringPaid || 0) + Number(current.amount || 0),
-              deductionCycles: cycles,
-            };
-            await writeCollection('subscriptions', subs);
+            const targetCycle = (sub.deductionCycles || []).find((c) => c.trackingId === current.trackingId);
+            if (!targetCycle || targetCycle.status !== 'Verified') {
+              const cycles = (sub.deductionCycles || []).map((c) =>
+                c.trackingId === current.trackingId ? { ...c, status: 'Verified', receiptNo: donations[idx].receiptNo } : c
+              );
+              subs[sIdx] = {
+                ...sub,
+                completedDeductions: (sub.completedDeductions || 0) + 1,
+                totalRecurringPaid: (sub.totalRecurringPaid || 0) + Number(current.amount || 0),
+                deductionCycles: cycles,
+              };
+              await writeCollection('subscriptions', subs);
+            }
+          }
+        });
+      }
+      if (!approve && alreadyVerified && current.subscriptionId) {
+        // Roll back the previously credited subscription cycle (idempotently).
+        await withLock('subscriptions', async () => {
+          const subs = await readCollection('subscriptions', buildInitialSubscriptions);
+          const sIdx = subs.findIndex((s) => s.id === current.subscriptionId);
+          if (sIdx !== -1) {
+            const sub = subs[sIdx];
+            const targetCycle = (sub.deductionCycles || []).find((c) => c.trackingId === current.trackingId);
+            if (!targetCycle || targetCycle.status === 'Verified') {
+              const cycleStatus = action === 'reopen' ? 'Pending Settlement' : 'Rejected';
+              const cycles = (sub.deductionCycles || []).map((c) =>
+                c.trackingId === current.trackingId ? { ...c, status: cycleStatus, receiptNo: null } : c
+              );
+              subs[sIdx] = {
+                ...sub,
+                completedDeductions: Math.max(0, (sub.completedDeductions || 0) - 1),
+                totalRecurringPaid: Math.max(0, (sub.totalRecurringPaid || 0) - Number(current.amount || 0)),
+                deductionCycles: cycles,
+              };
+              await writeCollection('subscriptions', subs);
+            }
           }
         });
       }

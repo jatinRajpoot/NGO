@@ -55,7 +55,6 @@ const SEED_OR_MOCK_FILES = new Set([
   'app/lib/portal-store.js', // buildInitial* demo accounts (isDemoAccount)
   'app/lib/admin-system-store.js', // initial software-settings defaults
   'app/donor/donor-data.js', // donor portal mock store
-  'app/admin/sections/data/mock-admin-data.js', // admin mock fixtures
 ]);
 
 // The foundation's own PAN is a public legal identifier (source of truth:

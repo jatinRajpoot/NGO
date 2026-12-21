@@ -2,6 +2,8 @@ import { listCampaigns } from '../../lib/finance-store';
 import { NextResponse } from 'next/server';
 import { isSameOrigin } from '../../lib/portal-auth';
 import { createPendingDonation, lookupDonationStatus } from '../../lib/portal-store';
+import { createRateLimiter, getClientIpKey } from '../../lib/rate-limit';
+import { readJsonBody } from '../../lib/api-helpers';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -11,8 +13,18 @@ const NO_STORE = {
   'X-Content-Type-Options': 'nosniff',
 };
 
+const donationLookupLimiter = createRateLimiter({ maxAttempts: 120, windowMs: 10 * 60 * 1000 });
+const donationCreateLimiter = createRateLimiter({ maxAttempts: 20, windowMs: 10 * 60 * 1000 });
+
 export async function GET(request) {
   try {
+    const limit = donationLookupLimiter.consume(getClientIpKey(request));
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { ok: false, error: 'Too many requests. Please try again later.' },
+        { status: 429, headers: { ...NO_STORE, 'Retry-After': String(limit.retryAfter) } }
+      );
+    }
     const url = new URL(request.url);
     const code = url.searchParams.get('trackingId') || url.searchParams.get('receiptNo') || '';
     if (!code.trim()) {
@@ -23,7 +35,8 @@ export async function GET(request) {
       return NextResponse.json({ ok: false, error: 'not_found' }, { status: 404, headers: NO_STORE });
     }
     return NextResponse.json({ ok: true, donation }, { status: 200, headers: NO_STORE });
-  } catch {
+  } catch (err) {
+    console.error(`[donations] lookup failed: ${err?.message || err}`);
     return NextResponse.json({ ok: false, error: 'internal_error' }, { status: 500, headers: NO_STORE });
   }
 }
@@ -33,8 +46,19 @@ export async function POST(request) {
     if (!isSameOrigin(request)) {
       return NextResponse.json({ ok: false, error: 'forbidden_origin' }, { status: 403, headers: NO_STORE });
     }
-    const body = await request.json().catch(() => null);
-    if (!body || typeof body !== 'object') {
+    const limit = donationCreateLimiter.consume(getClientIpKey(request));
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { ok: false, error: 'Too many requests. Please try again later.' },
+        { status: 429, headers: { ...NO_STORE, 'Retry-After': String(limit.retryAfter) } }
+      );
+    }
+    const parsed = await readJsonBody(request, 64 * 1024);
+    if (!parsed.ok) {
+      return NextResponse.json({ ok: false, error: parsed.error }, { status: parsed.status, headers: NO_STORE });
+    }
+    const body = parsed.body;
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
       return NextResponse.json({ ok: false, error: 'invalid_json' }, { status: 400, headers: NO_STORE });
     }
     const campaignId = typeof body.campaignId === 'string' ? body.campaignId.trim() : '';
@@ -60,7 +84,8 @@ export async function POST(request) {
       return NextResponse.json({ ok: false, error: res.error }, { status: res.status, headers: NO_STORE });
     }
     return NextResponse.json({ ok: true, donation: res.donation }, { status: 201, headers: NO_STORE });
-  } catch {
+  } catch (err) {
+    console.error(`[donations] creation failed: ${err?.message || err}`);
     return NextResponse.json({ ok: false, error: 'internal_error' }, { status: 500, headers: NO_STORE });
   }
 }

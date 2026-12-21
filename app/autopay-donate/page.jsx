@@ -111,8 +111,11 @@ export default function AutoPayDonatePage() {
               )}
 
               <div>
-                <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>Full Name *</label>
+                <label htmlFor="autopay-donor-name" style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>Full Name *</label>
                 <input
+                  id="autopay-donor-name"
+                  name="donorName"
+                  autoComplete="name"
                   required
                   value={donorName}
                   onChange={(e) => setDonorName(e.target.value)}
@@ -122,8 +125,11 @@ export default function AutoPayDonatePage() {
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 12 }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>Email Address *</label>
+                  <label htmlFor="autopay-email" style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>Email Address *</label>
                   <input
+                    id="autopay-email"
+                    name="email"
+                    autoComplete="email"
                     required
                     type="email"
                     value={email}
@@ -132,8 +138,12 @@ export default function AutoPayDonatePage() {
                   />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>Mobile Number</label>
+                  <label htmlFor="autopay-phone" style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>Mobile Number</label>
                   <input
+                    id="autopay-phone"
+                    name="phone"
+                    type="tel"
+                    autoComplete="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid #cbd5e1' }}
@@ -143,8 +153,10 @@ export default function AutoPayDonatePage() {
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 12 }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>Monthly Amount (Min Rs. 50) *</label>
+                  <label htmlFor="autopay-amount" style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>Monthly Amount (Min Rs. 50) *</label>
                   <input
+                    id="autopay-amount"
+                    name="amount"
                     required
                     type="number"
                     min="50"
@@ -154,8 +166,10 @@ export default function AutoPayDonatePage() {
                   />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>Mandate Gateway</label>
+                  <label htmlFor="autopay-gateway" style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>Mandate Gateway</label>
                   <select
+                    id="autopay-gateway"
+                    name="gateway"
                     value={gateway}
                     onChange={(e) => setGateway(e.target.value)}
                     style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid #cbd5e1' }}
@@ -167,8 +181,10 @@ export default function AutoPayDonatePage() {
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>Cause / Purpose</label>
+                <label htmlFor="autopay-purpose" style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>Cause / Purpose</label>
                 <select
+                  id="autopay-purpose"
+                  name="purpose"
                   value={purpose}
                   onChange={(e) => setPurpose(e.target.value)}
                   style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid #cbd5e1' }}

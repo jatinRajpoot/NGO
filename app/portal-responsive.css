@@ -69,3 +69,82 @@
     grid-template-columns: 1fr !important;
   }
 }
+
+/* Role portal standalone app shell (Round 4C) — mirrors admin-dashboard.css
+   so Manager/Partner portals drop the public header/footer/FAB and fill
+   the viewport like the Admin workspace. Imported by both portal pages. */
+body:has(.role-portal-app) { background: #f1f5f9; }
+body:has(.role-portal-app) .portal-wrapper { width: 100%; max-width: none; margin: 0; background: #f1f5f9; }
+body:has(.role-portal-app) .site-header,
+body:has(.role-portal-app) .site-footer,
+body:has(.role-portal-app) .floating-whatsapp,
+body:has(.role-portal-app) .floating-whatsapp-container { display: none !important; }
+body:has(.role-portal-app) #main { min-height: 100vh; margin: 0; padding: 0; }
+
+/* Round 5C — full-height role sidebar: the outer sidebar stretches the
+   full grid-row height so the navy background never cuts off mid-page,
+   while the inner flex container stays sticky at viewport height. */
+.role-portal-sidebar {
+  align-self: stretch;
+  min-height: 100%;
+  height: auto;
+}
+
+.role-portal-sidebar-inner {
+  position: sticky;
+  top: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.role-portal-app .mgr-sidebar,
+.role-portal-app .prt-sidebar {
+  align-self: stretch;
+  min-height: 100%;
+  height: auto;
+}
+
+.role-portal-app .mgr-sidebar-inner,
+.role-portal-app .prt-sidebar-inner {
+  position: sticky;
+  top: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+@media (max-width: 1023px) {
+  .role-portal-sidebar-inner,
+  .role-portal-app .mgr-sidebar-inner,
+  .role-portal-app .prt-sidebar-inner {
+    position: static;
+    min-height: 0;
+  }
+}
+
+/* Round 6C — grounded Manager/Partner sidebars: no flex-stretched void.
+   Nav sits directly under the user card, the Workspace Status card reads
+   naturally, and Public Website / Sign Out follow at a calm 24px gap.
+   Organisation names wrap in full (never mid-name ellipsis). */
+.role-portal-app .mgr-sb-nav,
+.role-portal-app .prt-sb-nav { flex: none; }
+.role-portal-app .mgr-sb-foot,
+.role-portal-app .prt-sb-foot { margin-top: 24px; }
+.role-portal-app .mgr-sb-user-text strong,
+.role-portal-app .mgr-sb-user-text small,
+.role-portal-app .prt-sb-user-text strong,
+.role-portal-app .prt-sb-user-text small {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}
+.role-portal-app .mgr-sb-status,
+.role-portal-app .prt-sb-status { margin-top: 24px; }
+@media (max-width: 1023px) {
+  .role-portal-app .mgr-sb-status,
+  .role-portal-app .prt-sb-status { display: none; }
+  .role-portal-app .mgr-sb-foot,
+  .role-portal-app .prt-sb-foot { margin-top: 0; }
+}

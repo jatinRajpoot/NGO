@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getSoftwareSettings } from '../../../lib/admin-system-store';
 import { isSameOrigin } from '../../../lib/admin-auth';
 import { jsonResponse } from '../../../lib/membership-suite-api';
+import { checkFormDataLimit } from '../../../lib/api-helpers';
 import { createRateLimiter, getClientIpKey } from '../../../lib/rate-limit';
 import {
   createExtendedMember,
@@ -24,6 +25,7 @@ function publicJson(body, status = 200) {
 }
 
 const memberApplyLimiter = createRateLimiter({ maxAttempts: 30 });
+const memberVerifyLimiter = createRateLimiter({ maxAttempts: 120, windowMs: 10 * 60 * 1000 });
 
 export async function GET(request) {
   const url = new URL(request.url);
@@ -32,6 +34,20 @@ export async function GET(request) {
   const q = url.searchParams.get('q') || '';
 
   if (verify.trim()) {
+    const limit = memberVerifyLimiter.consume(getClientIpKey(request));
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { ok: false, error: 'Too many verification requests. Please try again later.' },
+        {
+          status: 429,
+          headers: {
+            'Cache-Control': 'no-store, max-age=0',
+            'X-Content-Type-Options': 'nosniff',
+            'Retry-After': String(limit.retryAfter),
+          },
+        }
+      );
+    }
     const result = await getPublicGeneralMembers({ verify });
     return jsonResponse({ ok: true, ...result }, result.found ? 200 : 404);
   }
@@ -75,7 +91,15 @@ export async function POST(request) {
   let photoFile = null;
 
   if (ctype.includes('multipart/form-data')) {
-    const fd = await request.formData();
+    const limitError = checkFormDataLimit(request, 5 * 1024 * 1024);
+    if (limitError) return limitError;
+    let fd;
+    try {
+      fd = await request.formData();
+    } catch (err) {
+      console.error(`[public/members] malformed multipart body: ${err?.message || err}`);
+      return jsonResponse({ ok: false, error: 'invalid_multipart_body' }, 400);
+    }
     for (const [k, v] of fd.entries()) {
       if (k !== 'photo') fields[k] = String(v || '');
     }
@@ -84,8 +108,15 @@ export async function POST(request) {
       if (entry.size > 2 * 1024 * 1024) {
         return jsonResponse({ ok: false, error: 'Photo size must be 2 MB or less.' }, 413);
       }
+      let photoBuffer;
+      try {
+        photoBuffer = Buffer.from(await entry.arrayBuffer());
+      } catch (err) {
+        console.error(`[public/members] failed to read photo: ${err?.message || err}`);
+        return jsonResponse({ ok: false, error: 'invalid_multipart_body' }, 400);
+      }
       photoFile = {
-        buffer: Buffer.from(await entry.arrayBuffer()),
+        buffer: photoBuffer,
         filename: entry.name || 'avatar.png',
         contentType: entry.type || '',
       };

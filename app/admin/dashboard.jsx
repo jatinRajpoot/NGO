@@ -6,13 +6,13 @@ import {
   LayoutGrid, Globe, Users, UserCog, Award, HandHeart, CalendarClock,
   MessageSquare, CalendarCheck, TrendingUp, User, Lock, LogOut,
   Loader2, Menu, X, ArrowUpRight, Bell, ChevronRight, Check,
-  FileText, Newspaper, Cake, QrCode, ScrollText, Settings, Briefcase, FolderKanban, HeartHandshake
+  FileText, Newspaper, Cake, QrCode, ScrollText, Settings, Briefcase, FolderKanban, HeartHandshake,
+  HeartPulse, Handshake, KeyRound
 } from 'lucide-react';
 
 import './sections/admin-sections.css';
 import { AdminUtilityHeader, AdminBottomQuickBar } from './sections/AdminChromeBar';
 import WebsiteManagement from './sections/WebsiteManagement';
-import AdminUnavailable from './sections/AdminUnavailable';
 
 const SectionFallback = () => (
   <div style={{ padding: '48px 24px', textAlign: 'center', color: '#64748b', fontSize: 13 }}>
@@ -35,36 +35,77 @@ const DonationManagement = dynamic(() => import('./sections/DonationManagement')
 const RecurringDonations = dynamic(() => import('./sections/RecurringDonations'), { loading: SectionFallback });
 const AdminProfileSection = dynamic(() => import('./sections/AdminProfileSection'), { loading: SectionFallback });
 const SecuritySection = dynamic(() => import('./sections/SecuritySection'), { loading: SectionFallback });
+const HealthcareSection = dynamic(() => import('./sections/HealthcareSection'), { loading: SectionFallback });
+const PartnersGuidanceSection = dynamic(() => import('./sections/PartnersGuidanceSection'), { loading: SectionFallback });
+const DocumentsCommunitySection = dynamic(() => import('./sections/DocumentsCommunitySection'), { loading: SectionFallback });
+const RoleAccountsSection = dynamic(() => import('./sections/RoleAccountsSection'), { loading: SectionFallback });
 
-const navItems = [
-  { key: 'overview', label: 'Dashboard Overview', icon: LayoutGrid },
-  { key: 'website', label: 'Website Management', icon: Globe },
-  { key: 'posts', label: 'Posts & Activity', icon: FileText },
-  { key: 'news', label: 'News Management', icon: Newspaper },
-  { key: 'operations', label: 'Operations Suite', icon: FolderKanban },
-  { key: 'membership', label: 'Membership Management', icon: Users },
-  { key: 'member-suite', label: 'Members Suite & Governance', icon: Award },
-  { key: 'team', label: 'Team Management', icon: UserCog },
-  { key: 'certificates', label: 'Certificate Management', icon: Award },
-  { key: 'birthday', label: 'Birthday Wishes', icon: Cake },
-  { key: 'donations', label: 'Donation Management', icon: HandHeart },
-  { key: 'coordinators', label: 'Coordinators & Collections', icon: Briefcase },
-  { key: 'recurring', label: 'Recurring Donations', icon: CalendarClock },
-  { key: 'messages', label: 'Messages & Notifications', icon: MessageSquare },
-  { key: 'support', label: 'Beneficiaries & Grievances', icon: HeartHandshake },
-  { key: 'appointments', label: 'Appointments', icon: CalendarCheck },
-  { key: 'reports', label: 'Reports & Analytics', icon: TrendingUp },
-  { key: 'qr', label: 'Website QR Generator', icon: QrCode },
-  { key: 'letterhead', label: 'Letter Head', icon: ScrollText },
-  { key: 'software', label: 'Software Update', icon: Settings },
-  { key: 'profile', label: 'Admin Profile', icon: User },
-  { key: 'security', label: 'Security & Password', icon: Lock },
+// Video-parity grouped sidebar (Videos 1/5/7): dark-navy shell, crisp
+// uppercase group headers. Keys are unchanged for hash-routing compat
+// (#overview, #gallery, #healthcare, #partners-guidance, …) plus the 4 new
+// modules: healthcare, partners-guidance, documents-community, role-accounts.
+const NAV_GROUPS = [
+  {
+    group: 'CORE',
+    items: [
+      { key: 'overview', label: 'Dashboard Overview', icon: LayoutGrid },
+      { key: 'website', label: 'Website Management', icon: Globe },
+      { key: 'posts', label: 'Posts & Activity', icon: FileText },
+      { key: 'news', label: 'News Management', icon: Newspaper },
+      { key: 'reports', label: 'Reports & Analytics', icon: TrendingUp },
+    ],
+  },
+  {
+    group: 'MEMBERS & ROLES',
+    items: [
+      { key: 'membership', label: 'Membership Management', icon: Users },
+      { key: 'member-suite', label: 'Members Suite & Governance', icon: Award },
+      { key: 'team', label: 'Team Management', icon: UserCog },
+      { key: 'certificates', label: 'Certificate Management', icon: Award },
+      { key: 'birthday', label: 'Birthday Wishes', icon: Cake },
+      { key: 'role-accounts', label: 'Manager & Partner Logins', icon: KeyRound },
+      { key: 'coordinators', label: 'Coordinators & Collections', icon: Briefcase },
+    ],
+  },
+  {
+    group: 'DONATIONS & HEALTH',
+    items: [
+      { key: 'donations', label: 'Donation Management', icon: HandHeart },
+      { key: 'recurring', label: 'Recurring Donations', icon: CalendarClock },
+      { key: 'healthcare', label: 'Health Cards & Network', icon: HeartPulse },
+      { key: 'appointments', label: 'Appointments', icon: CalendarCheck },
+      { key: 'support', label: 'Beneficiaries & Grievances', icon: HeartHandshake },
+    ],
+  },
+  {
+    group: 'OPERATIONS & PARTNERS',
+    items: [
+      { key: 'operations', label: 'Operations Suite', icon: FolderKanban },
+      { key: 'partners-guidance', label: 'Partners & Career Guidance', icon: Handshake },
+      { key: 'messages', label: 'Messages & Notifications', icon: MessageSquare },
+    ],
+  },
+  {
+    group: 'DOCUMENTS & SYSTEM',
+    items: [
+      { key: 'documents-community', label: 'Audit, Certs, Podcast & Feedback', icon: ScrollText },
+      { key: 'qr', label: 'Website QR Generator', icon: QrCode },
+      { key: 'letterhead', label: 'Letter Head', icon: ScrollText },
+      { key: 'software', label: 'Software Update', icon: Settings },
+      { key: 'profile', label: 'Admin Profile', icon: User },
+      { key: 'security', label: 'Security & Password', icon: Lock },
+    ],
+  },
 ];
+
+const navItems = NAV_GROUPS.flatMap((group) => group.items);
 
 const itemByKey = Object.fromEntries(navItems.map((item) => [item.key, item]));
 
 export default function AdminDashboard() {
-  const [activeKey, setActiveKey] = useState('website');
+  // Landing on the KPI Dashboard (Videos 1 & 5), not Website/Gallery.
+  // Hash routing below still honours #gallery, #healthcare, etc.
+  const [activeKey, setActiveKey] = useState('overview');
   const [websiteSubTab, setWebsiteSubTab] = useState('gallery');
   const [menuOpen, setMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -147,31 +188,37 @@ export default function AdminDashboard() {
         <div className="admin-sidebar-card">
           {/* Header matching Image 2 */}
           <div className="admin-sb-head">
-            <span className="admin-sb-icon-wrap" aria-hidden="true">
-              <LayoutGrid size={22} className="admin-sb-icon-grid" />
+            <span className="admin-sb-logo-wrap" aria-hidden="true">
+              <img className="admin-sb-logo" src="/logo.png" alt="" width={28} height={28} />
             </span>
-            <span className="admin-sb-title">Admin Dashboard</span>
+            <span className="admin-sb-title">GSDD Admin</span>
           </div>
 
           <hr className="admin-sb-divider" />
 
-          {/* Navigation Items (11 items matching Image 2) */}
+          {/* Grouped Navigation (Video-parity: CORE / MEMBERS & ROLES / …) */}
           <nav className="admin-sb-nav" aria-label="Admin Navigation">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = activeKey === item.key;
-              return (
-                <button
-                  key={item.key}
-                  type="button"
-                  className={`admin-sb-item${isActive ? ' is-active' : ''}`}
-                  onClick={() => selectSection(item.key)}
-                >
-                  <Icon size={18} strokeWidth={1.8} className="admin-sb-item-icon" />
-                  <span className="admin-sb-item-label">{item.label}</span>
-                </button>
-              );
-            })}
+            {NAV_GROUPS.map((group) => (
+              <div key={group.group} className="admin-sb-group">
+                <div className="admin-sb-group-label">{group.group}</div>
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = activeKey === item.key;
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      className={`admin-sb-item${isActive ? ' is-active' : ''}`}
+                      aria-current={isActive ? 'page' : undefined}
+                      onClick={() => selectSection(item.key)}
+                    >
+                      <Icon size={18} strokeWidth={1.8} className="admin-sb-item-icon" />
+                      <span className="admin-sb-item-label">{item.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
           </nav>
 
           <hr className="admin-sb-divider" />
@@ -225,6 +272,12 @@ export default function AdminDashboard() {
             </div>
           </div>
 
+          {/* Global Quick-Jump Search + Dark/Light toggle live in the topbar
+              (Videos 1 & 5), not buried below it. */}
+          <div className="admin-topbar-search">
+            <AdminUtilityHeader variant="topbar" activeKey={activeKey} onNavigate={selectSection} />
+          </div>
+
           <div className="admin-topbar-actions">
             <div className="admin-notification-wrap">
               <button
@@ -249,7 +302,7 @@ export default function AdminDashboard() {
                     <span className="admin-notice-dot" />
                     <span>
                       <b>Admin Dashboard Active</b>
-                      <small>All 11 modules operational and connected</small>
+                      <small>All modules operational and connected</small>
                     </span>
                   </p>
                   <p>
@@ -303,7 +356,8 @@ export default function AdminDashboard() {
             </div>
           )}
 
-          <AdminUtilityHeader activeKey={activeKey} onNavigate={selectSection} />
+          {/* One unified greeting header lives in AdminOverviewSection
+              (greeting + subtitle + Refresh Data) — no duplicate title here. */}
           {activeKey === 'overview' && <AdminOverviewSection onNavigate={selectSection} notify={notify} />}
           {activeKey === 'website' && <WebsiteManagement notify={notify} initialTab={websiteSubTab} />}
           {activeKey === 'posts' && <PostsActivitySection notify={notify} />}
@@ -311,7 +365,7 @@ export default function AdminDashboard() {
           {activeKey === 'operations' && <OperationsManagementSection notify={notify} />}
           {activeKey === 'membership' && <MembershipSuiteSection notify={notify} />}
           {activeKey === 'member-suite' && <MembershipSuiteSection notify={notify} />}
-          {activeKey === 'team' && <AdminUnavailable title="Team management" message="Team account editing is currently unavailable. No changes can be submitted from this screen." />}
+          {activeKey === 'team' && <MembershipSuiteSection key="team" notify={notify} />}
           {activeKey === 'certificates' && <MembershipSuiteSection key="certificates" initialModule="certificates" notify={notify} />}
           {activeKey === 'birthday' && <BirthdayWishesSection notify={notify} />}
           {activeKey === 'donations' && <DonationManagement notify={notify} />}
@@ -319,7 +373,11 @@ export default function AdminDashboard() {
           {activeKey === 'recurring' && <RecurringDonations notify={notify} />}
           {activeKey === 'messages' && <MembershipSuiteSection key="notices" initialModule="notices" notify={notify} />}
           {activeKey === 'support' && <BeneficiariesSupportSection notify={notify} />}
-          {activeKey === 'appointments' && <AdminUnavailable title="Appointments" message="Appointment letter issuance is currently unavailable. Contact the foundation office to arrange an official letter." />}
+          {activeKey === 'healthcare' && <HealthcareSection notify={notify} />}
+          {activeKey === 'appointments' && <HealthcareSection key="appointments" notify={notify} />}
+          {activeKey === 'partners-guidance' && <PartnersGuidanceSection notify={notify} />}
+          {activeKey === 'documents-community' && <DocumentsCommunitySection notify={notify} />}
+          {activeKey === 'role-accounts' && <RoleAccountsSection notify={notify} />}
           {activeKey === 'reports' && <AdminOverviewSection onNavigate={selectSection} notify={notify} />}
           {activeKey === 'qr' && <WebsiteQrSection notify={notify} />}
           {activeKey === 'letterhead' && <LetterHeadSection notify={notify} />}

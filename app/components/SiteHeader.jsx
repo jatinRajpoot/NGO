@@ -4,59 +4,124 @@ import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { ArrowDown, Heart, Phone } from 'lucide-react';
-import { organization, socialLinks } from '../data/site-data';
-import MobileNavigation from './MobileNavigation';
+import {
+  ArrowDown,
+  Award,
+  BadgeCheck,
+  Briefcase,
+  CalendarDays,
+  Camera,
+  ClipboardList,
+  Compass,
+  CreditCard,
+  Download,
+  Eye,
+  FileText,
+  Flag,
+  Globe,
+  Handshake,
+  Heart,
+  HeartPulse,
+  IdCard,
+  Images,
+  LayoutGrid,
+  Lightbulb,
+  MapPin,
+  Megaphone,
+  MessageSquare,
+  Network,
+  Newspaper,
+  Phone,
+  Play,
+  Radio,
+  RefreshCw,
+  ScrollText,
+  ShieldCheck,
+  Star,
+  Target,
+  TrendingUp,
+  UserPlus,
+  Users,
+  X,
+} from 'lucide-react';
+import { organization } from '../data/site-data';
+import MobileNavigation, { siteNavItems } from './MobileNavigation';
 import { LanguageToggle } from './LanguageProvider';
 import PortalLoginMenu from './PortalLoginMenu';
-import { PortalAccessibilityControls, PortalAnnouncements, PortalSearch } from './PortalControls';
+import { PortalAccessibilityControls, PortalSearch } from './PortalControls';
 
-const navItems = [
-  { label: 'Home', href: '/' },
-  {
-    label: 'About us', href: '/about', children: [
-      ['Our foundation', '/about#foundation'],
-      ['Mission & vision', '/about#mission'],
-      ['Management team', '/team'],
-      ['Transparency', '/transparency'],
-    ],
-  },
-  {
-    label: 'Our work', href: '/core-areas', children: [
-      ['Focus areas', '/core-areas'],
-      ['Projects', '/projects'],
-      ['Photo gallery', '/gallery'],
-      ['Events', '/events'],
-    ],
-  },
-  {
-    label: 'Get involved', href: '/get-involved', children: [
-      ['Membership', '/membership'],
-      ['Volunteer with us', '/get-involved#volunteer'],
-      ['Internships', '/internships'],
-      ['Partnerships', '/get-involved#partnerships'],
-    ],
-  },
-  { label: 'Campaigns', href: '/campaigns' },
-  {
-    label: 'News & updates', href: '/news', children: [
-      ['News and updates', '/news'],
-      ['Activity posts', '/activity-post'],
-      ['Press & media releases', '/press-release'],
-      ['Achievements & milestones', '/achievements'],
-      ['Photo gallery', '/gallery'],
-      ['Upcoming events', '/events'],
-    ],
-  },
-  {
-    label: 'Transparency', href: '/transparency', children: [
-      ['Registration details', '/transparency'],
-      ['Document verification', '/verify'],
-      ['Visitor certificate', '/visitor-certificate'],
-    ],
-  },
-  { label: 'Contact', href: '/contact' },
-];
+// Round 3A + 6A: the Donate nav entry never renders in the desktop Row 2
+// nav or the mobile drawer accordion — Donate lives only on the dominant
+// emerald button in Row 1 (mobile header pill + the drawer's full-width
+// "Donate Now" CTA; the footer keeps its own Donate links untouched).
+const DESKTOP_HIDDEN_HREFS = new Set(['/donate/']);
+
+// Round 6A: rich desktop dropdown items, rebuilt from the PortalLoginMenu
+// pattern — tinted 28px icon tile + bold title + one-line subtitle, keyed
+// by the exact child href so query/hash variants keep distinct copy.
+const NAV_ITEM_META = {
+  '/about/#mission': { Icon: Target, subtitle: 'Why the foundation exists' },
+  '/about/#vision': { Icon: Eye, subtitle: 'Where our work leads' },
+  '/impact/': { Icon: TrendingUp, subtitle: 'Results in our communities' },
+  '/success-stories/': { Icon: Star, subtitle: 'Stories from the field' },
+  '/core-areas/': { Icon: LayoutGrid, subtitle: 'Five pillars of our work' },
+  '/about/#goal': { Icon: Flag, subtitle: 'What we aim to build' },
+  '/work-sectors/': { Icon: Globe, subtitle: 'Sectors we serve' },
+  '/management-body/': { Icon: Users, subtitle: 'Board & leadership' },
+  '/advisor-board/': { Icon: ShieldCheck, subtitle: 'Guidance & oversight' },
+  '/hr-policy/': { Icon: ScrollText, subtitle: 'People & workplace standards' },
+  '/projects/': { Icon: ClipboardList, subtitle: 'Live programmes & budgets' },
+  '/healthcard/?tab=apply': { Icon: HeartPulse, subtitle: '₹201 single · ₹499 family' },
+  '/healthcard/?tab=download': { Icon: Download, subtitle: 'Re-download your card' },
+  '/healthcard/?tab=renew': { Icon: RefreshCw, subtitle: 'Extend your coverage' },
+  '/healthcare-partners/': { Icon: Network, subtitle: 'Hospitals, clinics & pharmacies' },
+  '/activity-post/': { Icon: Camera, subtitle: 'Field updates & events' },
+  '/campaigns/': { Icon: Megaphone, subtitle: 'Community drives & camps' },
+  '/member/register/': { Icon: UserPlus, subtitle: 'Join the foundation' },
+  '/id-card/?tab=download': { Icon: IdCard, subtitle: 'Get your digital ID' },
+  '/id-card/?tab=renew': { Icon: RefreshCw, subtitle: 'Extend your membership' },
+  '/id-card/?tab=apply': { Icon: CreditCard, subtitle: 'Apply for a new ID card' },
+  '/member-verification/': { Icon: BadgeCheck, subtitle: 'Verify any member ID' },
+  '/internships/': { Icon: Handshake, subtitle: 'Volunteer & intern ways in' },
+  '/partners/': { Icon: Handshake, subtitle: 'Explore all partner types' },
+  '/partners/?category=Franchise': { Icon: Briefcase, subtitle: 'Franchise, DSA & affiliate' },
+  '/jobs/': { Icon: Briefcase, subtitle: 'Open coordinator roles' },
+  '/jobs/?tier=state': { Icon: MapPin, subtitle: 'State to panchayat network' },
+  '/career-guidance/': { Icon: Compass, subtitle: 'Skills & course pathways' },
+  '/audit-report/': { Icon: FileText, subtitle: 'Reports, filings & notices' },
+  '/our-certificates/': { Icon: Award, subtitle: 'Registrations & 12A/80G' },
+  '/gallery/': { Icon: Images, subtitle: 'Moments from the field' },
+  '/video-gallery/': { Icon: Play, subtitle: 'Programmes in motion' },
+  '/podcast/': { Icon: Radio, subtitle: 'Voices & community radio' },
+  '/news/': { Icon: Newspaper, subtitle: 'Announcements & updates' },
+  '/events/calendar/': { Icon: CalendarDays, subtitle: 'Upcoming gatherings' },
+  '/our-solution/': { Icon: Lightbulb, subtitle: 'How we solve local challenges' },
+  '/contact/': { Icon: Phone, subtitle: 'Offices, phone & email' },
+  '/feedback/': { Icon: MessageSquare, subtitle: 'Tell us how we did' },
+  '/complaints/': { Icon: Flag, subtitle: 'Raise & track a grievance' },
+  '/donate/': { Icon: Heart, subtitle: 'Give with 80G benefit' },
+  '/donor-card/': { Icon: CreditCard, subtitle: 'Your donation card' },
+  '/donation-history/': { Icon: ScrollText, subtitle: 'Receipts & donor list' },
+  '/autopay-donate/': { Icon: RefreshCw, subtitle: 'Recurring monthly giving' },
+};
+
+function navItemMeta(href) {
+  return (
+    NAV_ITEM_META[href] ||
+    NAV_ITEM_META[`${normalizePath(href)}/`] || { Icon: ClipboardList, subtitle: 'Explore this section' }
+  );
+}
+
+function closeMobileDrawer(event) {
+  const details = event.currentTarget.closest('details.mobile-nav');
+  if (!details) return;
+  details.open = false;
+  details.querySelector('summary')?.focus({ preventScroll: true });
+}
+
+// Desktop dropdowns and the mobile drawer render this exact tree
+// (defined in MobileNavigation.jsx) so both navigations always mirror.
+const navItems = siteNavItems;
 
 function normalizePath(pathname) {
   if (!pathname) return '/';
@@ -72,25 +137,57 @@ function getActiveNavHref(pathname) {
   const directMatch = navItems.find((item) => item.href !== '/' && normalizePath(item.href) === current);
   if (directMatch) return directMatch.href;
 
-  // 2. Canonical child ownership mapping (disambiguates shared and cross-linked routes)
-  if (current === '/verify' || current.startsWith('/verify/') || current === '/visitor-certificate' || current.startsWith('/visitor-certificate/')) return '/transparency';
-  if (current === '/team' || current.startsWith('/team/')) return '/about';
+  // 2. Canonical child ownership mapping (disambiguates shared routes).
+  // Every new client route highlights the top item that owns it in the tree.
+  const under = (base) => current === base || current.startsWith(`${base}/`);
   if (
-    current === '/membership' || current.startsWith('/membership/') ||
-    current === '/internships' || current.startsWith('/internships/')
+    under('/about') || under('/impact') || under('/success-stories') ||
+    under('/core-areas') || under('/work-sectors') || under('/management-body') ||
+    under('/advisor-board') || under('/hr-policy') || under('/team')
   ) {
-    return '/get-involved';
+    return '/about/';
   }
   if (
-    current === '/projects' || current.startsWith('/projects/') ||
-    current === '/gallery' || current.startsWith('/gallery/') ||
-    current === '/events' || current.startsWith('/events/') ||
-    current === '/activities' || current.startsWith('/activities/') ||
-    current === '/work-sectors' || current.startsWith('/work-sectors/')
+    under('/projects') || under('/healthcard') || under('/healthcare-partners') ||
+    under('/activity-post') || under('/activities') || under('/campaigns') ||
+    under('/medical')
   ) {
-    return '/core-areas';
+    return '/projects/';
   }
-  if (current === '/complaints' || current.startsWith('/complaints/')) return '/contact';
+  if (
+    under('/membership') || under('/member') || under('/id-card') ||
+    under('/member-verification') || under('/internships') ||
+    under('/get-involved') || under('/general-members')
+  ) {
+    return '/membership/';
+  }
+  if (
+    under('/partners') || under('/partner') || under('/jobs') ||
+    under('/careers') || under('/career-guidance')
+  ) {
+    return '/partners/';
+  }
+  if (
+    under('/audit-report') || under('/our-certificates') || under('/verify') ||
+    under('/visitor-certificate') || under('/transparency') ||
+    under('/gallery') || under('/video-gallery') || under('/podcast') ||
+    under('/news') || under('/events') || under('/our-solution') ||
+    under('/press-release') || under('/achievements')
+  ) {
+    return '/audit-report/';
+  }
+  if (
+    under('/donate') || under('/donor-card') || under('/donation-history') ||
+    under('/autopay-donate') || under('/donor')
+  ) {
+    return '/donate/';
+  }
+  if (
+    under('/contact') || under('/feedback') || under('/complaints') ||
+    under('/check-status')
+  ) {
+    return '/contact/';
+  }
 
   // 3. Prefix match on top-level href
   const prefixMatch = navItems.find((item) => item.href !== '/' && current.startsWith(normalizePath(item.href) + '/'));
@@ -108,7 +205,7 @@ function getActiveNavHref(pathname) {
   return null;
 }
 
-function DesktopNavItem({ item, activeHref, currentPath }) {
+function DesktopNavItem({ item, activeHref, currentPath, alignRight = false }) {
   const isActive = activeHref === item.href;
   const [isDismissed, setIsDismissed] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
@@ -186,6 +283,7 @@ function DesktopNavItem({ item, activeHref, currentPath }) {
   }
 
   const menuId = `desktop-menu-${item.href.replace(/[^a-zA-Z0-9]/g, '-')}`;
+  const isWide = item.children.length >= 6;
 
   return (
     <div
@@ -204,6 +302,7 @@ function DesktopNavItem({ item, activeHref, currentPath }) {
         className="nav-link"
         href={item.href}
         prefetch={false}
+        style={{ whiteSpace: 'nowrap' }}
         aria-current={isActive ? 'page' : undefined}
         aria-haspopup="true"
         aria-expanded={isOpen && !isDismissed}
@@ -216,24 +315,39 @@ function DesktopNavItem({ item, activeHref, currentPath }) {
       <div
         id={menuId}
         ref={menuRef}
-        className="nav-dropdown-menu"
-        style={{ display: isOpen && !isDismissed ? 'grid' : 'none' }}
+        className={`nav-dropdown-menu${isWide ? ' nav-dropdown-menu--wide' : ''}`}
+        style={{
+          display: isOpen && !isDismissed ? 'grid' : 'none',
+          ...(isWide
+            ? { minWidth: '560px', gridTemplateColumns: '1fr 1fr', gap: '2px 8px', padding: '10px' }
+            : { minWidth: '300px', maxWidth: '360px' }),
+          ...(alignRight ? { left: 'auto', right: 0 } : {}),
+        }}
         role="group"
         aria-label={`${item.label} submenu`}
         onKeyDown={handleMenuKeyDown}
       >
-        {item.children.map(([label, href]) => {
+        {item.children.map(([label, href], index) => {
           const childPath = normalizePath(href);
           const isChildActive = currentPath === childPath;
+          const { Icon, subtitle } = navItemMeta(href);
+          // Odd counts in the 2-column wide menu: the last card spans both
+          // columns so the grid never ends in a blank empty rectangle.
+          const spansFullRow =
+            isWide && index === item.children.length - 1 && item.children.length % 2 === 1;
           return (
             <Link
               href={href}
-              key={href}
+              key={`${label}-${href}`}
               prefetch={false}
               aria-current={isChildActive ? 'page' : undefined}
-              className={isChildActive ? 'active' : undefined}
+              className={`nav-dropdown-item${isChildActive ? ' active' : ''}${spansFullRow ? ' nav-dropdown-item--span' : ''}`}
             >
-              {label}
+              <span className="nav-dropdown-icon" aria-hidden="true"><Icon size={15} strokeWidth={2} /></span>
+              <span className="nav-dropdown-text">
+                <strong>{label}</strong>
+                <small>{subtitle}</small>
+              </span>
             </Link>
           );
         })}
@@ -293,7 +407,7 @@ function MobileNavItem({ item, activeHref, currentPath }) {
           return (
             <Link
               href={href}
-              key={href}
+              key={`${label}-${href}`}
               prefetch={false}
               aria-current={isChildActive ? 'page' : undefined}
               className={isChildActive ? 'active' : undefined}
@@ -312,7 +426,12 @@ function NavigationLinks({ mobile = false, pathname = '/' }) {
   const activeHref = getActiveNavHref(pathname);
 
   if (mobile) {
-    return navItems.map((item) => (
+    // No duplicate Donate accordion entry: the drawer already ends with the
+    // dominant full-width emerald "Donate Now" CTA (and the mobile header
+    // carries the emerald Donate pill).
+    return navItems
+      .filter((item) => !DESKTOP_HIDDEN_HREFS.has(item.href))
+      .map((item) => (
       <MobileNavItem
         key={item.href}
         item={item}
@@ -322,123 +441,126 @@ function NavigationLinks({ mobile = false, pathname = '/' }) {
     ));
   }
 
-  return navItems.map((item) => (
+  const desktopItems = navItems.filter((item) => !DESKTOP_HIDDEN_HREFS.has(item.href));
+  return desktopItems.map((item, index) => (
     <DesktopNavItem
       key={item.href}
       item={item}
       activeHref={activeHref}
       currentPath={currentPath}
+      alignRight={index >= desktopItems.length - 2}
     />
   ));
 }
-
-const socialAbbreviations = {
-  'WhatsApp Channel': 'wa',
-  Telegram: 'tg',
-  YouTube: 'yt',
-  LinkedIn: 'in',
-  Facebook: 'f',
-  Instagram: 'ig',
-  X: '𝕏',
-};
 
 export default function SiteHeader() {
   const pathname = usePathname() || '/';
   const currentPath = normalizePath(pathname);
   const isDonate = currentPath === '/donate' || currentPath.startsWith('/donate/');
-  const featuredSocials = socialLinks.filter(({ label }) =>
-    ['WhatsApp Channel', 'Facebook', 'Instagram', 'YouTube', 'X'].includes(label)
-  );
 
   return (
     <header className="site-header redesigned-site-header">
-      <div className="redesign-utility-bar">
-        <div className="home-container redesign-utility-inner">
-          <nav className="redesign-socials" aria-label="Social media">
-            {featuredSocials.map((social) => (
-              <a
-                key={social.label}
-                href={social.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={social.label}
-                title={social.label}
-              >
-                <span aria-hidden="true">{socialAbbreviations[social.label]}</span>
-              </a>
-            ))}
-          </nav>
-          <PortalAnnouncements />
-          <div className="redesign-header-tools">
-            <LanguageToggle />
-            <a className="redesign-phone" href={`tel:${organization.phoneHref}`}>
-              <Phone size={14} aria-hidden="true" />
-              <span>{organization.phone}</span>
-            </a>
-            <PortalAccessibilityControls />
-          </div>
-        </div>
-      </div>
-
-      <div className="main-header redesign-main-header">
-        <div className="home-container main-header-inner redesign-brand-row">
+      {/* Row 1 (desktop, 50px): white brand + compact ghost utility cluster.
+          No news ticker here — latest news lives on the homepage and /news/.
+          On mobile this collapses to ONE 60px white row (36px logo + GSDD
+          wordmark left, Donate pill + hamburger right); language, Aa,
+          search and Apply live only in the full-height drawer. */}
+      <div className="r3-topbar">
+        <div className="home-container r3-topbar-inner">
           <Link className="brand" href="/" prefetch={false}>
             <span className="brand-logo-wrap">
               <Image
                 className="brand-logo"
                 src="/logo.png"
                 alt=""
-                width={58}
-                height={58}
+                width={38}
+                height={38}
               />
             </span>
             <span className="brand-copy">
-              <strong>GSDD <span>FOUNDATION</span></strong>
+              <strong className="brand-wordmark">GSDD <span>FOUNDATION</span></strong>
               <small>GLOBAL SKILLS &amp; DIGITAL DEVELOPMENT FOUNDATION</small>
               <small className="brand-hindi" lang="hi">ग्लोबल स्किल्स एवं डिजिटल डेवलपमेंट फाउंडेशन</small>
               <span className="sr-only"> home</span>
             </span>
           </Link>
-          <div className="portal-header-actions redesign-header-actions">
+          <div className="r3-tools portal-header-actions">
+            <LanguageToggle />
+            <details className="r3-a11y-popover">
+              <summary className="r3-a11y-summary" aria-label="Accessibility settings" title="Accessibility settings">Aa</summary>
+              <div className="r3-a11y-panel">
+                <PortalAccessibilityControls />
+              </div>
+            </details>
             <PortalSearch />
             <Link
+              className="header-apply-membership"
+              href="/member/register/"
+              prefetch={false}
+            >
+              Apply for Membership
+            </Link>
+            <Link
               className="button button-donate header-donate"
-              href="/donate"
+              href="/donate/"
               prefetch={false}
               aria-current={isDonate ? 'page' : undefined}
             >
               <Heart size={15} fill="currentColor" aria-hidden="true" /> Donate
             </Link>
             <MobileNavigation>
+              <div className="mobile-drawer-head">
+                <Link className="mobile-drawer-brand" href="/" prefetch={false} onClick={closeMobileDrawer}>
+                  <Image src="/logo.png" alt="" width={36} height={36} />
+                  <span>GSDD <strong>FOUNDATION</strong></span>
+                </Link>
+                <button
+                  type="button"
+                  className="mobile-drawer-close"
+                  aria-label="Close navigation menu"
+                  onClick={closeMobileDrawer}
+                >
+                  <X size={20} aria-hidden="true" />
+                </button>
+              </div>
+              <div className="mobile-drawer-tools">
+                <LanguageToggle />
+                <PortalAccessibilityControls />
+                <PortalSearch />
+                <a className="redesign-phone mobile-drawer-phone" href={`tel:${organization.phoneHref}`}>
+                  <Phone size={15} aria-hidden="true" />
+                  <span>{organization.phone}</span>
+                </a>
+              </div>
               <NavigationLinks mobile pathname={pathname} />
               <PortalLoginMenu />
               <Link
-                className="button button-donate mobile-donate"
-                href="/donate"
+                className="button mobile-drawer-apply"
+                href="/member/register/"
+                prefetch={false}
+              >
+                Apply for Membership
+              </Link>
+              <Link
+                className="button mobile-drawer-donate"
+                href="/donate/"
                 prefetch={false}
                 aria-current={isDonate ? 'page' : undefined}
               >
-                <Heart size={15} fill="currentColor" aria-hidden="true" /> Donate
+                <Heart size={15} fill="currentColor" aria-hidden="true" /> Donate Now
               </Link>
             </MobileNavigation>
           </div>
         </div>
       </div>
 
-      <div className="portal-nav-row redesigned-nav-row">
-        <div className="home-container redesigned-nav-inner">
+      {/* Row 2: primary navy navigation, Login right-aligned. No Donate link. */}
+      <div className="portal-nav-row redesigned-nav-row r3-navrow">
+        <div className="home-container redesigned-nav-inner r3-nav-inner">
           <nav className="desktop-nav" aria-label="Main navigation">
             <NavigationLinks pathname={pathname} />
-            <PortalLoginMenu />
           </nav>
-          <Link
-            className="redesign-nav-donate"
-            href="/donate"
-            prefetch={false}
-            aria-current={isDonate ? 'page' : undefined}
-          >
-            <Heart size={14} fill="currentColor" aria-hidden="true" /> Donate
-          </Link>
+          <PortalLoginMenu />
         </div>
       </div>
     </header>

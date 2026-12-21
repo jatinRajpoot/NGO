@@ -28,7 +28,20 @@ export default function VerificationLookup() {
 
     try {
       const res = await fetch(`/api/certificates/verify/?code=${encodeURIComponent(trimmed)}`);
-      const data = await res.json();
+      const data = await res.json().catch(() => null);
+      if (res.status === 404) {
+        // Genuine not-found: the registry answered and has no such record.
+        setChecked(true);
+        setLookupResult({ found: false, verified: false, document: null });
+        return;
+      }
+      if (!res.ok || res.status >= 500 || res.status === 429 || !data) {
+        // Server/network failure is NOT "record not found" — show a retry error.
+        setErrorMsg('Verification service is temporarily unavailable. Please try again in a moment.');
+        setChecked(false);
+        setLookupResult(null);
+        return;
+      }
       setChecked(true);
       if (data?.found && data?.document) {
         setLookupResult({

@@ -12,6 +12,7 @@ import {
   ScrollText,
 } from 'lucide-react';
 import './admin-system.css';
+import { adminFetch } from '../../lib/admin-fetch';
 
 export default function LetterHeadSection({ notify }) {
   const [items, setItems] = useState([]);
@@ -35,7 +36,7 @@ export default function LetterHeadSection({ notify }) {
   const loadList = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/admin/letterheads/', { cache: 'no-store' });
+      const res = await adminFetch('/api/admin/letterheads/', { cache: 'no-store' });
       const json = await res.json();
       if (res.ok && json.ok) {
         setItems(Array.isArray(json.letterheads) ? json.letterheads : []);
@@ -83,7 +84,7 @@ export default function LetterHeadSection({ notify }) {
     try {
       const method = editingId ? 'PATCH' : 'POST';
       const payload = editingId ? { id: editingId, ...form } : form;
-      const res = await fetch('/api/admin/letterheads/', {
+      const res = await adminFetch('/api/admin/letterheads/', {
         method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -106,7 +107,7 @@ export default function LetterHeadSection({ notify }) {
   const handleDelete = async (ids) => {
     if (!ids.length || !window.confirm(`Delete ${ids.length} letterhead record(s)?`)) return;
     try {
-      const res = await fetch('/api/admin/letterheads/', {
+      const res = await adminFetch('/api/admin/letterheads/', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ids }),

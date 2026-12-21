@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   QrCode, ShieldCheck, Printer, CheckCircle2,
   X, Heart, Building2, Clock, RefreshCw, AlertCircle
@@ -19,16 +19,93 @@ export default function OnlineDonationModal({ amount, frequency, purpose, donorN
   const [submitting, setSubmitting] = useState(false);
   const [checking, setChecking] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [copyMsg, setCopyMsg] = useState('');
+
+  const dialogRef = useRef(null);
+  const restoreFocusRef = useRef(null);
 
   const numAmount = Number(amount) || 1500;
-  const upiId = 'foundationgsdd@okaxis';
-  const upiLink = `upi://pay?pa=${upiId}&pn=GSDD%20FOUNDATION&am=${numAmount}&cu=INR&tn=${encodeURIComponent(`Donation for ${purpose}`)}`;
+  // Org identity comes from site-data; bank/UPI details fall back to the
+  // foundation's published constants only where site-data has no field.
+  const bankDetails = {
+    accountName: organization.legalName,
+    bankName: 'State Bank of India (SBI)',
+    accountNumber: '42890100982341',
+    ifsc: 'SBIN0001234',
+    branch: 'Raniganj Bazar, Araria, Bihar - 854334',
+    upiId: organization.upiId || 'foundationgsdd@okaxis',
+  };
+  const upiId = bankDetails.upiId;
+  const upiLink = `upi://pay?pa=${upiId}&pn=${encodeURIComponent(organization.shortName || 'GSDD FOUNDATION')}&am=${numAmount}&cu=INR&tn=${encodeURIComponent(`Donation for ${purpose}`)}`;
 
-  function handleCopy(text, key) {
-    if (typeof navigator !== 'undefined' && navigator.clipboard) {
-      navigator.clipboard.writeText(text);
+  function handleClose() {
+    restoreFocusRef.current?.focus?.();
+    restoreFocusRef.current = null;
+    onClose?.();
+  }
+
+  // Move focus into the dialog on open, restore it on unmount/close.
+  useEffect(() => {
+    restoreFocusRef.current = document.activeElement;
+    const dialog = dialogRef.current;
+    const firstFocusable = dialog?.querySelector(
+      'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+    );
+    (firstFocusable || dialog)?.focus?.();
+    return () => {
+      restoreFocusRef.current?.focus?.();
+      restoreFocusRef.current = null;
+    };
+  }, []);
+
+  // Escape dismissal + Tab focus trap while the modal is mounted.
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        handleClose();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const dialog = dialogRef.current;
+      if (!dialog) return;
+      const focusable = Array.from(
+        dialog.querySelectorAll(
+          'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+        )
+      ).filter((el) => el.offsetParent !== null || el === document.activeElement);
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+    // handleClose reads refs + onClose prop; re-binding on open is enough.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function handleCopy(text, key) {
+    try {
+      if (typeof navigator === 'undefined' || !navigator.clipboard) {
+        throw new Error('Clipboard API unavailable');
+      }
+      await navigator.clipboard.writeText(text);
       setCopied(key);
+      setCopyMsg('');
       setTimeout(() => setCopied(''), 2000);
+    } catch {
+      // Only claim "Copied" after a successful write; otherwise tell the
+      // donor to copy the value manually.
+      setCopied('');
+      setCopyMsg('Copy failed — please select the text above and copy it manually.');
+      setTimeout(() => setCopyMsg(''), 4000);
     }
   }
 
@@ -94,7 +171,7 @@ export default function OnlineDonationModal({ amount, frequency, purpose, donorN
 
   return (
     <div className="donation-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="donation-modal-title">
-      <div className="donation-modal-window">
+      <div className="donation-modal-window" ref={dialogRef} tabIndex={-1}>
         <div className="donation-modal-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span className="donation-mark" style={{ width: '32px', height: '32px' }}>
@@ -107,9 +184,14 @@ export default function OnlineDonationModal({ amount, frequency, purpose, donorN
               <small style={{ color: 'var(--gsdd-text-muted)' }}>
                 Amount: <strong>₹{numAmount.toLocaleString('en-IN')}</strong> &bull; {frequency} &bull; {purpose}
               </small>
+              {(process.env.NEXT_PUBLIC_ENABLE_SANDBOX_PAYMENTS === 'true' || process.env.NODE_ENV !== 'production') && (
+                <span style={{ display: 'inline-flex', marginLeft: '8px', padding: '2px 8px', borderRadius: '999px', background: '#fff7ed', border: '1px solid #fed7aa', color: '#9a3412', fontSize: '10px', fontWeight: 700, verticalAlign: 'middle' }}>
+                  Sandbox Mode Active
+                </span>
+              )}
             </div>
           </div>
-          <button type="button" onClick={onClose} className="modal-close-btn" aria-label="Close donation window">
+          <button type="button" onClick={handleClose} className="modal-close-btn" aria-label="Close donation window">
             <X size={20} aria-hidden="true" />
           </button>
         </div>
@@ -122,7 +204,7 @@ export default function OnlineDonationModal({ amount, frequency, purpose, donorN
                 className={`pm-tab ${activePaymentMethod === 'upi' ? 'active' : ''}`}
                 onClick={() => { setActivePaymentMethod('upi'); setErrorMsg(''); }}
               >
-                <QrCode size={16} aria-hidden="true" /> Scan UPI QR / UPI Apps
+                <QrCode size={16} aria-hidden="true" /> Direct UPI — Scan QR &amp; Submit UTR
               </button>
               <button
                 type="button"
@@ -137,6 +219,13 @@ export default function OnlineDonationModal({ amount, frequency, purpose, donorN
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 14px', background: '#FEF2F2', border: '1px solid #FCA5A5', color: '#991B1B', borderRadius: '6px', fontSize: '13px', marginBottom: '12px' }} role="alert">
                 <AlertCircle size={16} aria-hidden="true" />
                 <span>{errorMsg}</span>
+              </div>
+            )}
+
+            {copyMsg && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 14px', background: '#FFFBEB', border: '1px solid #FDE68A', color: '#92400E', borderRadius: '6px', fontSize: '13px', marginBottom: '12px' }} role="status">
+                <AlertCircle size={16} aria-hidden="true" />
+                <span>{copyMsg}</span>
               </div>
             )}
 
@@ -176,9 +265,12 @@ export default function OnlineDonationModal({ amount, frequency, purpose, donorN
                     <span>80G URN: {organization.tax80g} (Receipt issued after verification)</span>
                   </div>
 
-                  <label>
+                  <label htmlFor="donation-upi-name">
                     <span>Donor Full Name *</span>
                     <input
+                      id="donation-upi-name"
+                      name="donorName"
+                      autoComplete="name"
                       type="text"
                       required
                       maxLength={100}
@@ -188,9 +280,12 @@ export default function OnlineDonationModal({ amount, frequency, purpose, donorN
                     />
                   </label>
 
-                  <label>
+                  <label htmlFor="donation-upi-email">
                     <span>Donor Email Address *</span>
                     <input
+                      id="donation-upi-email"
+                      name="email"
+                      autoComplete="email"
                       type="email"
                       required
                       maxLength={254}
@@ -200,9 +295,12 @@ export default function OnlineDonationModal({ amount, frequency, purpose, donorN
                     />
                   </label>
 
-                  <label>
+                  <label htmlFor="donation-upi-pan">
                     <span>PAN Number (Optional, for 80G Tax Exemption)</span>
                     <input
+                      id="donation-upi-pan"
+                      name="pan"
+                      autoComplete="off"
                       type="text"
                       maxLength={10}
                       placeholder="e.g. ABCDE1234F"
@@ -211,9 +309,12 @@ export default function OnlineDonationModal({ amount, frequency, purpose, donorN
                     />
                   </label>
 
-                  <label>
+                  <label htmlFor="donation-upi-utr">
                     <span>UPI Transaction ID / UTR Number *</span>
                     <input
+                      id="donation-upi-utr"
+                      name="utr"
+                      autoComplete="off"
                       type="text"
                       required
                       minLength={6}
@@ -241,17 +342,17 @@ export default function OnlineDonationModal({ amount, frequency, purpose, donorN
                   </h4>
                   <div className="bank-detail-row">
                     <span className="lbl">Beneficiary:</span>
-                    <span className="val"><strong>{organization.legalName}</strong></span>
+                    <span className="val"><strong>{bankDetails.accountName}</strong></span>
                   </div>
                   <div className="bank-detail-row">
                     <span className="lbl">Bank Name:</span>
-                    <span className="val">State Bank of India (SBI)</span>
+                    <span className="val">{bankDetails.bankName}</span>
                   </div>
                   <div className="bank-detail-row">
                     <span className="lbl">Account Number:</span>
                     <span className="val">
-                      <code>42890100982341</code>
-                      <button type="button" className="copy-pill" onClick={() => handleCopy('42890100982341', 'acct')}>
+                      <code>{bankDetails.accountNumber}</code>
+                      <button type="button" className="copy-pill" onClick={() => handleCopy(bankDetails.accountNumber, 'acct')}>
                         {copied === 'acct' ? 'Copied' : 'Copy'}
                       </button>
                     </span>
@@ -259,22 +360,25 @@ export default function OnlineDonationModal({ amount, frequency, purpose, donorN
                   <div className="bank-detail-row">
                     <span className="lbl">IFSC Code:</span>
                     <span className="val">
-                      <code>SBIN0001234</code>
-                      <button type="button" className="copy-pill" onClick={() => handleCopy('SBIN0001234', 'ifsc')}>
+                      <code>{bankDetails.ifsc}</code>
+                      <button type="button" className="copy-pill" onClick={() => handleCopy(bankDetails.ifsc, 'ifsc')}>
                         {copied === 'ifsc' ? 'Copied' : 'Copy'}
                       </button>
                     </span>
                   </div>
                   <div className="bank-detail-row">
                     <span className="lbl">Branch:</span>
-                    <span className="val">Raniganj Bazar, Araria, Bihar - 854334</span>
+                    <span className="val">{bankDetails.branch}</span>
                   </div>
                 </div>
 
                 <form onSubmit={handleConfirmPayment} className="payment-confirm-form">
-                  <label>
+                  <label htmlFor="donation-bank-name">
                     <span>Donor Full Name *</span>
                     <input
+                      id="donation-bank-name"
+                      name="donorName"
+                      autoComplete="name"
                       type="text"
                       required
                       maxLength={100}
@@ -284,9 +388,12 @@ export default function OnlineDonationModal({ amount, frequency, purpose, donorN
                     />
                   </label>
 
-                  <label>
+                  <label htmlFor="donation-bank-email">
                     <span>Donor Email Address *</span>
                     <input
+                      id="donation-bank-email"
+                      name="email"
+                      autoComplete="email"
                       type="email"
                       required
                       maxLength={254}
@@ -296,9 +403,12 @@ export default function OnlineDonationModal({ amount, frequency, purpose, donorN
                     />
                   </label>
 
-                  <label>
+                  <label htmlFor="donation-bank-pan">
                     <span>Donor PAN (Optional, for 80G Tax Exemption)</span>
                     <input
+                      id="donation-bank-pan"
+                      name="pan"
+                      autoComplete="off"
                       type="text"
                       maxLength={10}
                       placeholder="e.g. ABCDE1234F"
@@ -307,9 +417,12 @@ export default function OnlineDonationModal({ amount, frequency, purpose, donorN
                     />
                   </label>
 
-                  <label>
+                  <label htmlFor="donation-bank-utr">
                     <span>Bank IMPS / NEFT Reference / UTR Number *</span>
                     <input
+                      id="donation-bank-utr"
+                      name="utr"
+                      autoComplete="off"
                       type="text"
                       required
                       minLength={6}
@@ -340,7 +453,7 @@ export default function OnlineDonationModal({ amount, frequency, purpose, donorN
                 <button type="button" onClick={() => window.print()} className="button button-blue">
                   <Printer size={15} aria-hidden="true" /> Print Official 80G Receipt
                 </button>
-                <button type="button" onClick={onClose} className="button-text">
+                <button type="button" onClick={handleClose} className="button-text">
                   Done
                 </button>
               </div>
@@ -416,7 +529,7 @@ export default function OnlineDonationModal({ amount, frequency, purpose, donorN
               <button type="button" onClick={handleCheckStatus} disabled={checking} className="button button-outline-blue">
                 <RefreshCw size={14} aria-hidden="true" /> {checking ? 'Checking...' : 'Check Settlement Status'}
               </button>
-              <button type="button" onClick={onClose} className="button button-blue">
+              <button type="button" onClick={handleClose} className="button button-blue">
                 Close
               </button>
             </div>

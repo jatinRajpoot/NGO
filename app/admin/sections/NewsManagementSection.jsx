@@ -1,9 +1,22 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Newspaper, Plus, Edit2, Trash2, UploadCloud, X, Loader2, ExternalLink, RefreshCw
+  Newspaper, Plus, Edit2, Trash2, UploadCloud, X, Loader2, ExternalLink, RefreshCw, Search, Download
 } from 'lucide-react';
+import { adminFetch } from '../../lib/admin-fetch';
+import ReportExportModal from '../../components/ReportExportModal';
+import RichTextEditor from './RichTextEditor';
+
+function stripHtml(html) {
+  return String(html || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function formatDate(value) {
+  if (!value) return '—';
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? String(value).slice(0, 10) : d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+}
 
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 
@@ -12,6 +25,8 @@ export default function NewsManagementSection({ notify }) {
   const [loading, setLoading] = useState(true);
   const [typeFilter, setTypeFilter] = useState('all'); // 'all' | 'active' | 'draft'
   const [selectedIds, setSelectedIds] = useState([]);
+  const [search, setSearch] = useState('');
+  const [exportOpen, setExportOpen] = useState(false);
 
   // Modal state
   const [modalOpen, setModalOpen] = useState(false);
@@ -31,12 +46,16 @@ export default function NewsManagementSection({ notify }) {
   const loadNews = useCallback(async (activeType = typeFilter) => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/admin/news/?type=${encodeURIComponent(activeType)}`, { cache: 'no-store' });
+      const res = await adminFetch(`/api/admin/news/?type=${encodeURIComponent(activeType)}`, { cache: 'no-store' });
       const data = await res.json();
       if (res.ok && data.ok) {
         setItems(Array.isArray(data.news) ? data.news : []);
         setSelectedIds([]);
+      } else {
+        notify?.(res.error || data?.error || 'Could not load news articles.');
       }
+    } catch {
+      notify?.('Could not load news articles.');
     } finally {
       setLoading(false);
     }
@@ -106,7 +125,7 @@ export default function NewsManagementSection({ notify }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setFormError('');
-    if (!title.trim() || !description.trim()) {
+    if (!title.trim() || !stripHtml(description)) {
       setFormError('Title and description are required.');
       return;
     }
@@ -121,7 +140,7 @@ export default function NewsManagementSection({ notify }) {
       if (removeExistingImg) fd.set('removeImage', 'true');
       if (newImageFile) fd.set('image', newImageFile);
 
-      const res = await fetch('/api/admin/news/', {
+      const res = await adminFetch('/api/admin/news/', {
         method: editingItem ? 'PATCH' : 'POST',
         body: fd,
       });
@@ -131,7 +150,7 @@ export default function NewsManagementSection({ notify }) {
         return;
       }
 
-      notify?.(editingItem ? 'News article updated.' : 'News article created.');
+      notify?.(editingItem ? 'News article updated.' : 'News Created Successfully ✓');
       clearPreview();
       setModalOpen(false);
       await loadNews(typeFilter);
@@ -144,7 +163,7 @@ export default function NewsManagementSection({ notify }) {
 
   const handleToggleStatus = async (item) => {
     const nextStatus = item.status === 'active' ? 'draft' : 'active';
-    const res = await fetch('/api/admin/news/', {
+    const res = await adminFetch('/api/admin/news/', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id: item.id, status: nextStatus }),
@@ -153,12 +172,14 @@ export default function NewsManagementSection({ notify }) {
     if (res.ok && data.ok) {
       notify?.(`News moved to ${nextStatus === 'active' ? 'Published' : 'Draft'}.`);
       await loadNews(typeFilter);
+    } else {
+      notify?.(res.error || data?.error || 'Could not update news status.');
     }
   };
 
   const handleDelete = async (ids) => {
     if (!window.confirm(`Delete ${ids.length} news article(s)?`)) return;
-    const res = await fetch('/api/admin/news/', {
+    const res = await adminFetch('/api/admin/news/', {
       method: 'DELETE',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ids }),
@@ -167,8 +188,28 @@ export default function NewsManagementSection({ notify }) {
     if (res.ok && data.ok) {
       notify?.(`Deleted ${data.deletedCount} news article(s).`);
       await loadNews(typeFilter);
+    } else {
+      notify?.(res.error || data?.error || 'Could not delete news article(s).');
     }
   };
+
+  const filteredItems = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const statusFiltered = typeFilter === 'all' ? items : items.filter((i) => (i.status || 'active') === typeFilter);
+    if (!q) return statusFiltered;
+    return statusFiltered.filter((i) => `${i.title || ''} ${stripHtml(i.description)}`.toLowerCase().includes(q));
+  }, [items, search, typeFilter]);
+
+  const exportRows = useMemo(
+    () =>
+      items.map((item) => ({
+        title: item.title || '',
+        description: stripHtml(item.description),
+        statusLabel: item.status === 'active' ? 'Published' : 'Draft',
+        createdAt: item.createdAt || item.created_at || item.date || '',
+      })),
+    [items],
+  );
 
   return (
     <div className="adm-sec">
@@ -181,6 +222,9 @@ export default function NewsManagementSection({ notify }) {
           <a href="/news/" target="_blank" rel="noopener noreferrer" className="adm-btn adm-btn-outline">
             <ExternalLink size={14} /> Public News Page
           </a>
+          <button type="button" className="adm-btn adm-btn-outline" onClick={() => setExportOpen(true)}>
+            <Download size={14} /> Export
+          </button>
           <button type="button" className="adm-btn adm-btn-outline" onClick={() => loadNews(typeFilter)}>
             <RefreshCw size={14} /> Refresh
           </button>
@@ -215,6 +259,31 @@ export default function NewsManagementSection({ notify }) {
         )}
       </div>
 
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center', marginBottom: '14px' }}>
+        <div style={{ position: 'relative', flex: '1 1 260px', maxWidth: '380px' }}>
+          <Search size={15} style={{ position: 'absolute', left: 10, top: 11, color: '#64748b' }} />
+          <input
+            type="text"
+            className="adm-form-control"
+            style={{ paddingLeft: 34 }}
+            placeholder="Search news by title or description…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+        <select className="adm-form-control" style={{ width: 'auto' }} value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} aria-label="Filter by status">
+          <option value="all">All Status</option>
+          <option value="active">Published</option>
+          <option value="draft">Draft</option>
+        </select>
+        {(search || typeFilter !== 'all') && (
+          <button type="button" className="adm-btn adm-btn-outline adm-btn-sm" onClick={() => { setSearch(''); setTypeFilter('all'); }}>
+            Clear Filters
+          </button>
+        )}
+        <span style={{ fontSize: 12, color: '#64748b' }}>{filteredItems.length} article(s)</span>
+      </div>
+
       <div className="adm-card">
         <div className="adm-table-wrap">
           <table className="adm-table">
@@ -223,25 +292,26 @@ export default function NewsManagementSection({ notify }) {
                 <th style={{ width: '40px' }}>
                   <input
                     type="checkbox"
-                    checked={items.length > 0 && selectedIds.length === items.length}
+                    checked={filteredItems.length > 0 && selectedIds.length === filteredItems.length}
                     onChange={() =>
-                      setSelectedIds(selectedIds.length === items.length ? [] : items.map((i) => i.id))
+                      setSelectedIds(selectedIds.length === filteredItems.length ? [] : filteredItems.map((i) => i.id))
                     }
                   />
                 </th>
                 <th>Image</th>
                 <th>Headline &amp; Summary</th>
                 <th>Status</th>
+                <th>Created At</th>
                 <th style={{ textAlign: 'right' }}>Actions</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={5} style={{ textAlign: 'center', padding: '32px' }}>Loading news...</td></tr>
-              ) : items.length === 0 ? (
-                <tr><td colSpan={5} style={{ textAlign: 'center', padding: '32px', color: '#94a3b8' }}>No news articles in this view.</td></tr>
+                <tr><td colSpan={6} style={{ textAlign: 'center', padding: '32px' }}>Loading news...</td></tr>
+              ) : filteredItems.length === 0 ? (
+                <tr><td colSpan={6} style={{ textAlign: 'center', padding: '32px', color: '#94a3b8' }}>No news articles in this view.</td></tr>
               ) : (
-                items.map((item) => (
+                filteredItems.map((item) => (
                   <tr key={item.id}>
                     <td>
                       <input
@@ -264,7 +334,7 @@ export default function NewsManagementSection({ notify }) {
                     <td style={{ maxWidth: '420px' }}>
                       <strong>{item.title}</strong>
                       <div style={{ fontSize: '12px', color: '#64748b', marginTop: '2px', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-                        {item.description}
+                        {stripHtml(item.description)}
                       </div>
                     </td>
                     <td>
@@ -278,6 +348,7 @@ export default function NewsManagementSection({ notify }) {
                         {item.status === 'active' ? 'Published' : 'Draft'}
                       </button>
                     </td>
+                    <td>{formatDate(item.createdAt || item.created_at || item.date)}</td>
                     <td style={{ textAlign: 'right' }}>
                       <div style={{ display: 'inline-flex', gap: '6px' }}>
                         <button type="button" className="adm-btn-icon" onClick={() => openEdit(item)} title="Edit News">
@@ -335,14 +406,8 @@ export default function NewsManagementSection({ notify }) {
 
                 <div className="adm-form-group">
                   <label>Description *</label>
-                  <textarea
-                    required
-                    rows={5}
-                    maxLength={5000}
-                    className="adm-form-control"
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                  />
+                  <RichTextEditor value={description} onChange={setDescription} placeholder="Write the news article description…" />
+                  <small style={{ color: '#64748b' }}>Supports headings, bold, lists, links, images and embedded video. Content is sanitized on save.</small>
                 </div>
 
                 <div className="adm-form-group">
@@ -383,6 +448,29 @@ export default function NewsManagementSection({ notify }) {
           </div>
         </div>
       )}
+
+      <ReportExportModal
+        open={exportOpen}
+        onClose={() => setExportOpen(false)}
+        title="News Report"
+        subtitle="Export news articles as PDF, Excel or CSV."
+        filenameBase="news-report"
+        columns={[
+          { key: 'title', label: 'Title' },
+          { key: 'description', label: 'Description' },
+          { key: 'statusLabel', label: 'Status' },
+          { key: 'createdAt', label: 'Created At' },
+        ]}
+        rows={exportRows}
+        dateField="createdAt"
+        statusField="statusLabel"
+        statuses={['Published', 'Draft']}
+        summaryCards={[
+          { label: 'Total Articles', value: String(items.length) },
+          { label: 'Published', value: String(items.filter((i) => i.status === 'active').length) },
+          { label: 'Drafts', value: String(items.filter((i) => i.status !== 'active').length) },
+        ]}
+      />
     </div>
   );
 }

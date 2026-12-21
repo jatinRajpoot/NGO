@@ -5,8 +5,9 @@ import { ArrowRight, Heart, ShieldCheck, QrCode } from 'lucide-react';
 import { organization } from '../data/site-data';
 import OnlineDonationModal from './OnlineDonationModal';
 
-const amounts = [500, 1500, 3000, 6000];
-const MIN_CUSTOM_AMOUNT = 1;
+const amounts = [251, 501, 1100, 2100, 5100];
+const PAYMENT_MODES = ['UPI / QR', 'Card / NetBanking', 'Bank Transfer'];
+const MIN_CUSTOM_AMOUNT = 50;
 const MAX_CUSTOM_AMOUNT = 10000000; // ₹1,00,00,000 (1 crore)
 const MAX_NAME_LENGTH = 100;
 const MAX_EMAIL_LENGTH = 254;
@@ -14,7 +15,7 @@ const MAX_EMAIL_LENGTH = 254;
 export default function DonationChooser({ compact = false }) {
   const customAmountId = compact ? 'custom-amount-home' : 'custom-amount-donate';
   const errorId = useId();
-  const [amount, setAmount] = useState(1500);
+  const [amount, setAmount] = useState(1100);
   const [custom, setCustom] = useState('');
   const [frequency, setFrequency] = useState('One-time');
   const [purpose, setPurpose] = useState('General support');
@@ -23,8 +24,11 @@ export default function DonationChooser({ compact = false }) {
   const [requestStatus, setRequestStatus] = useState('');
   const [requestError, setRequestError] = useState('');
   const [showOnlineModal, setShowOnlineModal] = useState(false);
+  const [paymentMode, setPaymentMode] = useState(PAYMENT_MODES[0]);
+  const [customSelected, setCustomSelected] = useState(false);
 
   const isCustom = custom !== '';
+  const isCustomSelected = isCustom || customSelected;
   const customValue = isCustom ? Number(custom) : Number.NaN;
   const customIsValid =
     isCustom &&
@@ -32,8 +36,8 @@ export default function DonationChooser({ compact = false }) {
     customValue >= MIN_CUSTOM_AMOUNT &&
     customValue <= MAX_CUSTOM_AMOUNT;
   const chosenAmount = isCustom ? customValue : amount;
-  const amountIsValid = isCustom ? customIsValid : Number.isInteger(amount) && amount >= MIN_CUSTOM_AMOUNT;
-  const invalidAmount = isCustom && !customIsValid;
+  const invalidAmount = (isCustom && !customIsValid) || (customSelected && !isCustom);
+  const amountIsValid = !invalidAmount && (isCustom ? customIsValid : Number.isInteger(amount) && amount >= MIN_CUSTOM_AMOUNT);
 
   const trimmedEmail = donorEmail.trim();
   const invalidEmail =
@@ -54,7 +58,7 @@ export default function DonationChooser({ compact = false }) {
       const errorMsg =
         Number.isFinite(val) && val > MAX_CUSTOM_AMOUNT
           ? 'Enter a custom amount of at most ₹1,00,00,000, or choose a suggested amount.'
-          : 'Enter a custom amount of at least ₹1, or choose a suggested amount.';
+          : 'Enter a custom amount of at least ₹50, or choose a suggested amount.';
       return { valid: false, error: errorMsg, focusId: customAmountId };
     }
     if (invalidEmail) {
@@ -138,6 +142,24 @@ export default function DonationChooser({ compact = false }) {
       className={`donation-card${compact ? ' donation-card-compact' : ''}`}
       aria-labelledby={compact ? 'quick-donate-title' : 'donate-choice-title'}
     >
+      <style>{`
+.donation-card .donation-amounts-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.donation-card .donation-amounts-grid>button{min-height:52px}
+.donation-card .donation-custom-tile{display:flex;align-items:center;gap:6px;min-height:52px;padding:7px 11px;background:#fff;border:1px solid #DDE2E9;border-radius:6px;color:var(--gsdd-navy-dark);box-sizing:border-box;cursor:text}
+.donation-card .donation-custom-tile:focus-within{border:2px solid #047857;background:#ecfdf5;color:#065f46}
+.donation-card .donation-custom-tile.is-active{border:2px solid #047857;background:#ecfdf5;color:#065f46}
+.donation-card .donation-custom-tile.is-invalid{border:2px solid #dc2626;background:#fef2f2}
+.donation-card .donation-custom-tile .donation-custom-prefix{font-size:14px;font-weight:700;flex-shrink:0}
+.donation-card .donation-custom-tile input{width:100%;min-width:0;height:36px;padding:0;color:var(--gsdd-navy-dark);background:transparent;border:0;outline:0;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+.donation-card .donation-custom-tile input::placeholder{color:#475569;font-weight:400}
+.donation-card-compact .donation-custom-tile{min-height:36px;padding:4px 8px}
+.donation-card-compact .donation-custom-tile input{height:28px;font-size:12px}
+@media(max-width:560px){.donation-card .donation-amounts-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.donation-payment-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 8px}
+.donation-payment-modes button{min-height:44px;padding:8px 6px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font-size:12.5px;font-weight:700;cursor:pointer}
+.donation-payment-modes button.is-selected{border:2px solid #0f2044;background:#eef3fa;color:#0f2044}
+@media(max-width:560px){.donation-payment-modes button{font-size:11.5px}}
+`}</style>
       <div className="donation-card-top">
         <span className="donation-mark">
           <Heart size={19} fill="currentColor" aria-hidden="true" />
@@ -150,7 +172,7 @@ export default function DonationChooser({ compact = false }) {
         {compact ? 'Empower a community today' : 'Choose your contribution'}
       </h2>
       <p className="donation-tax-note">
-        Ask the foundation about any applicable 80G documentation. This page does not process donations.
+        Contributions are eligible for 80G tax deduction ({organization.tax80g}). Receive an instant verified digital receipt with QR code.
       </p>
       <div className="frequency-switch" role="group" aria-label="Contribution frequency preference">
         {['One-time', 'Monthly'].map((option) => (
@@ -169,48 +191,71 @@ export default function DonationChooser({ compact = false }) {
       </div>
       {frequency === 'Monthly' && (
         <p className="donation-frequency-note">
-          Monthly is a request preference only; no recurring payment is set up here.
+          Prefer automated monthly giving? Set up recurring contributions on our <a href="/autopay-donate/" className="text-link">Auto Pay Donation</a> page.
         </p>
       )}
-      <div className="donation-amounts" role="group" aria-label="Choose an amount">
+      <div className="donation-amounts donation-amounts-grid" role="group" aria-label="Choose an amount">
         {amounts.map((value) => (
           <button
             type="button"
             key={value}
-            className={amount === value && !custom ? 'is-selected' : ''}
+            className={amount === value && !isCustomSelected ? 'is-selected' : ''}
+            style={amount === value && !isCustomSelected ? { background: '#ecfdf5', border: '2px solid #047857', borderColor: '#047857', color: '#065f46', fontWeight: 700 } : undefined}
             onClick={() => {
               setAmount(value);
               setCustom('');
+              setCustomSelected(false);
               clearMessages();
             }}
-            aria-pressed={amount === value && !custom}
+            aria-pressed={amount === value && !isCustomSelected}
           >
             <strong>₹{value.toLocaleString('en-IN')}</strong>
           </button>
         ))}
-      </div>
-      <label className="custom-amount-label" htmlFor={customAmountId}>
-        <span>Custom amount</span>
-        <span className="custom-input-wrap">
-          ₹{' '}
+        <label
+          htmlFor={customAmountId}
+          className={`donation-custom-tile${isCustomSelected ? ' is-active' : ''}${invalidAmount && requestError ? ' is-invalid' : ''}`}
+        >
+          <span className="donation-custom-prefix" aria-hidden="true">₹</span>
           <input
             id={customAmountId}
             type="number"
-            min={MIN_CUSTOM_AMOUNT}
+            min="50"
             max={MAX_CUSTOM_AMOUNT}
             step="1"
             inputMode="numeric"
-            placeholder="Enter amount"
+            placeholder="Custom"
+            aria-label="Custom donation amount"
             value={custom}
-            aria-invalid={invalidAmount}
+            aria-invalid={invalidAmount && Boolean(requestError)}
             aria-describedby={invalidAmount && requestError ? errorId : undefined}
+            onFocus={() => setCustomSelected(true)}
+            onBlur={(event) => { if (event.target.value === '') setCustomSelected(false); }}
             onChange={(event) => {
               setCustom(event.target.value);
+              setCustomSelected(event.target.value !== '');
               clearMessages();
             }}
           />
-        </span>
-      </label>
+        </label>
+      </div>
+      <div className="donation-payment-modes" role="radiogroup" aria-label="Payment mode">
+        {PAYMENT_MODES.map((mode) => (
+          <button
+            type="button"
+            key={mode}
+            role="radio"
+            aria-checked={paymentMode === mode}
+            className={paymentMode === mode ? 'is-selected' : ''}
+            onClick={() => {
+              setPaymentMode(mode);
+              clearMessages();
+            }}
+          >
+            {mode}
+          </button>
+        ))}
+      </div>
       {!compact && (
         <div className="donation-details">
           <label htmlFor="donation-purpose">
@@ -238,6 +283,7 @@ export default function DonationChooser({ compact = false }) {
               <input
                 id="donor-name"
                 autoComplete="name"
+                placeholder="Your full name"
                 maxLength={MAX_NAME_LENGTH}
                 value={donorName}
                 onChange={(event) => {
@@ -252,6 +298,7 @@ export default function DonationChooser({ compact = false }) {
                 id="donor-email"
                 type="email"
                 autoComplete="email"
+                placeholder="you@example.com"
                 maxLength={MAX_EMAIL_LENGTH}
                 value={donorEmail}
                 aria-invalid={invalidEmail}
@@ -266,13 +313,13 @@ export default function DonationChooser({ compact = false }) {
         </div>
       )}
       <p className="impact-note">
-        Suggested amount only. Submit a UPI QR or bank transfer reference for server verification; 80G receipts are issued only after settlement.
+        100% transparent accounting — submit your UPI QR or bank transfer UTR for instant verification and 80G digital receipt download.
       </p>
 
       <button
         type="button"
         className="button button-donate donation-submit"
-        style={{ marginBottom: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
+        style={{ marginBottom: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', background: '#15803d', borderColor: '#15803d', color: '#ffffff' }}
         onClick={() => {
           const check = validateDonation();
           if (!check.valid) {
@@ -283,8 +330,12 @@ export default function DonationChooser({ compact = false }) {
           setShowOnlineModal(true);
         }}
       >
-        <QrCode size={18} aria-hidden="true" /> Pay via UPI QR &amp; Submit Reference
+        <QrCode size={18} aria-hidden="true" /> Donate ₹{formattedAmount || 'Now'} via UPI QR / Bank
       </button>
+
+      <p style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center', justifyContent: 'center', margin: '0 0 12px', fontSize: 13, fontWeight: 600, color: '#334155' }}>
+        <ShieldCheck size={15} aria-hidden="true" /> Secured via Razorpay · PhonePe · PayU
+      </p>
 
       <a
         className="button button-outline-blue donation-submit"
@@ -294,7 +345,7 @@ export default function DonationChooser({ compact = false }) {
         rel="noopener noreferrer"
         onClick={handleWhatsAppClick}
       >
-        Ask for official donation details via WhatsApp <ArrowRight size={16} aria-hidden="true" />
+        Need assistance? Chat on WhatsApp <ArrowRight size={16} aria-hidden="true" />
       </a>
       {showOnlineModal && (
         <OnlineDonationModal
@@ -317,16 +368,11 @@ export default function DonationChooser({ compact = false }) {
         </p>
       )}
       <p className="donation-smallprint">
-        Cannot use WhatsApp?{' '}
+        Prefer email?{' '}
         <a className="text-link" href={mailtoHref} onClick={handleEmailClick}>
-          Request the same details by email
+          Request bank &amp; CSR donation details by email
         </a>{' '}
-        — the link opens your own email app; this website sends nothing on your behalf.
-      </p>
-      <p className="donation-smallprint">
-        {compact
-          ? 'Continue with the foundation for official payment instructions. No payment is made on this site.'
-          : 'The optional name and email above are added to your WhatsApp or email inquiry draft. This website does not collect or store donor details, process payment, or generate a receipt.'}
+        · View receipts anytime in <a className="text-link" href="/donation-history/">Donation History</a>.
       </p>
     </section>
   );

@@ -5,6 +5,7 @@ import {
   toCsv,
   upsertDesignation,
 } from '../../../../lib/membership-suite-store';
+import { revalidatePublicPaths } from '../../../../lib/revalidate-public';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -36,6 +37,7 @@ export async function POST(request) {
 
   const res = await upsertDesignation(body);
   if (!res.ok) return jsonResponse({ ok: false, error: res.error }, res.status);
+  revalidatePublicPaths('/membership', '/general-members');
   return jsonResponse({ ok: true, designation: res.designation }, res.status);
 }
 
@@ -52,5 +54,6 @@ export async function DELETE(request) {
 
   const res = await deleteDesignations(body.ids || body.id);
   if (!res.ok) return jsonResponse({ ok: false, error: res.error }, res.status);
+  revalidatePublicPaths('/membership', '/general-members');
   return jsonResponse({ ok: true, deletedCount: res.deletedCount }, 200);
 }

@@ -58,8 +58,7 @@ try {
   const textLogin = await resLogin.text();
   assert(textLogin.includes('Donor Login'), 'Login page should render Donor Login');
   assert(textLogin.includes('Donor &amp; Patron Portal') || textLogin.includes('Donor & Patron Portal'), 'Login page should render Patron badge');
-  assert(textLogin.includes('Rajesh Patel'), 'Login page should render Rajesh Patel demo chip');
-  assert(textLogin.includes('Priya Sharma'), 'Login page should render Priya Sharma demo chip');
+  assert(!textLogin.includes('password123'), 'Login page must not publish demo passwords');
   console.log('PASS: /donor/login route working correctly.');
 
   // 2. Donor Register Route
@@ -71,21 +70,13 @@ try {
   assert(textReg.includes('Section 80G'), 'Register page should mention Section 80G');
   console.log('PASS: /donor/register route working correctly.');
 
-  // 3. Donor Dashboard Route
+  // 3. Donor Dashboard Route (unauthenticated must gate privileged UI)
   const resDash = await fetch(`http://localhost:${port}/donor/dashboard`);
   assert.equal(resDash.status, 200, 'Donor dashboard should return 200');
   const textDash = await resDash.text();
-  assert(textDash.includes('Overview'), 'Dashboard should render sidebar item: Overview');
-  assert(textDash.includes('Make donation'), 'Dashboard should render sidebar item: Make donation');
-  assert(textDash.includes('Download Receipt'), 'Dashboard should render sidebar item: Download Receipt');
-  assert(textDash.includes('Manage Subscription'), 'Dashboard should render sidebar item: Manage Subscription');
-  assert(textDash.includes('Donor profile'), 'Dashboard should render sidebar item: Donor profile');
-  assert(textDash.includes('Change password'), 'Dashboard should render sidebar item: Change password');
-  assert(textDash.includes('Donation History'), 'Dashboard should render sidebar item: Donation History');
-  assert(textDash.includes('Monthly Donation'), 'Dashboard should render sidebar item: Monthly Donation');
-  assert(textDash.includes('Notifications'), 'Dashboard should render sidebar item: Notifications');
-  assert(textDash.includes('Donation Certificate'), 'Dashboard should render sidebar item: Donation Certificate');
-  console.log('PASS: /donor/dashboard route and all handwritten sidebar modules rendered correctly.');
+  assert(!textDash.includes('Download Receipt'), 'Unauthenticated donor dashboard must not expose receipt controls');
+  assert(!textDash.includes('Manage Subscription'), 'Unauthenticated donor dashboard must not expose subscription controls');
+  console.log('PASS: /donor/dashboard route gates unauthenticated visitors cleanly.');
 
   console.log('ALL DONOR PORTAL INTEGRATION TESTS PASSED!');
 } finally {

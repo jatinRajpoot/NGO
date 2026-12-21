@@ -42,6 +42,7 @@ export default function MemberDashboardPage() {
   const router = useRouter();
   const [member, setMember] = useState(defaultMembers[0]);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [authChecked, setAuthChecked] = useState(false);
   const [actionNotice, setActionNotice] = useState('');
   const [activeTab, setActiveTab] = useState('overview');
   const [editingProfile, setEditingProfile] = useState(false);
@@ -114,22 +115,30 @@ export default function MemberDashboardPage() {
               address: data.member.address || '',
               bio: data.member.bio || '',
             });
+            setAuthChecked(true);
             return;
           }
         }
         setIsAuthenticated(false);
+        if (active) setAuthChecked(true);
       })
       .catch(() => {
-        if (active) setIsAuthenticated(false);
+        if (active) { setIsAuthenticated(false); setAuthChecked(true); }
       });
     return () => { active = false; };
   }, []);
 
   async function handleLogout() {
     try {
-      await fetch('/api/member/logout/', { method: 'POST' });
+      const res = await fetch('/api/member/logout/', { method: 'POST' });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setActionNotice(data?.error || 'Sign-out failed. Please try again.');
+        return;
+      }
     } catch {
-      // Ignore
+      setActionNotice('Network error signing out. Please try again.');
+      return;
     }
     router.push('/member/login');
   }
@@ -167,6 +176,33 @@ export default function MemberDashboardPage() {
 
   if (!member) {
     return <div style={{ padding: '60px', textAlign: 'center' }}>Loading Member Portal...</div>;
+  }
+
+  if (!authChecked) {
+    return (
+      <div style={{ padding: '60px', textAlign: 'center' }} role="status">
+        Checking your member session…
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <div style={{ minHeight: '60vh', display: 'grid', placeItems: 'center', padding: '40px 16px' }}>
+        <div
+          role="alert"
+          style={{ maxWidth: '440px', width: '100%', textAlign: 'center', background: '#fff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '32px' }}
+        >
+          <h1 style={{ fontSize: '20px', margin: '0 0 8px' }}>Sign-In Required</h1>
+          <p style={{ fontSize: '13px', color: '#64748b', margin: '0 0 18px' }}>
+            Please sign in with your member account to view your dashboard, ID card, certificates, and receipts.
+          </p>
+          <Link href="/member/login" className="button button-blue" style={{ padding: '10px 18px' }}>
+            Go to Member Sign-In
+          </Link>
+        </div>
+      </div>
+    );
   }
 
   const initials = member.name.split(' ').map((n) => n[0]).slice(0, 2).join('');
@@ -247,15 +283,6 @@ export default function MemberDashboardPage() {
             </button>
           </div>
         </div>
-
-        {!isAuthenticated && (
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', padding: '12px 16px', background: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: '8px', marginBottom: '16px', fontSize: '13px', color: '#92400E' }} role="status">
-            <span><strong>Demo Preview Mode:</strong> Sign in with your member account to persist profile updates, payments, and messages on the server.</span>
-            <Link href="/member/login" className="button button-blue" style={{ padding: '6px 14px', fontSize: '12px' }}>
-              Sign In Now
-            </Link>
-          </div>
-        )}
 
         {actionNotice && (
           <div style={{ padding: '10px 14px', background: '#EFF6FF', border: '1px solid #BFDBFE', borderRadius: '6px', marginBottom: '14px', fontSize: '13px', color: '#1E40AF' }} role="status">
@@ -1166,7 +1193,7 @@ export default function MemberDashboardPage() {
                       <div style={{ background: '#EFF6FF', border: '1px solid #BFDBFE', padding: '12px', borderRadius: '8px' }}>
                         <div style={{ fontSize: '11px', color: '#1E40AF', fontWeight: '700' }}>VERIFIED DONATIONS</div>
                         <div style={{ fontSize: '20px', fontWeight: '800', color: '#1E3A8A' }}>
-                          ₹{formatINR((member.donations || []).filter((d) => d.status === 'Verified').reduce((acc, d) => acc + Number(d.amount), 0))}
+                          ₹{formatINR((member.donations || []).filter((d) => d.status === 'Verified' && !d.isDemoSample && !d.isSandbox).reduce((acc, d) => acc + Number(d.amount), 0))}
                         </div>
                       </div>
                       <div style={{ background: '#F0FDF4', border: '1px solid #BBF7D0', padding: '12px', borderRadius: '8px' }}>
@@ -1197,7 +1224,7 @@ export default function MemberDashboardPage() {
                             </tr>
                           ) : (
                             member.donations.map((don) => {
-                              const isVerified = don.status === 'Verified' && Boolean(don.receiptNo);
+                              const isVerified = don.status === 'Verified' && Boolean(don.receiptNo) && !don.isDemoSample && !don.isSandbox;
                               return (
                                 <tr key={don.id}>
                                   <td>{don.date}</td>

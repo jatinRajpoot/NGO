@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Search, Loader2, Printer } from 'lucide-react';
 import PageHero from '../components/PageHero';
 
@@ -10,25 +10,39 @@ export default function PublicDonationHistoryPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [selectedReceipt, setSelectedReceipt] = useState(null);
+  const requestIdRef = useRef(0);
+  const abortRef = useRef(null);
 
   const loadDonations = useCallback(async (q = '') => {
+    if (abortRef.current) abortRef.current.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const reqId = ++requestIdRef.current;
     setLoading(true);
     setError('');
     try {
       const res = await fetch(`/api/public/donations/?q=${encodeURIComponent(q)}`, {
         cache: 'no-store',
+        signal: controller.signal,
       });
       const data = await res.json();
+      if (reqId !== requestIdRef.current) return;
       if (res.ok && data.ok) {
         setDonations(data.donations || []);
       } else {
         setError(data?.error || 'Could not load donation records.');
       }
-    } catch {
+    } catch (err) {
+      if (err?.name === 'AbortError' || reqId !== requestIdRef.current) return;
       setError('Unable to reach the server. Please try again.');
+    } finally {
+      if (reqId === requestIdRef.current) {
+        setLoading(false);
+      }
     }
-    setLoading(false);
   }, []);
+
+  useEffect(() => () => { if (abortRef.current) abortRef.current.abort(); }, []);
 
   useEffect(() => {
     loadDonations('');

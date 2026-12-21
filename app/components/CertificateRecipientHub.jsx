@@ -6,7 +6,7 @@ import {
   CheckCircle2, AlertTriangle, Search, ShieldCheck,
   Building2, Calendar, FileText, Camera, Upload, ExternalLink, RefreshCw
 } from 'lucide-react';
-import { verifiedCertificates } from '../certificate/certificate-data';
+import { organization } from '../data/site-data';
 import { apiClient } from '../lib/api-client';
 import QRCodeSvg from './QRCodeSvg';
 
@@ -14,7 +14,9 @@ export default function CertificateRecipientHub() {
   const [activeTab, setActiveTab] = useState('view'); // 'view', 'email', 'qr', 'search'
   const [searchId, setSearchId] = useState('');
   const [currentCert, setCurrentCert] = useState(null);
-  const [verificationResult, setVerificationResult] = useState({ checked: false, isValid: false, cert: null });
+  const [verificationResult, setVerificationResult] = useState({ checked: false, isValid: false, pending: false, error: '', cert: null, attemptedId: '' });
+  const [searching, setSearching] = useState(false);
+  const [qrCodeInput, setQrCodeInput] = useState('');
 
   // Email Receive State
   const [recipientEmail, setRecipientEmail] = useState('');
@@ -27,7 +29,8 @@ export default function CertificateRecipientHub() {
   const [qrScanning, setQrScanning] = useState(false);
   const [scannedResult, setScannedResult] = useState(null);
 
-  // Read URL query parameter if present
+  // Read URL query parameter if present — verified strictly against the
+  // server registry; a failed/pending/error lookup is never shown as valid.
   useEffect(() => {
     let active = true;
     async function loadFromQuery() {
@@ -35,100 +38,174 @@ export default function CertificateRecipientHub() {
         const params = new URLSearchParams(window.location.search);
         const queryId = params.get('id') || params.get('code');
         if (!queryId) return;
-        const found = await lookupCertificateFromServer(queryId);
+        const result = await lookupCertificateFromServer(queryId);
         if (!active) return;
-        if (found) {
-          setCurrentCert(found);
-          setVerificationResult({ checked: true, isValid: true, cert: found });
+        const cert = applyLookupResult(result, queryId);
+        if (result.state === 'verified' && cert) {
           setActiveTab('view');
         } else {
-          setVerificationResult({ checked: true, isValid: false, cert: null, attemptedId: queryId });
           setActiveTab('search');
         }
       } catch {
-        // Ignore
+        // lookupCertificateFromServer already classifies network failures;
+        // anything unexpected here must not fabricate a verified record.
       }
     }
     loadFromQuery();
     return () => {
       active = false;
     };
+    // lookupCertificateFromServer/applyLookupResult are stable helpers
+    // defined in this component; running once on mount is intended.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   function normalizeCertRecord(raw) {
     if (!raw) return null;
     return {
       ...raw,
-      id: raw.id || raw.trackingId || raw.certificateId,
+      id: raw.id || raw.trackingId || raw.certificateId || raw.code,
       recipient: raw.recipient || raw.recipientName || 'Verified Recipient',
       type: raw.type || raw.certificateType || 'Official Certificate',
-      issueDate: raw.issue_date || raw.issueDate || raw.issuedAt || 'Verified',
+      issueDate: raw.issue_date || raw.issueDate || raw.issuedAt || raw.date || 'Verified',
       issuingOrganization:
         raw.issuing_organization ||
         raw.issuingOrganization ||
-        'Global Skills & Digital Development Welfare Foundation',
-      authority: raw.authority || 'Governing Council, GSDD Foundation',
-      cin: raw.cin || 'U88900BR2026NPL086114',
-      mcaReg: raw.mca_reg || raw.mcaReg || 'BR/2026/1140209',
-      pan: raw.pan || 'AANCG1860E',
-      tax80g: raw.tax_80g || raw.tax80g || 'AANCG1860EF20261',
+        organization.legalName,
+      authority: raw.authority || organization.legalName,
+      signatory: raw.signatory || raw.authority || organization.legalName,
+      cin: raw.cin || organization.cin,
+      mcaReg: raw.mca_reg || raw.mcaReg || raw.darpan || organization.darpan,
+      pan: raw.pan || organization.pan,
+      tax80g: raw.tax_80g || raw.tax80g || organization.tax80g,
+      address: raw.address || organization.address,
       status: raw.status || 'Authentic & Verified',
+      // Only a record the server explicitly verified may be treated as
+      // authentic/printable; member-email records are re-verified before use.
+      isVerifiedOfficial: Boolean(raw.isVerifiedOfficial ?? raw.is_verified_official),
     };
   }
 
+  // Strict server verification. Returns exactly one of:
+  //   { state: 'verified', cert }  — server says found + verified
+  //   { state: 'pending',  cert }  — server found it, but not yet verified
+  //   { state: 'notfound' }        — server answered 404 / found:false
+  //   { state: 'error', message }  — 5xx / 429 / network failure (retryable)
+  // There is deliberately NO static/sample fallback: nothing is ever marked
+  // valid locally.
   async function lookupCertificateFromServer(code) {
     const clean = String(code || '').trim().toUpperCase();
-    if (!clean) return null;
+    if (!clean) return { state: 'notfound' };
 
-    // Resolve against the deployed Next.js verification ledger
+    let res;
     try {
-      const data = await apiClient.getCertificate(clean);
-      if (data && data.certificate) {
-        return normalizeCertRecord(data.certificate);
-      }
-    } catch {
-      // Continue to Next.js verification store / registry
-    }
-
-    // 2. Check Next.js durable verification ledger (/api/certificates/verify/)
-    try {
-      const res = await fetch(`/api/certificates/verify/?code=${encodeURIComponent(clean)}`, {
+      res = await fetch(`/api/certificates/verify/?code=${encodeURIComponent(clean)}`, {
         cache: 'no-store',
       });
-      if (res.ok) {
-        const data = await res.json();
-        if (data?.verified && data.document) {
-          return normalizeCertRecord({
-            id: data.document.code || clean,
-            recipient: data.document.recipient,
-            type: data.document.type || 'Official Certificate',
-            issueDate: data.document.date || 'Issued',
-            authority: data.document.authority,
-            status: 'Authentic & Verified',
-            purpose: data.document.purpose,
-          });
-        }
-      }
     } catch {
-      // Fallback to static registry
+      return { state: 'error', message: 'Unable to reach the verification service. Please check your connection and try again.' };
     }
 
+    if (res.status === 404) return { state: 'notfound' };
+    if (res.status === 429) {
+      return { state: 'error', message: 'Too many verification requests. Please wait a moment and try again.' };
+    }
+    if (!res.ok || res.status >= 500) {
+      return { state: 'error', message: 'Verification service is temporarily unavailable. Please try again in a moment.' };
+    }
+
+    const data = await res.json().catch(() => null);
+    if (!data) {
+      return { state: 'error', message: 'Verification service returned an unreadable response. Please try again.' };
+    }
+    if (data.found && data.verified && data.document) {
+      return {
+        state: 'verified',
+        cert: normalizeCertRecord({
+          ...data.document,
+          id: data.document.code || clean,
+          status: data.document.status || 'Authentic & Verified',
+          isVerifiedOfficial: true,
+        }),
+      };
+    }
+    if (data.found && data.document) {
+      return {
+        state: 'pending',
+        cert: normalizeCertRecord({
+          ...data.document,
+          id: data.document.code || clean,
+          status: data.status || data.document.status || 'Pending Verification',
+          isVerifiedOfficial: false,
+        }),
+      };
+    }
+    return { state: 'notfound' };
+  }
+
+  // Applies a lookup outcome to UI state. Only 'verified' can set the
+  // printable current certificate or isValid:true.
+  function applyLookupResult(result, attemptedId) {
+    const cleanId = String(attemptedId || '').trim().toUpperCase();
+    if (!result || result.state === 'error') {
+      setVerificationResult({
+        checked: true,
+        isValid: false,
+        pending: false,
+        error: result?.message || 'Verification service is temporarily unavailable. Please try again.',
+        cert: null,
+        attemptedId: cleanId,
+      });
+      return null;
+    }
+    if (result.state === 'verified' && result.cert) {
+      const cert = { ...result.cert, isVerifiedOfficial: true, isFake: false };
+      setCurrentCert(cert);
+      setVerificationResult({ checked: true, isValid: true, pending: false, error: '', cert, attemptedId: cleanId });
+      return cert;
+    }
+    if (result.state === 'pending' && result.cert) {
+      setVerificationResult({ checked: true, isValid: false, pending: true, error: '', cert: result.cert, attemptedId: cleanId });
+      return result.cert;
+    }
+    setVerificationResult({ checked: true, isValid: false, pending: false, error: '', cert: null, attemptedId: cleanId });
+    return null;
+  }
+
+  async function runSearch(code) {
+    const clean = String(code || '').trim().toUpperCase();
+    if (!clean) return null;
+    setSearching(true);
+    try {
+      const result = await lookupCertificateFromServer(clean);
+      return applyLookupResult(result, clean);
+    } finally {
+      setSearching(false);
+    }
+  }
+
+  // Open a certificate only after strict server verification: verified certs
+  // open the printable view; pending/not-found/error land on the search tab
+  // with the correct badge/banner and are never printed as verified.
+  async function openVerifiedCertificate(certOrId) {
+    const id = typeof certOrId === 'string' ? certOrId : certOrId?.id;
+    const cert = await runSearch(id);
+    if (cert && cert.isVerifiedOfficial) {
+      setActiveTab('view');
+      return cert;
+    }
+    setActiveTab('search');
     return null;
   }
 
   // Handle search by certificate ID
   async function handleSearchSubmit(e) {
     e.preventDefault();
-    const clean = searchId.trim().toUpperCase();
-    if (!clean) return;
+    await runSearch(searchId);
+  }
 
-    const cert = await lookupCertificateFromServer(clean);
-    if (cert) {
-      setCurrentCert(cert);
-      setVerificationResult({ checked: true, isValid: true, cert });
-    } else {
-      setVerificationResult({ checked: true, isValid: false, cert: null, attemptedId: clean });
-    }
+  async function handleRetrySearch() {
+    if (verificationResult.attemptedId) await runSearch(verificationResult.attemptedId);
   }
 
   // Certificate inbox requires the recipient account.
@@ -158,48 +235,42 @@ export default function CertificateRecipientHub() {
     setEmailSearched(true);
   }
 
-  // Handle Simulated QR Scan with Verification Engine
-  async function handleSimulateScan(targetCert) {
+  // Verify a manually entered QR payload/code strictly against the server.
+  // No simulated scan ever fabricates a valid result.
+  async function handleQrManualVerify(e) {
+    e.preventDefault();
+    const clean = qrCodeInput.trim().toUpperCase();
+    if (!clean) return;
     setQrScanning(true);
     setScannerActive(true);
     try {
-      const verifyRes = await apiClient.verifyCertificate({ id: targetCert.id });
-      if (verifyRes && verifyRes.is_authentic && verifyRes.certificate) {
-        setQrScanning(false);
-        const cert = {
-          ...normalizeCertRecord(verifyRes.certificate),
-          isFake: false,
-        };
+      const result = await lookupCertificateFromServer(clean);
+      if (result.state === 'verified' && result.cert) {
+        const cert = applyLookupResult(result, clean);
         setScannedResult(cert);
-        setCurrentCert(cert);
-        setVerificationResult({ checked: true, isValid: true, cert });
-        return;
+      } else if (result.state === 'pending' && result.cert) {
+        applyLookupResult(result, clean);
+        setScannedResult({ ...result.cert, isPending: true });
+      } else if (result.state === 'error') {
+        applyLookupResult(result, clean);
+        setScannedResult({
+          isError: true,
+          id: clean,
+          recipient: 'Verification unavailable',
+          errorReason: result.message,
+        });
+      } else {
+        applyLookupResult(result, clean);
+        setScannedResult({
+          isFake: true,
+          id: clean,
+          recipient: 'Unverified QR Payload',
+          errorReason: `No verified GSDD certificate record found matching scanned QR value "${clean}".`,
+        });
       }
-    } catch {
-      // Fallback to server/registry lookup
+    } finally {
+      setQrScanning(false);
     }
-
-    setTimeout(() => {
-      setQrScanning(false);
-      setScannedResult({ ...targetCert, isFake: false });
-      setCurrentCert(targetCert);
-      setVerificationResult({ checked: true, isValid: true, cert: targetCert });
-    }, 1000);
-  }
-
-  // Handle Simulated Fake/Counterfeit QR Scan (Feature 6: Verify Certificate Original vs Fake)
-  function handleSimulateFakeScan() {
-    setQrScanning(true);
-    setScannerActive(true);
-    setTimeout(() => {
-      setQrScanning(false);
-      setScannedResult({
-        isFake: true,
-        id: 'FAKE-QR-88902-TAMPERED',
-        recipient: 'Unauthorized Claimant',
-        errorReason: 'Cryptographic digital signature mismatch and missing MCA Section 8 registration hash.',
-      });
-    }, 1000);
   }
 
   // Real browser BarcodeDetector QR decoding when available; never fabricates valid certs for arbitrary images
@@ -224,15 +295,29 @@ export default function CertificateRecipientHub() {
           } catch {
             // Raw certificate identifier
           }
-          const matched = await lookupCertificateFromServer(extracted);
+          const result = await lookupCertificateFromServer(extracted);
           setQrScanning(false);
-          if (matched) {
-            const verified = { ...matched, isFake: false };
+          if (result.state === 'verified' && result.cert) {
+            const verified = applyLookupResult(result, extracted);
             setScannedResult(verified);
-            setCurrentCert(verified);
-            setVerificationResult({ checked: true, isValid: true, cert: verified });
             return;
           }
+          if (result.state === 'pending' && result.cert) {
+            applyLookupResult(result, extracted);
+            setScannedResult({ ...result.cert, isPending: true });
+            return;
+          }
+          if (result.state === 'error') {
+            applyLookupResult(result, extracted);
+            setScannedResult({
+              isError: true,
+              id: extracted,
+              recipient: 'Verification unavailable',
+              errorReason: result.message,
+            });
+            return;
+          }
+          applyLookupResult(result, extracted);
           setScannedResult({
             isFake: true,
             id: extracted,
@@ -265,6 +350,8 @@ export default function CertificateRecipientHub() {
   // Print & PDF Download Handler
   function handlePrintCertificate(certToPrint) {
     const cert = certToPrint || currentCert;
+    // Pending / unverified records must never be printed as verified certificates.
+    if (!cert || cert.isVerifiedOfficial !== true) return;
     const prevTitle = typeof document !== 'undefined' ? document.title : '';
     if (typeof document !== 'undefined' && cert) {
       document.title = `Certificate_${cert.id}_${(cert.recipient || '').replace(/[^a-zA-Z0-9]/g, '_')}`;
@@ -399,7 +486,7 @@ export default function CertificateRecipientHub() {
 
       {activeTab === 'view' && !currentCert && <p>Search for an issued certificate ID to view and print its verified details.</p>}
       {/* TAB 1: VIEW, DOWNLOAD & PRINT CERTIFICATE */}
-      {activeTab === 'view' && currentCert && (
+      {activeTab === 'view' && currentCert && currentCert.isVerifiedOfficial === true && (
         <div>
           <div className="no-print" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
             <div>
@@ -454,24 +541,29 @@ export default function CertificateRecipientHub() {
                 <Award size={32} />
               </div>
               <p style={{ fontSize: '22px', fontWeight: '800', color: '#78350F', margin: '0 0 4px', letterSpacing: '0.04em' }}>
-                GLOBAL SKILLS & DIGITAL DEVELOPMENT WELFARE FOUNDATION
+                {organization.legalName}
               </p>
               <p style={{ fontSize: '12px', color: '#92400E', margin: '0 0 6px', fontWeight: '600' }}>
                 A Registered Section 8 Non-Profit Organization • Ministry of Corporate Affairs, Govt. of India
               </p>
+              <p style={{ fontSize: '11px', color: '#92400E', margin: '0 0 6px' }}>
+                {organization.address}
+              </p>
               <div style={{ fontSize: '11px', color: '#B45309', display: 'flex', justifyContent: 'center', gap: '16px', flexWrap: 'wrap' }}>
-                <span><strong>CIN:</strong> {currentCert.cin}</span>
-                <span><strong>MCA Reg:</strong> {currentCert.mcaReg}</span>
-                <span><strong>PAN:</strong> {currentCert.pan}</span>
-                <span><strong>80G No:</strong> {currentCert.tax80g}</span>
+                <span><strong>CIN:</strong> {organization.cin}</span>
+                <span><strong>MCA Reg:</strong> {organization.darpan}</span>
+                <span><strong>PAN:</strong> {organization.pan}</span>
+                <span><strong>80G No:</strong> {organization.tax80g}</span>
               </div>
             </div>
 
             {/* Certificate Title */}
             <div style={{ margin: '24px 0 16px', borderTop: '2px solid #FDE68A', borderBottom: '2px solid #FDE68A', padding: '12px 0' }}>
-              <span style={{ fontSize: '12px', fontWeight: '800', letterSpacing: '0.12em', textTransform: 'uppercase', color: '#B45309', display: 'block', marginBottom: '4px' }}>
-                {currentCert.category}
-              </span>
+              {currentCert.category && (
+                <span style={{ fontSize: '12px', fontWeight: '800', letterSpacing: '0.12em', textTransform: 'uppercase', color: '#B45309', display: 'block', marginBottom: '4px' }}>
+                  {currentCert.category}
+                </span>
+              )}
               <h2 style={{ fontSize: '24px', fontWeight: '800', color: '#78350F', margin: 0 }}>
                 {currentCert.type}
               </h2>
@@ -484,14 +576,18 @@ export default function CertificateRecipientHub() {
             <h3 style={{ fontSize: '26px', fontWeight: '900', color: '#0F172A', margin: '0 0 6px', textDecoration: 'underline', textDecorationColor: '#D97706', textUnderlineOffset: '6px' }}>
               {currentCert.recipient}
             </h3>
-            <span style={{ fontSize: '13px', color: '#2563EB', fontWeight: '700', display: 'block', marginBottom: '18px' }}>
-              ({currentCert.role})
-            </span>
+            {currentCert.role && (
+              <span style={{ fontSize: '13px', color: '#2563EB', fontWeight: '700', display: 'block', marginBottom: '18px' }}>
+                ({currentCert.role})
+              </span>
+            )}
 
             {/* Purpose Statement */}
-            <p style={{ fontSize: '15px', color: '#334155', lineHeight: '1.7', maxWidth: '680px', margin: '0 auto 28px', fontStyle: 'italic' }}>
-              &ldquo;{currentCert.purpose}&rdquo;
-            </p>
+            {currentCert.purpose && (
+              <p style={{ fontSize: '15px', color: '#334155', lineHeight: '1.7', maxWidth: '680px', margin: '0 auto 28px', fontStyle: 'italic' }}>
+                &ldquo;{currentCert.purpose}&rdquo;
+              </p>
+            )}
 
             {/* Verification Metadata & QR Code */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', borderTop: '1px dashed #CBD5E1', paddingTop: '20px', marginTop: '20px', flexWrap: 'wrap', gap: '16px', textAlign: 'left' }}>
@@ -499,8 +595,8 @@ export default function CertificateRecipientHub() {
                 <div style={{ fontSize: '12px', color: '#64748B', display: 'flex', flexDirection: 'column', gap: '3px', minWidth: 0, maxWidth: '100%' }}>
                   <span>Certificate ID: <strong style={{ fontFamily: 'monospace', color: '#1E40AF', overflowWrap: 'anywhere' }}>{currentCert.id}</strong></span>
                   <span>Issue Date: <strong>{currentCert.issueDate}</strong></span>
-                  <span>Validity: <strong style={{ color: '#16A34A' }}>{currentCert.validity}</strong></span>
-                  <span style={{ fontSize: '10px', fontFamily: 'monospace', color: '#94A3B8', overflowWrap: 'anywhere', wordBreak: 'break-all' }}>{currentCert.hash}</span>
+                  {currentCert.validity && <span>Validity: <strong style={{ color: '#16A34A' }}>{currentCert.validity}</strong></span>}
+                  {currentCert.hash && <span style={{ fontSize: '10px', fontFamily: 'monospace', color: '#94A3B8', overflowWrap: 'anywhere', wordBreak: 'break-all' }}>{currentCert.hash}</span>}
                 </div>
               </div>
 
@@ -521,9 +617,9 @@ export default function CertificateRecipientHub() {
               {/* Signatures */}
               <div style={{ textAlign: 'right' }}>
                 <div style={{ width: '120px', borderBottom: '1px solid #0F172A', margin: '0 0 4px auto' }} />
-                <strong style={{ fontSize: '13px', color: '#0F172A', display: 'block' }}>Jatin Rajpoot</strong>
-                <span style={{ fontSize: '11px', color: '#64748B' }}>President & Founder Director</span>
-                <span style={{ fontSize: '10px', color: '#94A3B8', display: 'block' }}>GSDD Welfare Foundation</span>
+                <strong style={{ fontSize: '13px', color: '#0F172A', display: 'block' }}>{currentCert.signatory || currentCert.authority || organization.legalName}</strong>
+                <span style={{ fontSize: '11px', color: '#64748B' }}>{currentCert.signatoryTitle || 'Authorized Signatory'}</span>
+                <span style={{ fontSize: '10px', color: '#94A3B8', display: 'block' }}>{organization.shortName}</span>
               </div>
             </div>
 
@@ -602,25 +698,21 @@ export default function CertificateRecipientHub() {
                 <div style={{ display: 'flex', gap: '10px' }}>
                   <button
                     type="button"
-                    onClick={() => {
-                      setCurrentCert(cert);
-                      setActiveTab('view');
-                    }}
+                    onClick={() => openVerifiedCertificate(cert)}
                     style={{ padding: '8px 16px', background: '#2563EB', color: '#FFF', border: 'none', borderRadius: '6px', fontSize: '13px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
                   >
-                    <Eye size={14} /> Open & View Certificate
+                    <Eye size={14} /> Verify & Open Certificate
                   </button>
 
                   <button
                     type="button"
-                    onClick={() => {
-                      setCurrentCert(cert);
-                      setActiveTab('view');
-                      setTimeout(() => handlePrintCertificate(cert), 300);
+                    onClick={async () => {
+                      const verified = await openVerifiedCertificate(cert);
+                      if (verified) setTimeout(() => handlePrintCertificate(verified), 300);
                     }}
                     style={{ padding: '8px 16px', background: '#FFF', color: '#2563EB', border: '1px solid #2563EB', borderRadius: '6px', fontSize: '13px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
                   >
-                    <Printer size={14} /> Print Certificate
+                    <Printer size={14} /> Verify & Print Certificate
                   </button>
                 </div>
               </div>
@@ -653,34 +745,16 @@ export default function CertificateRecipientHub() {
             />
             <button
               type="submit"
-              style={{ padding: '10px 22px', background: '#1E40AF', color: '#FFF', border: 'none', borderRadius: '8px', fontSize: '13px', fontWeight: '700', cursor: 'pointer' }}
+              disabled={searching}
+              style={{ padding: '10px 22px', background: '#1E40AF', color: '#FFF', border: 'none', borderRadius: '8px', fontSize: '13px', fontWeight: '700', cursor: searching ? 'wait' : 'pointer' }}
             >
-              Search
+              {searching ? 'Verifying…' : 'Search'}
             </button>
           </form>
 
-          {/* Quick Query Pills */}
-          <div style={{ marginBottom: '24px' }}>
-            <span style={{ fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', color: '#64748B', display: 'block', marginBottom: '8px' }}>
-              Sample Certificate IDs:
-            </span>
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-              {verifiedCertificates.map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => {
-                    setSearchId(c.id);
-                    setCurrentCert(c);
-                    setVerificationResult({ checked: true, isValid: true, cert: c });
-                  }}
-                  style={{ padding: '4px 10px', background: '#F1F5F9', border: '1px solid #CBD5E1', borderRadius: '6px', fontSize: '12px', fontFamily: 'monospace', cursor: 'pointer' }}
-                >
-                  {c.id}
-                </button>
-              ))}
-            </div>
-          </div>
+          <p style={{ margin: '0 0 24px', fontSize: '12px', color: '#64748B' }}>
+            Enter the exact Certificate ID printed on your certificate. Results are verified live against the foundation registry — sample or guessed IDs are never shown as valid.
+          </p>
 
           {/* Verification Result Display */}
           {verificationResult.checked && verificationResult.isValid && verificationResult.cert && (
@@ -719,7 +793,10 @@ export default function CertificateRecipientHub() {
                 <div style={{ background: '#FFF', padding: '14px', borderRadius: '8px', border: '1px solid #E2E8F0' }}>
                   <span style={{ fontSize: '11px', color: '#64748B', fontWeight: '700' }}>STATUTORY IDENTIFIERS</span>
                   <span style={{ fontSize: '11px', color: '#334155', display: 'block' }}>
-                    CIN: {verificationResult.cert.cin} • 80G: {verificationResult.cert.tax80g}
+                    CIN: {organization.cin} • PAN: {organization.pan} • 80G: {organization.tax80g}
+                  </span>
+                  <span style={{ fontSize: '11px', color: '#334155', display: 'block' }}>
+                    {organization.address}
                   </span>
                 </div>
               </div>
@@ -737,7 +814,60 @@ export default function CertificateRecipientHub() {
             </div>
           )}
 
-          {verificationResult.checked && !verificationResult.isValid && (
+          {verificationResult.checked && verificationResult.pending && verificationResult.cert && (
+            <div style={{ background: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: '12px', padding: '24px', color: '#92400E' }} role="status">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
+                <AlertTriangle size={24} color="#D97706" />
+                <div>
+                  <span style={{ fontSize: '11px', fontWeight: '800', letterSpacing: '0.08em', textTransform: 'uppercase', color: '#92400E', background: '#FEF3C7', padding: '3px 8px', borderRadius: '4px' }}>
+                    Pending Verification
+                  </span>
+                  <strong style={{ fontSize: '16px', display: 'block', marginTop: '6px' }}>Record Found — Not Yet Verified</strong>
+                </div>
+              </div>
+              <p style={{ margin: '0 0 12px', fontSize: '13px', color: '#78350F' }}>
+                Certificate ID <strong>{verificationResult.cert.id}</strong> exists in the registry with status <strong>{verificationResult.cert.status}</strong>, but it has not yet been approved as authentic &amp; verified. It cannot be printed or downloaded as a verified certificate.
+              </p>
+              <span style={{ fontSize: '12px', color: '#92400E' }}>
+                Recipient: <strong>{verificationResult.cert.recipient}</strong>. Please check back later or contact Central Administration at <strong>{organization.email}</strong>.
+              </span>
+              <div style={{ marginTop: '14px' }}>
+                <button
+                  type="button"
+                  onClick={handleRetrySearch}
+                  disabled={searching}
+                  style={{ padding: '8px 16px', background: '#D97706', color: '#FFF', border: 'none', borderRadius: '6px', fontSize: '13px', fontWeight: '700', cursor: 'pointer' }}
+                >
+                  {searching ? 'Checking…' : 'Check Again'}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {verificationResult.checked && verificationResult.error && (
+            <div style={{ background: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: '12px', padding: '24px', color: '#92400E' }} role="alert">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
+                <AlertTriangle size={24} color="#D97706" />
+                <strong style={{ fontSize: '16px' }}>Verification Temporarily Unavailable</strong>
+              </div>
+              <p style={{ margin: '0 0 12px', fontSize: '13px', color: '#78350F' }}>
+                {verificationResult.error}
+              </p>
+              <p style={{ margin: '0 0 12px', fontSize: '12px', color: '#92400E' }}>
+                This is a service/network problem — not a finding that certificate <strong>{verificationResult.attemptedId}</strong> is invalid. Please retry.
+              </p>
+              <button
+                type="button"
+                onClick={handleRetrySearch}
+                disabled={searching}
+                style={{ padding: '8px 16px', background: '#D97706', color: '#FFF', border: 'none', borderRadius: '6px', fontSize: '13px', fontWeight: '700', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+              >
+                <RefreshCw size={14} /> {searching ? 'Retrying…' : 'Retry Verification'}
+              </button>
+            </div>
+          )}
+
+          {verificationResult.checked && !verificationResult.isValid && !verificationResult.pending && !verificationResult.error && (
             <div style={{ background: '#FEF2F2', border: '1px solid #FCA5A5', borderRadius: '12px', padding: '24px', color: '#991B1B' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
                 <AlertTriangle size={24} color="#DC2626" />
@@ -747,7 +877,7 @@ export default function CertificateRecipientHub() {
                 The certificate ID <strong>{verificationResult.attemptedId}</strong> could not be authenticated against the GSDD Foundation national registry.
               </p>
               <span style={{ fontSize: '12px', color: '#991B1B' }}>
-                Please check for typographical errors or contact Central Administration at <strong>info@gsddfoundation.org</strong>.
+                Please check for typographical errors or contact Central Administration at <strong>{organization.email}</strong>.
               </span>
             </div>
           )}
@@ -787,37 +917,31 @@ export default function CertificateRecipientHub() {
               </div>
 
               <span style={{ fontSize: '12px', color: '#94A3B8', display: 'block', marginBottom: '14px' }}>
-                Simulate Camera QR Scan or Counterfeit Verification Test:
+                Upload a QR image below, or type the code printed under the QR to verify it live against the registry:
               </span>
 
-              <div style={{ display: 'flex', gap: '8px', justifyContent: 'center', flexWrap: 'wrap', marginBottom: '16px' }}>
-                <button
-                  type="button"
-                  onClick={() => handleSimulateScan(verifiedCertificates[0])}
+              <form onSubmit={handleQrManualVerify} style={{ display: 'flex', gap: '8px', justifyContent: 'center', flexWrap: 'wrap', marginBottom: '16px' }}>
+                <label htmlFor="qr-manual-code" style={{ position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>
+                  Certificate code from QR payload
+                </label>
+                <input
+                  id="qr-manual-code"
+                  name="qrCode"
+                  type="text"
+                  value={qrCodeInput}
+                  onChange={(e) => setQrCodeInput(e.target.value)}
+                  placeholder="e.g. GSDD-ACH-2026-081"
                   disabled={qrScanning}
+                  style={{ flex: '1 1 180px', minWidth: 0, padding: '8px 12px', borderRadius: '6px', border: '1px solid #475569', background: '#1E293B', color: '#FFF', fontSize: '12px', textTransform: 'uppercase' }}
+                />
+                <button
+                  type="submit"
+                  disabled={qrScanning || !qrCodeInput.trim()}
                   style={{ padding: '8px 14px', background: '#2563EB', color: '#FFF', border: 'none', borderRadius: '6px', fontSize: '12px', fontWeight: '700', cursor: 'pointer' }}
                 >
-                  Scan Original (Kavita Kumari)
+                  Verify QR Code
                 </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleSimulateScan(verifiedCertificates[1])}
-                  disabled={qrScanning}
-                  style={{ padding: '8px 14px', background: '#0D9488', color: '#FFF', border: 'none', borderRadius: '6px', fontSize: '12px', fontWeight: '700', cursor: 'pointer' }}
-                >
-                  Scan Original (Manoj Mandal)
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleSimulateFakeScan}
-                  disabled={qrScanning}
-                  style={{ padding: '8px 14px', background: '#DC2626', color: '#FFF', border: 'none', borderRadius: '6px', fontSize: '12px', fontWeight: '700', cursor: 'pointer' }}
-                >
-                  ⚠️ Test Fake / Counterfeit QR
-                </button>
-              </div>
+              </form>
 
               {/* Upload QR Image file option */}
               <div style={{ borderTop: '1px solid #334155', paddingTop: '14px', marginTop: '10px' }}>
@@ -841,7 +965,31 @@ export default function CertificateRecipientHub() {
               </p>
 
               {scannedResult ? (
-                scannedResult.isFake ? (
+                scannedResult.isError ? (
+                  <div style={{ background: '#FFFBEB', border: '2px solid #F59E0B', borderRadius: '8px', padding: '16px', color: '#92400E' }} role="alert">
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+                      <AlertTriangle size={20} color="#D97706" />
+                      <strong style={{ fontSize: '14px' }}>VERIFICATION UNAVAILABLE — PLEASE RETRY</strong>
+                    </div>
+                    <p style={{ margin: 0, fontSize: '12px', lineHeight: '1.6' }}>
+                      {scannedResult.errorReason} This is a service/network problem, not proof that the QR code is fake.
+                    </p>
+                  </div>
+                ) : scannedResult.isPending ? (
+                  <div style={{ background: '#FFFBEB', border: '2px solid #F59E0B', borderRadius: '8px', padding: '16px', color: '#92400E' }} role="status">
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+                      <AlertTriangle size={20} color="#D97706" />
+                      <strong style={{ fontSize: '14px' }}>PENDING VERIFICATION — NOT YET AUTHENTICATED</strong>
+                    </div>
+                    <p style={{ margin: '0 0 8px', fontSize: '12px', lineHeight: '1.6' }}>
+                      Code <strong>{scannedResult.id}</strong> exists in the registry with status <strong>{scannedResult.status}</strong>, but has not been approved as an official verified certificate. It cannot be viewed or printed as verified.
+                    </p>
+                    <div style={{ background: '#FFF', padding: '10px', borderRadius: '6px', border: '1px solid #FDE68A', fontSize: '11px', color: '#78350F' }}>
+                      <div>Recipient: <strong>{scannedResult.recipient}</strong></div>
+                      <div>Type: <strong>{scannedResult.type}</strong></div>
+                    </div>
+                  </div>
+                ) : scannedResult.isFake ? (
                   <div style={{ background: '#FEF2F2', border: '2px solid #EF4444', borderRadius: '8px', padding: '16px', color: '#991B1B' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
                       <AlertTriangle size={20} color="#DC2626" />
@@ -884,7 +1032,7 @@ export default function CertificateRecipientHub() {
                 )
               ) : (
                 <div style={{ background: '#EFF6FF', border: '1px solid #BFDBFE', borderRadius: '8px', padding: '16px', fontSize: '12px', color: '#1E40AF' }}>
-                  Click one of the simulated QR scan buttons above or upload a certificate QR image to execute a real-time cryptographic authenticity test (Original vs Fake).
+                  Upload a certificate QR image or enter the printed code above to verify it live against the foundation registry (Original vs Fake). Only server-verified records are shown as authentic.
                 </div>
               )}
             </div>

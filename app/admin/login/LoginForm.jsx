@@ -1,13 +1,11 @@
 'use client';
 
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 
 const REQUEST_TIMEOUT_MS = 15000;
 
 export default function LoginForm() {
-  const router = useRouter();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -17,6 +15,7 @@ export default function LoginForm() {
   const errorRef = useRef(null);
   const isMountedRef = useRef(true);
   const abortControllerRef = useRef(null);
+  const navigatingRef = useRef(false);
 
   // Track component mount status and cleanup in-flight network requests
   useEffect(() => {
@@ -98,8 +97,10 @@ export default function LoginForm() {
       if (!isMountedRef.current) return;
 
       if (response.ok && data?.ok) {
-        router.replace('/admin/');
-        router.refresh();
+        // Hard navigation so the browser immediately sends the fresh
+        // HttpOnly session cookie to the dashboard (no router-cache race).
+        navigatingRef.current = true;
+        window.location.assign('/admin/');
         return;
       }
 
@@ -139,19 +140,25 @@ export default function LoginForm() {
         setError('Network error. Unable to reach the server. Please check your connection.');
       }
     } finally {
-      if (isMountedRef.current) {
+      if (isMountedRef.current && !navigatingRef.current) {
         setPending(false);
       }
     }
-  }, [pending, username, password, router]);
+  }, [pending, username, password]);
 
   return (
     <div className="admin-login-container">
       <div className="admin-login-card">
         <header className="admin-login-header">
           <div className="admin-login-brand">
-            <span className="admin-login-logo-mark" aria-hidden="true">
-              G
+            <span className="admin-login-logo-mark">
+              <img
+                src="/logo.png"
+                alt="GSDD Foundation"
+                className="admin-login-logo-img"
+                width={54}
+                height={54}
+              />
             </span>
             <div className="admin-login-brand-text">
               <span className="admin-login-org-name">GSDD FOUNDATION</span>
@@ -196,6 +203,7 @@ export default function LoginForm() {
 
         <form
           className="admin-login-form"
+          method="post"
           onSubmit={handleSubmit}
           aria-busy={pending}
         >

@@ -12,6 +12,7 @@ export default function CoordinatorPortalPage() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
+  const [loadError, setLoadError] = useState('');
   const [form, setForm] = useState({
     donorName: '',
     donorPhone: '',
@@ -24,22 +25,32 @@ export default function CoordinatorPortalPage() {
 
   const loadWorkspace = useCallback(async () => {
     setLoading(true);
+    setLoadError('');
     try {
       const meRes = await fetch('/api/coordinator/me/', { cache: 'no-store' });
       if (!meRes.ok) {
         router.replace('/coordinator/login');
         return;
       }
-      const meData = await meRes.json();
-      setCoord(meData.coordinator);
+      const meData = await meRes.json().catch(() => ({}));
+      setCoord(meData.coordinator || null);
+      if (!meData.coordinator) {
+        setLoadError('Unable to load your coordinator profile. Please retry.');
+        return;
+      }
 
       const dRes = await fetch('/api/coordinator/donations/', { cache: 'no-store' });
       if (dRes.ok) {
-        const dData = await dRes.json();
+        const dData = await dRes.json().catch(() => ({}));
         setDonations(dData.donations || []);
+      } else {
+        setLoadError('Unable to load your submitted collections. Please retry.');
       }
-    } catch {}
-    setLoading(false);
+    } catch {
+      setLoadError('Network error loading your coordinator workspace. Please check your connection and retry.');
+    } finally {
+      setLoading(false);
+    }
   }, [router]);
 
   useEffect(() => {
@@ -72,7 +83,17 @@ export default function CoordinatorPortalPage() {
   };
 
   const handleLogout = async () => {
-    await fetch('/api/coordinator/logout/', { method: 'POST' }).catch(() => {});
+    try {
+      const res = await fetch('/api/coordinator/logout/', { method: 'POST' });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setMsg(data?.error || 'Sign-out failed. Please try again.');
+        return;
+      }
+    } catch {
+      setMsg('Network error signing out. Please try again.');
+      return;
+    }
     router.replace('/coordinator/login');
   };
 
@@ -84,7 +105,27 @@ export default function CoordinatorPortalPage() {
     );
   }
 
-  if (!coord) return null;
+  if (!coord) {
+    return (
+      <div style={{ padding: '80px 20px', display: 'grid', placeItems: 'center' }}>
+        <div
+          role="alert"
+          style={{ maxWidth: '460px', width: '100%', textAlign: 'center', background: '#fff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '28px' }}
+        >
+          <h1 style={{ fontSize: '20px', margin: '0 0 8px' }}>Unable to Load Workspace</h1>
+          <p style={{ fontSize: '13px', color: '#64748b', margin: '0 0 18px' }}>
+            {loadError || 'Something went wrong while loading your coordinator workspace. Please retry.'}
+          </p>
+          <button type="button" className="button button-blue" onClick={loadWorkspace} style={{ padding: '10px 18px' }}>
+            Retry
+          </button>{' '}
+          <a href="/coordinator/login" className="button button-outline-blue" style={{ padding: '10px 18px' }}>
+            Go to Sign-In
+          </a>
+        </div>
+      </div>
+    );
+  }
 
   const completedTotal = donations
     .filter((d) => d.status === 'Completed')
@@ -133,6 +174,31 @@ export default function CoordinatorPortalPage() {
           <LogOut size={15} /> Sign Out
         </button>
       </div>
+
+      {loadError && (
+        <div
+          role="alert"
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: 10,
+            marginBottom: 18,
+            padding: 12,
+            borderRadius: 10,
+            background: '#fef2f2',
+            border: '1px solid #fecaca',
+            color: '#991b1b',
+            fontSize: 13,
+          }}
+        >
+          <span>{loadError}</span>
+          <button type="button" className="button button-outline-blue" onClick={loadWorkspace} style={{ padding: '6px 14px', fontSize: '12px' }}>
+            Retry
+          </button>
+        </div>
+      )}
 
       {msg && (
         <div

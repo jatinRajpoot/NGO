@@ -48,6 +48,7 @@ export default function TeamMemberPortalPage() {
 
   // Session & Notifications State
   const [authenticated, setAuthenticated] = useState(false);
+  const [authChecked, setAuthChecked] = useState(false);
   const [authNotice, setAuthNotice] = useState('');
   const [notifList, setNotifList] = useState(defaultTeamMembers[0].notifications || []);
   const [teamList, setTeamList] = useState(defaultTeamMembers);
@@ -67,6 +68,7 @@ export default function TeamMemberPortalPage() {
             setAuthenticated(true);
             setMember(data.member);
             initForm(data.member);
+            setAuthChecked(true);
             return;
           }
         }
@@ -75,6 +77,7 @@ export default function TeamMemberPortalPage() {
       }
       if (!active) return;
       setAuthenticated(false);
+      setAuthChecked(true);
       initForm(defaultTeamMembers[0]);
     }
     loadSession();
@@ -120,12 +123,18 @@ export default function TeamMemberPortalPage() {
 
   async function handleLogout() {
     try {
-      await fetch('/api/team/logout/', {
+      const res = await fetch('/api/team/logout/', {
         method: 'POST',
         credentials: 'same-origin',
       });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setAuthNotice(data?.error || 'Sign-out failed. Please try again.');
+        return;
+      }
     } catch {
-      // Proceed to login page
+      setAuthNotice('Network error signing out. Please try again.');
+      return;
     }
     setAuthenticated(false);
     router.push('/team/login');
@@ -135,7 +144,7 @@ export default function TeamMemberPortalPage() {
     e.preventDefault();
     setAuthNotice('');
     if (!authenticated) {
-      setAuthNotice('Read-Only Demo Preview: Sign in with executive credentials to save profile changes.');
+      setAuthNotice('Sign in with executive credentials to save profile changes.');
       return;
     }
     try {
@@ -170,7 +179,7 @@ export default function TeamMemberPortalPage() {
     if (!photoUrl.trim()) return;
     setAuthNotice('');
     if (!authenticated) {
-      setAuthNotice('Read-Only Demo Preview: Sign in via Team Member Login to submit a photo review request.');
+      setAuthNotice('Sign in via Team Member Login to submit a photo review request.');
       return;
     }
 
@@ -199,6 +208,33 @@ export default function TeamMemberPortalPage() {
     .map((n) => n[0])
     .slice(0, 2)
     .join('');
+
+  if (!authChecked) {
+    return (
+      <div style={{ padding: '60px', textAlign: 'center' }} role="status">
+        Checking your team session…
+      </div>
+    );
+  }
+
+  if (!authenticated) {
+    return (
+      <div style={{ minHeight: '60vh', display: 'grid', placeItems: 'center', padding: '40px 16px' }}>
+        <div
+          role="alert"
+          style={{ maxWidth: '440px', width: '100%', textAlign: 'center', background: '#fff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '32px' }}
+        >
+          <h1 style={{ fontSize: '20px', margin: '0 0 8px' }}>Sign-In Required</h1>
+          <p style={{ fontSize: '13px', color: '#64748b', margin: '0 0 18px' }}>
+            Please sign in with your executive team credentials to access the management portal.
+          </p>
+          <Link href="/team/login" style={{ display: 'inline-block', padding: '10px 18px', background: '#2563EB', color: '#fff', borderRadius: '8px', fontSize: '13px', fontWeight: '700', textDecoration: 'none' }}>
+            Go to Team Sign-In
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div style={{ minHeight: '90vh', background: '#F1F5F9', display: 'flex', flexDirection: 'column' }}>
@@ -249,17 +285,6 @@ export default function TeamMemberPortalPage() {
           )}
         </div>
       </header>
-
-      {!authenticated && (
-        <div style={{ background: '#FEF3C7', borderBottom: '1px solid #FCD34D', color: '#92400E', padding: '10px 24px', fontSize: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-          <span>
-            <strong>Read-Only Demo Preview:</strong> Viewing public executive summary. Sign in via Team Member Login to save edits or update notifications.
-          </span>
-          <Link href="/team/login" style={{ color: '#1D4ED8', fontWeight: '700', textDecoration: 'underline' }}>
-            Executive Sign In →
-          </Link>
-        </div>
-      )}
 
       {authNotice && (
         <div style={{ background: '#FEE2E2', borderBottom: '1px solid #FCA5A5', color: '#991B1B', padding: '10px 24px', fontSize: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>

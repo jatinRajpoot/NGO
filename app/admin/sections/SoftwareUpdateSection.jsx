@@ -13,6 +13,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import './admin-system.css';
+import { adminFetch } from '../../lib/admin-fetch';
 
 const TABS = [
   { id: 'software-data', label: 'Software Data' },
@@ -40,14 +41,20 @@ const FIELD_DEFINITIONS = {
     { key: 'footerText', label: 'Footer Attribution Text' },
   ],
   'payment-api': [
-    { key: 'activeGateway', label: 'Default Active Gateway (phonepe / razorpay)' },
+    { key: 'activeGateway', label: 'Default Active Gateway (phonepe / razorpay / payu)' },
     { key: 'phonePeEnabled', label: 'Enable PhonePe Gateway', type: 'checkbox' },
-    { key: 'phonePeMode', label: 'PhonePe Environment (sandbox / production)' },
+    { key: 'phonePeMode', label: 'PhonePe Mode (Sandbox / Live)' },
     { key: 'phonePeMerchantId', label: 'PhonePe Merchant ID' },
     { key: 'phonePeSaltIndex', label: 'PhonePe Salt Index' },
+    { key: 'phonePeSaltKey', label: 'PhonePe Salt Key' },
     { key: 'razorpayEnabled', label: 'Enable Razorpay Gateway', type: 'checkbox' },
-    { key: 'razorpayMode', label: 'Razorpay Mode (test / live)' },
+    { key: 'razorpayMode', label: 'Razorpay Mode (Sandbox / Live)' },
     { key: 'razorpayKeyId', label: 'Razorpay Key ID' },
+    { key: 'razorpayKeySecret', label: 'Razorpay Key Secret' },
+    { key: 'payuEnabled', label: 'Enable PayU Money Gateway', type: 'checkbox' },
+    { key: 'payuMode', label: 'PayU Money Mode (Sandbox / Live)' },
+    { key: 'payuMerchantKey', label: 'PayU Money Merchant / Key ID' },
+    { key: 'payuSalt', label: 'PayU Money Salt' },
     { key: 'manualUpiEnabled', label: 'Enable Manual UPI / UTR Option', type: 'checkbox' },
     { key: 'upiId', label: 'Official Foundation UPI ID' },
   ],
@@ -113,6 +120,8 @@ export default function SoftwareUpdateSection({
   const [sectionData, setSectionData] = useState(initialData || {});
   const [sectionLoading, setSectionLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [loadedTab, setLoadedTab] = useState(initialData ? activeTab : null);
+  const [loadError, setLoadError] = useState('');
 
   // Reset website state
   const [resetPhrase, setResetPhrase] = useState('');
@@ -121,7 +130,7 @@ export default function SoftwareUpdateSection({
   const checkUnlockStatus = useCallback(async () => {
     setStatusLoading(true);
     try {
-      const res = await fetch('/api/admin/software/unlock/', { cache: 'no-store' });
+      const res = await adminFetch('/api/admin/software/unlock/', { cache: 'no-store' });
       const json = await res.json();
       if (res.ok && json.ok) {
         setUnlocked(Boolean(json.unlocked));
@@ -139,20 +148,32 @@ export default function SoftwareUpdateSection({
     async (tabId) => {
       if (!unlocked) return;
       setSectionLoading(true);
+      setLoadError('');
       try {
-        const res = await fetch(`/api/admin/software/${encodeURIComponent(tabId)}/`, {
+        const res = await adminFetch(`/api/admin/software/${encodeURIComponent(tabId)}/`, {
           cache: 'no-store',
         });
         if (res.status === 403) {
           setUnlocked(false);
+          setLoadedTab(null);
           return;
         }
         const json = await res.json();
         if (res.ok && json.ok) {
           setSectionData(json.data || {});
+          setLoadedTab(tabId);
+        } else {
+          setSectionData({});
+          setLoadedTab(null);
+          setLoadError(json?.error || res.error || 'Could not load these settings. No saved data is shown — retry before saving.');
         }
-      } catch {}
-      setSectionLoading(false);
+      } catch {
+        setSectionData({});
+        setLoadedTab(null);
+        setLoadError('Could not load these settings. Please retry before saving.');
+      } finally {
+        setSectionLoading(false);
+      }
     },
     [unlocked]
   );
@@ -178,7 +199,7 @@ export default function SoftwareUpdateSection({
         ? { panelPassword }
         : { action: 'setup', newPassword: panelPassword };
 
-      const res = await fetch('/api/admin/software/unlock/', {
+      const res = await adminFetch('/api/admin/software/unlock/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -201,16 +222,20 @@ export default function SoftwareUpdateSection({
   };
 
   const handleLock = async () => {
-    await fetch('/api/admin/software/unlock/', { method: 'DELETE' }).catch(() => {});
+    await adminFetch('/api/admin/software/unlock/', { method: 'DELETE' }).catch(() => { /* best-effort panel lock; adminFetch already resolves on failure */ });
     setUnlocked(false);
     notify?.('Software Update panel locked.');
   };
 
   const handleSaveSection = async (e) => {
     e.preventDefault();
+    if (loadedTab !== activeTab || loadError) {
+      notify?.('Settings for this tab have not loaded successfully. Retry loading before saving.');
+      return;
+    }
     setSaving(true);
     try {
-      const res = await fetch(`/api/admin/software/${encodeURIComponent(activeTab)}/`, {
+      const res = await adminFetch(`/api/admin/software/${encodeURIComponent(activeTab)}/`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(sectionData),
@@ -238,7 +263,7 @@ export default function SoftwareUpdateSection({
     e.preventDefault();
     setSaving(true);
     try {
-      const res = await fetch('/api/admin/software/reset-website/', {
+      const res = await adminFetch('/api/admin/software/reset-website/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ confirmationText: resetPhrase, targets: resetTargets }),
@@ -404,6 +429,30 @@ export default function SoftwareUpdateSection({
           </div>
 
           <div className="admin-card" style={{ padding: 24 }}>
+            {loadError && (
+              <div
+                role="alert"
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: 10,
+                  marginBottom: 16,
+                  padding: '10px 12px',
+                  borderRadius: 8,
+                  background: '#fef2f2',
+                  border: '1px solid #fecaca',
+                  color: '#991b1b',
+                  fontSize: 13,
+                }}
+              >
+                <span>{loadError}</span>
+                <button type="button" className="admin-btn-ghost" onClick={() => loadSectionData(activeTab)} disabled={sectionLoading}>
+                  <RefreshCw size={14} /> Retry
+                </button>
+              </div>
+            )}
             {sectionLoading ? (
               <div style={{ padding: 36, textAlign: 'center' }}>
                 <Loader2 size={24} className="spin" />
@@ -469,7 +518,7 @@ export default function SoftwareUpdateSection({
                   type="submit"
                   className="admin-btn-danger"
                   style={{ marginTop: 16 }}
-                  disabled={saving}
+                  disabled={saving || loadedTab !== activeTab || Boolean(loadError)}
                 >
                   {saving ? <Loader2 size={14} className="spin" /> : <RefreshCw size={14} />} Execute
                   Selected Reset
@@ -477,6 +526,79 @@ export default function SoftwareUpdateSection({
               </form>
             ) : (
               <form onSubmit={handleSaveSection}>
+                {activeTab === 'payment-api' && (
+                  <div style={{ marginBottom: 20 }}>
+                    <h3 style={{ margin: '0 0 4px', fontSize: 15 }}>Multiple Payment Gateways</h3>
+                    <p style={{ margin: '0 0 12px', fontSize: 12, color: '#64748b' }}>
+                      Configure PhonePe, Razorpay and PayU Money. Select the Active Gateway used for checkout; changes save with the Payment API tab below.
+                    </p>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 12, marginBottom: 14 }}>
+                      {[
+                        { id: 'phonepe', name: 'PhonePe', enabledKey: 'phonePeEnabled', modeKey: 'phonePeMode', keyIdKey: 'phonePeMerchantId', keyIdLabel: 'Merchant ID', webhook: '/api/payments/phonepe/webhook/' },
+                        { id: 'razorpay', name: 'Razorpay', enabledKey: 'razorpayEnabled', modeKey: 'razorpayMode', keyIdKey: 'razorpayKeyId', keyIdLabel: 'Key ID', webhook: '/api/payments/razorpay/webhook/' },
+                        { id: 'payu', name: 'PayU Money', enabledKey: 'payuEnabled', modeKey: 'payuMode', keyIdKey: 'payuMerchantKey', keyIdLabel: 'Merchant / Key ID', webhook: '/api/payments/payu/webhook/' },
+                      ].map((gw) => {
+                        const isActive = String(sectionData.activeGateway || '').toLowerCase() === gw.id;
+                        const enabled = Boolean(sectionData[gw.enabledKey]);
+                        const origin = typeof window !== 'undefined' ? window.location.origin : '';
+                        return (
+                          <div key={gw.id} style={{ border: isActive ? '2px solid #059669' : '1px solid #e2e8f0', borderRadius: 12, padding: 14, background: '#fff' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                              <strong style={{ fontSize: 14 }}>{gw.name}</strong>
+                              <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 999, background: enabled ? '#dcfce7' : '#f1f5f9', color: enabled ? '#15803d' : '#64748b' }}>
+                                {enabled ? 'Enabled' : 'Disabled'}
+                              </span>
+                            </div>
+                            <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 600, marginBottom: 10 }}>
+                              <input
+                                type="radio"
+                                name="active-gateway"
+                                checked={isActive}
+                                onChange={() => setSectionData((prev) => ({ ...prev, activeGateway: gw.id }))}
+                              />
+                              Set as Active Gateway
+                            </label>
+                            <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 600, marginBottom: 10 }}>
+                              <input
+                                type="checkbox"
+                                checked={enabled}
+                                onChange={(e) => setSectionData((prev) => ({ ...prev, [gw.enabledKey]: e.target.checked }))}
+                              />
+                              Enable {gw.name}
+                            </label>
+                            <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 8 }}>
+                              {gw.keyIdLabel}
+                              <input
+                                type="text"
+                                className="admin-input"
+                                style={{ marginTop: 4 }}
+                                value={sectionData[gw.keyIdKey] ?? ''}
+                                onChange={(e) => setSectionData((prev) => ({ ...prev, [gw.keyIdKey]: e.target.value }))}
+                                placeholder={`${gw.name} ${gw.keyIdLabel}`}
+                              />
+                            </label>
+                            <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 8 }}>
+                              Mode
+                              <select
+                                className="admin-input"
+                                style={{ marginTop: 4 }}
+                                value={String(sectionData[gw.modeKey] || 'sandbox').toLowerCase() === 'live' || String(sectionData[gw.modeKey] || '').toLowerCase() === 'production' ? 'live' : 'sandbox'}
+                                onChange={(e) => setSectionData((prev) => ({ ...prev, [gw.modeKey]: e.target.value }))}
+                              >
+                                <option value="sandbox">Sandbox</option>
+                                <option value="live">Live</option>
+                              </select>
+                            </label>
+                            <div style={{ fontSize: 11, color: '#64748b' }}>
+                              <span style={{ fontWeight: 700 }}>Webhook URL:</span>{' '}
+                              <code style={{ wordBreak: 'break-all' }}>{origin}{gw.webhook}</code>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
                 <div
                   style={{
                     display: 'grid',
@@ -544,7 +666,7 @@ export default function SoftwareUpdateSection({
                 </div>
 
                 <div style={{ marginTop: 22, display: 'flex', justifyContent: 'flex-end' }}>
-                  <button type="submit" className="admin-btn-primary" disabled={saving}>
+                  <button type="submit" className="admin-btn-primary" disabled={saving || loadedTab !== activeTab || Boolean(loadError)}>
                     {saving ? <Loader2 size={14} className="spin" /> : <Save size={14} />} Save{' '}
                     {TABS.find((t) => t.id === activeTab)?.label}
                   </button>

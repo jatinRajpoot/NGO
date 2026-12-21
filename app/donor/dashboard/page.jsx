@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -36,6 +36,8 @@ export default function DonorDashboardPage() {
   const router = useRouter();
   const [donor, setDonor] = useState(defaultDonors[0]);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [authChecked, setAuthChecked] = useState(false);
+  const [logoutError, setLogoutError] = useState('');
   const [activeTab, setActiveTab] = useState('overview');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -78,6 +80,8 @@ export default function DonorDashboardPage() {
   const [recDay, setRecDay] = useState('1st of every month');
   const [recMethod, setRecMethod] = useState('UPI Autopay (GPay/PhonePe)');
   const [recSuccess, setRecSuccess] = useState(false);
+  const [recSubmitting, setRecSubmitting] = useState(false);
+  const recSubmittingRef = useRef(false);
 
   // Auto Deduction Simulation (Feature 12)
   const [autoDebitSuccess, setAutoDebitSuccess] = useState('');
@@ -136,22 +140,31 @@ export default function DonorDashboardPage() {
               pin: data.donor.pin || '',
               profileBio: data.donor.profileBio || '',
             });
+            setAuthChecked(true);
             return;
           }
         }
         setIsAuthenticated(false);
+        if (active) setAuthChecked(true);
       })
       .catch(() => {
-        if (active) setIsAuthenticated(false);
+        if (active) { setIsAuthenticated(false); setAuthChecked(true); }
       });
     return () => { active = false; };
   }, []);
 
   async function handleLogout() {
+    setLogoutError('');
     try {
-      await fetch('/api/donor/logout/', { method: 'POST' });
+      const res = await fetch('/api/donor/logout/', { method: 'POST' });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setLogoutError(data?.error || 'Sign-out failed. Please try again.');
+        return;
+      }
     } catch {
-      // Ignore
+      setLogoutError('Network error signing out. Please try again.');
+      return;
     }
     router.push('/donor/login');
   }
@@ -317,6 +330,7 @@ export default function DonorDashboardPage() {
 
   async function handleSetupRecurring(e) {
     e.preventDefault();
+    if (recSubmittingRef.current) return;
     setSubError('');
     if (!isAuthenticated) {
       setSubError('Please sign in with your donor account to create a server-backed demo mandate.');
@@ -328,6 +342,11 @@ export default function DonorDashboardPage() {
       return;
     }
 
+    recSubmittingRef.current = true;
+    setRecSubmitting(true);
+    const idempotencyKey = (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function')
+      ? `sub-${crypto.randomUUID()}`
+      : `sub-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
     try {
       const res = await fetch('/api/donor/subscriptions/', {
         method: 'POST',
@@ -337,6 +356,7 @@ export default function DonorDashboardPage() {
           amount: numeric,
           billingDay: recDay,
           paymentMethod: `${recMethod} (Demo Mandate)`,
+          idempotencyKey,
         }),
       });
       const data = await res.json();
@@ -352,6 +372,9 @@ export default function DonorDashboardPage() {
       setTimeout(() => setRecSuccess(false), 5000);
     } catch {
       setSubError('Network error creating mandate.');
+    } finally {
+      recSubmittingRef.current = false;
+      setRecSubmitting(false);
     }
   }
 
@@ -497,8 +520,49 @@ export default function DonorDashboardPage() {
 
 
   const donations = donor.donations || [];
-  const verifiedDonations = donations.filter((d) => d.status === 'Verified' && (d.receiptNo || d.id?.startsWith('GSDD-REC-')));
+  const verifiedDonations = donations.filter((d) => d.status === 'Verified' && (d.receiptNo || d.id?.startsWith('GSDD-REC-')) && !d.isDemoSample && !d.isSandbox);
+  const verifiedTotal = verifiedDonations.reduce((sum, d) => sum + Number(d.amount || 0), 0);
+  const taxRowsByFy = verifiedDonations.reduce((acc, d) => {
+    const date = new Date(d.date || d.createdAt || '');
+    if (Number.isNaN(date.getTime())) return acc;
+    const fyStart = date.getMonth() >= 3 ? date.getFullYear() : date.getFullYear() - 1;
+    const label = `FY ${fyStart}-${String(fyStart + 1).slice(2)}`;
+    acc[label] = (acc[label] || 0) + Number(d.amount || 0);
+    return acc;
+  }, {});
+  const taxRows = Object.entries(taxRowsByFy).sort(([a], [b]) => a.localeCompare(b));
+  const nowForFy = new Date();
+  const currentFyStart = nowForFy.getMonth() >= 3 ? nowForFy.getFullYear() : nowForFy.getFullYear() - 1;
+  const currentFyLabel = `FY ${currentFyStart}-${String(currentFyStart + 1).slice(2)}`;
+  const assessmentYearLabel = `${currentFyStart + 1}-${String(currentFyStart + 2).slice(2)}`;
   const upiPaymentUri = `upi://pay?pa=${donorTaxDetails.bankAccount.upiId}&pn=GSDD%20FOUNDATION&am=${parseInt(amount, 10) || 2500}&cu=INR&tn=${encodeURIComponent(`Donation ${selectedProgram}`)}`;
+
+  if (!authChecked) {
+    return (
+      <div style={{ padding: '60px', textAlign: 'center' }} role="status">
+        Checking your donor session…
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <div style={{ minHeight: '60vh', display: 'grid', placeItems: 'center', padding: '40px 16px' }}>
+        <div
+          role="alert"
+          style={{ maxWidth: '440px', width: '100%', textAlign: 'center', background: '#fff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '32px' }}
+        >
+          <h1 style={{ fontSize: '20px', margin: '0 0 8px' }}>Sign-In Required</h1>
+          <p style={{ fontSize: '13px', color: '#64748b', margin: '0 0 18px' }}>
+            Please sign in with your donor account to view your dashboard, receipts, and tax certificate.
+          </p>
+          <Link href="/donor/login" className="button button-blue" style={{ padding: '10px 18px' }}>
+            Go to Donor Sign-In
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="donor-dashboard-layout">
@@ -600,12 +664,9 @@ export default function DonorDashboardPage() {
           </div>
         </div>
 
-        {!isAuthenticated && (
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', padding: '12px 16px', background: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: '8px', marginBottom: '16px', fontSize: '13px', color: '#92400E' }} role="status">
-            <span><strong>Demo Preview Mode:</strong> Sign in with your donor account to save profile changes, submit donations, or manage pledges on the server.</span>
-            <Link href="/donor/login" className="button button-blue" style={{ padding: '6px 14px', fontSize: '12px' }}>
-              Sign In Now
-            </Link>
+        {logoutError && (
+          <div style={{ padding: '12px 16px', background: '#FEF2F2', border: '1px solid #FECACA', borderRadius: '8px', marginBottom: '16px', fontSize: '13px', color: '#991B1B' }} role="alert">
+            {logoutError}
           </div>
         )}
 
@@ -628,7 +689,7 @@ export default function DonorDashboardPage() {
                   <Receipt size={24} />
                 </div>
                 <div className="donor-stat-info">
-                  <span className="stat-amount">{donor.donationCount || 0}</span>
+                  <span className="stat-amount">{verifiedDonations.length}</span>
                   <span className="stat-title">Tax Receipts Issued</span>
                 </div>
               </div>
@@ -639,7 +700,7 @@ export default function DonorDashboardPage() {
                 </div>
                 <div className="donor-stat-info">
                   <span className="stat-amount">
-                    ₹{formatINR(Math.round((donor.totalDonated || 0) * 0.5))}
+                    ₹{formatINR(Math.round(verifiedTotal * 0.5))}
                   </span>
                   <span className="stat-title">80G Tax Deductible Amount</span>
                 </div>
@@ -741,7 +802,7 @@ export default function DonorDashboardPage() {
                   </thead>
                   <tbody>
                     {(donor.donations || []).slice(0, 4).map((d) => {
-                      const isVerified = d.status === 'Verified' && (d.receiptNo || d.id?.startsWith('GSDD-REC-'));
+                      const isVerified = d.status === 'Verified' && (d.receiptNo || d.id?.startsWith('GSDD-REC-')) && !d.isDemoSample && !d.isSandbox;
                       const displayCode = d.receiptNo || d.trackingId || d.id;
                       return (
                       <tr key={d.id}>
@@ -1071,7 +1132,7 @@ export default function DonorDashboardPage() {
                 >
                   <ShieldCheck size={20} />
                   <span>
-                    <strong>80G Compliance Verified:</strong> Your PAN ({donor.pan}) is synced with the foundation's annual Form 10BD electronic return filed with the Income Tax Department.
+                    <strong>80G Receipts:</strong> Your PAN ({donor.pan || 'not on file'}) is recorded for verified donation receipts. Only verified donations with an issued receipt are included in your annual 80G totals.
                   </span>
                 </div>
               </div>
@@ -1229,7 +1290,7 @@ export default function DonorDashboardPage() {
                 >
                   <ShieldCheck size={18} />
                   <span>
-                    Tax Deduction Benefit: <strong>₹{formatINR(Math.round((parseInt(amount, 10) || 0) * 0.5))}</strong> will be 50% deductible under Section 80G for FY 2025-26.
+                    Tax Deduction Benefit: <strong>₹{formatINR(Math.round((parseInt(amount, 10) || 0) * 0.5))}</strong> will be 50% deductible under Section 80G for {currentFyLabel}.
                   </span>
                 </div>
               </div>
@@ -1433,7 +1494,7 @@ export default function DonorDashboardPage() {
                 <div>
                   <span style={{ fontSize: '12px', color: '#64748B' }}>VERIFIED CONTRIBUTION TOTAL</span>
                   <div style={{ fontSize: '20px', fontWeight: '800', color: '#16A34A' }}>
-                    ₹{formatINR(donor.totalDonated || 0)}
+                    ₹{formatINR(verifiedTotal)}
                   </div>
                 </div>
                 <div>
@@ -1457,7 +1518,7 @@ export default function DonorDashboardPage() {
                 </thead>
                 <tbody>
                   {donations.map((d) => {
-                    const isVerified = d.status === 'Verified' && (d.receiptNo || d.id?.startsWith('GSDD-REC-'));
+                    const isVerified = d.status === 'Verified' && (d.receiptNo || d.id?.startsWith('GSDD-REC-')) && !d.isDemoSample && !d.isSandbox;
                     const displayCode = d.receiptNo || d.trackingId || d.id;
                     return (
                       <tr key={d.id}>
@@ -1584,7 +1645,7 @@ export default function DonorDashboardPage() {
                       return true;
                     })
                     .map((d) => {
-                      const isVerified = d.status === 'Verified' && (d.receiptNo || d.id?.startsWith('GSDD-REC-'));
+                      const isVerified = d.status === 'Verified' && (d.receiptNo || d.id?.startsWith('GSDD-REC-')) && !d.isDemoSample && !d.isSandbox;
                       const displayCode = d.receiptNo || d.trackingId || d.id;
                       return (
                         <tr key={d.id}>
@@ -1892,10 +1953,11 @@ export default function DonorDashboardPage() {
 
               <button
                 type="submit"
+                disabled={recSubmitting}
                 className="button button-gold"
-                style={{ padding: '12px 28px', fontSize: '14px', fontWeight: '800' }}
+                style={{ padding: '12px 28px', fontSize: '14px', fontWeight: '800', opacity: recSubmitting ? 0.65 : 1 }}
               >
-                Set Up Monthly Recurring Pledge (₹{recAmount}/mo)
+                {recSubmitting ? 'Creating Mandate…' : `Set Up Monthly Recurring Pledge (₹${recAmount}/mo)`}
               </button>
             </form>
           </div>
@@ -1933,13 +1995,13 @@ export default function DonorDashboardPage() {
                   <p className="receipt-org-sub">
                     Head Office: 24 Netaji Subhash Road, Fairley Place, Kolkata, West Bengal - 700001
                   </p>
-                  <span className="receipt-title-badge">ANNUAL SECTION 80G DONATION CERTIFICATE (FY 2025-26)</span>
+                  <span className="receipt-title-badge">ANNUAL SECTION 80G DONATION CERTIFICATE ({currentFyLabel})</span>
                 </div>
 
                 <div className="receipt-statutory-row">
                   <span><strong>NGO PAN:</strong> {donorTaxDetails.panNumber}</span>
                   <span><strong>80G Approval No:</strong> {donorTaxDetails.section80GNumber}</span>
-                  <span><strong>Assessment Year:</strong> 2026-27</span>
+                  <span><strong>Assessment Year:</strong> {assessmentYearLabel}</span>
                 </div>
 
                 <div className="receipt-detail-grid">
@@ -1971,20 +2033,30 @@ export default function DonorDashboardPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    <tr>
-                      <td style={{ fontWeight: '700' }}>FY 2025 - 2026</td>
-                      <td style={{ fontWeight: '800', color: '#0F172A', fontSize: '14px' }}>
-                        ₹{formatINR(donor.totalDonated || 0)}
-                      </td>
-                      <td style={{ fontWeight: '800', color: '#15803D', fontSize: '14px' }}>
-                        ₹{formatINR(Math.round((donor.totalDonated || 0) * 0.5))}
-                      </td>
-                      <td>
-                        <span className="status-verified">
-                          <CheckCircle2 size={12} /> Form 10BD Uploaded
-                        </span>
-                      </td>
-                    </tr>
+                    {taxRows.length === 0 ? (
+                      <tr>
+                        <td colSpan={4} style={{ textAlign: 'center', color: '#64748B' }}>
+                          No verified donations with an issued receipt in {currentFyLabel} yet.
+                        </td>
+                      </tr>
+                    ) : (
+                      taxRows.map(([fyLabel, fyTotal]) => (
+                        <tr key={fyLabel}>
+                          <td style={{ fontWeight: '700' }}>{fyLabel}</td>
+                          <td style={{ fontWeight: '800', color: '#0F172A', fontSize: '14px' }}>
+                            ₹{formatINR(fyTotal)}
+                          </td>
+                          <td style={{ fontWeight: '800', color: '#15803D', fontSize: '14px' }}>
+                            ₹{formatINR(Math.round(fyTotal * 0.5))}
+                          </td>
+                          <td>
+                            <span className="status-verified">
+                              <CheckCircle2 size={12} /> Receipt(s) issued
+                            </span>
+                          </td>
+                        </tr>
+                      ))
+                    )}
                   </tbody>
                 </table>
                 </div>

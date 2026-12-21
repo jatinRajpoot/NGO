@@ -40,7 +40,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, readdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { Storage } from '@google-cloud/storage';
-import { getCached, invalidateCache, makeCacheKey, setCached } from './read-cache.js';
+import { getCached, getCacheEpoch, invalidateCache, makeCacheKey, READ_CACHE_TTL_MS, setCached } from './read-cache.js';
 
 const MANIFEST_FILENAME = 'manifest.json';
 const MANIFEST_CONTENT_TYPE = 'application/json';
@@ -385,6 +385,7 @@ async function mutateManifestGcs(bucket, mutateFn) {
     }
 
     try {
+      invalidateGalleryPhotoCache();
       await bucket.file(MANIFEST_FILENAME).save(JSON.stringify(updatedManifest, null, 2), {
         contentType: MANIFEST_CONTENT_TYPE,
         resumable: false,
@@ -431,6 +432,7 @@ async function writeLocalManifestAtomic(dataDir, manifest) {
   const payload = JSON.stringify(manifest, null, 2);
 
   try {
+    invalidateGalleryPhotoCache();
     await writeFile(tempPath, payload, 'utf8');
     await rename(tempPath, manifestPath);
     invalidateGalleryPhotoCache();
@@ -568,6 +570,7 @@ export async function listGalleryPhotos() {
   const cacheKey = galleryListCacheKey();
   const cached = getCached(cacheKey);
   if (cached !== undefined) return cached;
+  const epochBeforeRead = getCacheEpoch(cacheKey);
   let manifest;
 
   if (isProductionWithoutBucket()) {
@@ -619,7 +622,7 @@ export async function listGalleryPhotos() {
   });
 
   const result = allPhotos.map(({ id, src, alt, date }) => ({ id, src, alt, date }));
-  setCached(cacheKey, result);
+  setCached(cacheKey, result, READ_CACHE_TTL_MS, epochBeforeRead);
   return result;
 }
 
@@ -990,27 +993,30 @@ export async function updateGalleryPhoto({ id, alt, date, buffer, contentType, e
 
   const bucket = getBucket();
   if (bucket) {
-    return mutateManifestGcs(bucket, async (currentManifest) => {
+    const mutated = await mutateManifestGcs(bucket, async (currentManifest) => {
       const uploadedList = Array.isArray(currentManifest.uploaded) ? [...currentManifest.uploaded] : [];
       const matchIndex = findUploadedIndex(uploadedList, normalizedId);
 
       if (matchIndex !== -1) {
         const existing = uploadedList[matchIndex];
+        const existingFilename = sanitizeStoredFilename(existing.filename);
         let filename = existing.filename;
         let oldFilenameToDelete = null;
 
         if (rawBuffer) {
-          const newFilename = `${existing.id}.${cleanExtension}`;
+          const safeStem = existingFilename ? uploadedStem(existingFilename) : String(existing.id || '').replace(/[^A-Za-z0-9_-]/g, '');
+          if (!safeStem) throw new Error('Invalid stored gallery image reference');
+          const newFilename = `${safeStem}.${cleanExtension}`;
           const file = bucket.file(newFilename);
           await file.save(rawBuffer, {
             contentType: canonicalContentType,
             resumable: false,
             metadata: { cacheControl: 'no-store, max-age=0, must-revalidate' },
           });
-          if (newFilename !== existing.filename) {
-            oldFilenameToDelete = existing.filename;
-            filename = newFilename;
+          if (existingFilename && newFilename !== existingFilename) {
+            oldFilenameToDelete = existingFilename;
           }
+          filename = newFilename;
         }
 
         const updatedRecord = {
@@ -1026,16 +1032,6 @@ export async function updateGalleryPhoto({ id, alt, date, buffer, contentType, e
 
         uploadedList[matchIndex] = updatedRecord;
 
-        if (oldFilenameToDelete) {
-          try {
-            await bucket.file(oldFilenameToDelete).delete({ ignoreNotFound: true });
-          } catch (cleanupErr) {
-            if (!isNotFoundError(cleanupErr)) {
-              console.error('Gallery: failed to clean up superseded image object', cleanupErr);
-            }
-          }
-        }
-
         const resultPhoto = {
           id: existing.id,
           src: updatedRecord.src,
@@ -1045,7 +1041,7 @@ export async function updateGalleryPhoto({ id, alt, date, buffer, contentType, e
 
         return {
           updatedManifest: { ...currentManifest, uploaded: uploadedList },
-          result: resultPhoto,
+          result: { ...resultPhoto, _oldFilenameToDelete: oldFilenameToDelete },
         };
       }
 
@@ -1082,6 +1078,19 @@ export async function updateGalleryPhoto({ id, alt, date, buffer, contentType, e
 
       return { updatedManifest: currentManifest, result: null };
     });
+    // Delete the superseded object only AFTER the manifest CAS commit succeeds.
+    if (mutated && mutated._oldFilenameToDelete) {
+      try {
+        await bucket.file(mutated._oldFilenameToDelete).delete({ ignoreNotFound: true });
+      } catch (cleanupErr) {
+        if (!isNotFoundError(cleanupErr)) {
+          console.error('Gallery: failed to clean up superseded image object', cleanupErr);
+        }
+      }
+    }
+    if (!mutated) return null;
+    const { _oldFilenameToDelete, ...resultPhoto } = mutated;
+    return resultPhoto;
   } else {
     return withLocalLock(async () => {
       const dataDir = getLocalDataDir();
@@ -1092,18 +1101,23 @@ export async function updateGalleryPhoto({ id, alt, date, buffer, contentType, e
 
       if (matchIndex !== -1) {
         const existing = uploadedList[matchIndex];
+        const existingFilename = sanitizeStoredFilename(existing.filename);
         let filename = existing.filename;
         let oldFilenameToDelete = null;
 
         if (rawBuffer) {
-          const newFilename = `${existing.id}.${cleanExtension}`;
+          const safeStem = existingFilename ? uploadedStem(existingFilename) : String(existing.id || '').replace(/[^A-Za-z0-9_-]/g, '');
+          if (!safeStem) throw new Error('Invalid stored gallery image reference');
+          const newFilename = `${safeStem}.${cleanExtension}`;
           const targetFilePath = path.join(dataDir, newFilename);
           const tempFilePath = path.join(dataDir, `${newFilename}.tmp.${randomUUID()}`);
           await writeFile(tempFilePath, rawBuffer);
           await rename(tempFilePath, targetFilePath);
 
-          if (newFilename !== existing.filename) {
-            oldFilenameToDelete = path.join(dataDir, existing.filename);
+          if (existingFilename && newFilename !== existingFilename) {
+            oldFilenameToDelete = path.join(dataDir, existingFilename);
+            filename = newFilename;
+          } else {
             filename = newFilename;
           }
         }

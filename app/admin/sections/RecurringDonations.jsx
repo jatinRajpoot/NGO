@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Download, Eye, Play, PauseCircle, CheckCircle2, Loader2 } from 'lucide-react';
+import { adminFetch } from '../../lib/admin-fetch';
 
 export default function RecurringDonations({ notify }) {
   const [mandates, setMandates] = useState([]);
@@ -11,7 +12,7 @@ export default function RecurringDonations({ notify }) {
   const loadMandates = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/admin/autopay/', { cache: 'no-store' });
+      const res = await adminFetch('/api/admin/autopay/', { cache: 'no-store' });
       const json = await res.json();
       if (res.ok && json.ok) {
         setMandates(json.mandates || []);
@@ -25,7 +26,7 @@ export default function RecurringDonations({ notify }) {
   }, [loadMandates]);
 
   const toggleStatus = async (m, nextStatus) => {
-    const res = await fetch('/api/admin/autopay/', {
+    const res = await adminFetch('/api/admin/autopay/', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id: m.id, status: nextStatus }),
@@ -35,12 +36,12 @@ export default function RecurringDonations({ notify }) {
       notify?.(`AutoPay mandate ${m.mandateRef} marked ${nextStatus}.`);
     } else {
       const data = await res.json().catch(() => ({}));
-      notify?.(data.error || 'Mandate update failed.');
+      notify?.(data.error || res.error || 'Mandate update failed.');
     }
   };
 
   const triggerCycle = async (m) => {
-    const res = await fetch('/api/admin/autopay/', {
+    const res = await adminFetch('/api/admin/autopay/', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id: m.id }),
@@ -48,6 +49,8 @@ export default function RecurringDonations({ notify }) {
     if (res.ok) {
       await loadMandates();
       notify?.(`Recorded recurring debit for ${m.mandateRef}.`);
+    } else {
+      notify?.(res.error || 'Could not record recurring debit.');
     }
   };
 

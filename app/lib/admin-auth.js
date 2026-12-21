@@ -53,6 +53,7 @@
 import { createHash, createHmac, randomBytes, scrypt as scryptCallback, timingSafeEqual } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { createJsonStore } from './json-store.js';
+import { isNeonConfigured } from './neon-db.js';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { cookies } from 'next/headers.js';
@@ -130,6 +131,7 @@ function parsePasswordHash(value) {
 }
 
 let cloudPasswordHash = null;
+let credentialsEpoch = 0;
 let gcsClient = null;
 
 function getGcsBucket() {
@@ -150,13 +152,20 @@ const adminStore = createJsonStore({
   getBucket: getGcsBucket,
   getDirectory: getCredentialsDir,
   filename: name => getGcsBucket() ? name : 'admin-' + name,
+  bypassCache: true,
 });
 
 async function syncCredentialsFromGcs() {
-  if (!getGcsBucket()) return;
+  // Neon-backed deployments sync through the same store (no GCS bucket needed).
+  if (!getGcsBucket() && !isNeonConfigured()) return;
+  const epochBeforeRead = credentialsEpoch;
   const record = await adminStore.read('credentials.json', () => ({}));
-  cloudPasswordHash = parsePasswordHash(record.passwordHash);
-  if (record.passwordHash && !cloudPasswordHash) throw new Error('Invalid stored administrator credentials');
+  const parsed = parsePasswordHash(record.passwordHash);
+  if (record.passwordHash && !parsed) throw new Error('Invalid stored administrator credentials');
+  // Never overwrite a newer in-process password rotation with an older in-flight read.
+  if (credentialsEpoch === epochBeforeRead) {
+    cloudPasswordHash = parsed;
+  }
 }
 
 function getCredentialsDir() {
@@ -166,7 +175,9 @@ function getCredentialsDir() {
         mkdirSync(process.env.ADMIN_DATA_DIR, { recursive: true });
       }
       return process.env.ADMIN_DATA_DIR;
-    } catch {}
+    } catch {
+      // ADMIN_DATA_DIR probe failed; fall through to the .data fallback below.
+    }
   }
   const defaultDir = path.join(process.cwd(), '.data');
   try {
@@ -188,7 +199,7 @@ function getCredentialsDir() {
 }
 
 function getStoredPasswordHash() {
-  if (getGcsBucket()) return cloudPasswordHash;
+  if (getGcsBucket() || isNeonConfigured()) return cloudPasswordHash;
   try {
     const stored = readFileSync(path.join(getCredentialsDir(), 'admin-credentials.json'), 'utf8');
     return parsePasswordHash(JSON.parse(stored.replace(/^\uFEFF/, '')).passwordHash);
@@ -390,6 +401,14 @@ function parseSessionToken(token, config) {
  * @returns {Promise<boolean>}
  */
 export async function verifySession(token) {
+  // Cold instances may not have loaded the cloud/Neon password hash yet;
+  // sync first so fingerprint checks use the current credentials. This
+  // function is already async, so no caller signature changes are needed.
+  try {
+    await syncCredentialsFromGcs();
+  } catch {
+    return false;
+  }
   const config = readConfig();
   if (!config) return false;
   if (typeof token === 'string' && token.startsWith(`${LEGACY_TOKEN_VERSION}.`)) return false;
@@ -701,8 +720,11 @@ export async function updateAdminPassword(oldPassword, newPassword) {
         passwordHash: salt + ':' + hash,
         updatedAt: new Date().toISOString(),
       });
+      credentialsEpoch += 1;
       cloudPasswordHash = { salt, hash };
-      return { ok: true };
+      const baseConfig = readConfig();
+      const sessionToken = baseConfig ? createSession({ ...baseConfig, salt, hash }) : null;
+      return { ok: true, sessionToken };
     });
   } catch (err) {
     console.error('Failed to update admin password', err);

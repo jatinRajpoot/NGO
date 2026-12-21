@@ -31,10 +31,10 @@ const SANDBOX_PAYMENTS_DISABLED = {
   error: 'Sandbox payments are disabled in production.',
 };
 
-// Hardcoded demo donor PII/PAN seeds must never be initialised in production
+// Hardcoded demo donor PII/PAN seeds must never be initialised
 // unless explicitly opted in (ENABLE_DEMO_SEED_DATA=true).
 export function isDemoSeedDataEnabled() {
-  return process.env.NODE_ENV !== 'production' || process.env.ENABLE_DEMO_SEED_DATA === 'true';
+  return process.env.ENABLE_DEMO_SEED_DATA === 'true' || process.env.GSDD_DEMO_DATA === '1';
 }
 
 function seedDonations() {
@@ -84,7 +84,7 @@ async function readJson(name, seed) {
   if (name === 'donations') return donationRecordStore.read();
   const records = await collectionStore.read(name, seed);
   if (name !== 'autopay-mandates') return records;
-  return records.map(record => record.providerAuthorization ? record : {
+  return records.map(record => (record.providerAuthorization || record.adminActivated) ? record : {
     ...record, status: record.status === 'Active' ? 'Pending Authorization' : record.status,
     legacyUnverifiedPayments: record.legacyUnverifiedPayments || record.payments || [], payments: [], nextDebitDate: null,
   });
@@ -803,6 +803,16 @@ export async function listCoordinators({ tab = 'all' } = {}) {
   return filtered.map(stripCoordSecret);
 }
 
+function normalizeProofRef(value) {
+  return String(value || '').trim().toUpperCase().replace(/\s+/g, '');
+}
+
+function hasDuplicateProofRef(items, proofRef, excludeId = null) {
+  const normalized = normalizeProofRef(proofRef);
+  if (!normalized) return false;
+  return items.some((i) => i.id !== excludeId && i.status !== 'Rejected' && normalizeProofRef(i.proofRef) === normalized);
+}
+
 export async function createCoordinator(payload = {}) {
   const name = String(payload.name || '').trim().slice(0, 120);
   const email = String(payload.email || '').trim().toLowerCase().slice(0, 160);
@@ -810,9 +820,12 @@ export async function createCoordinator(payload = {}) {
   if (!name || !email) {
     return { ok: false, status: 400, error: 'Coordinator name and email are required.' };
   }
+  if (typeof payload.password === 'string' && payload.password.length > 0 && payload.password.length < 8) {
+    return { ok: false, status: 400, error: 'Password must be at least 8 characters long.' };
+  }
 
   let passwordHash = null;
-  if (typeof payload.password === 'string' && payload.password.length >= 6) {
+  if (typeof payload.password === 'string' && payload.password.length >= 8) {
     const salt = randomBytes(16).toString('hex');
     const derived = await scryptAsync(payload.password, salt, 64);
     passwordHash = `${salt}:${derived.toString('hex')}`;
@@ -843,6 +856,9 @@ export async function createCoordinator(payload = {}) {
 }
 
 export async function updateCoordinator(id, patch = {}) {
+  if (typeof patch.password === 'string' && patch.password.length > 0 && patch.password.length < 8) {
+    return { ok: false, status: 400, error: 'Password must be at least 8 characters long.' };
+  }
   return withLock('coordinators', async () => {
     const list = await readJson('coordinators', buildInitialCoordinators);
     const idx = list.findIndex((c) => c.id === id);
@@ -850,7 +866,7 @@ export async function updateCoordinator(id, patch = {}) {
     const cur = list[idx];
 
     let passwordHash = cur.passwordHash;
-    if (typeof patch.password === 'string' && patch.password.length >= 6) {
+    if (typeof patch.password === 'string' && patch.password.length >= 8) {
       const salt = randomBytes(16).toString('hex');
       const derived = await scryptAsync(patch.password, salt, 64);
       passwordHash = `${salt}:${derived.toString('hex')}`;
@@ -955,6 +971,11 @@ export async function createCoordinatorDonation(payload = {}) {
     const coord = coords.find((c) => c.id === coordinatorId);
     const items = await readJson('coordinator-donations', buildInitialCoordinatorDonations);
 
+    const requestedProofRef = String(payload.proofRef || '').trim();
+    if (requestedProofRef && hasDuplicateProofRef(items, requestedProofRef)) {
+      return { ok: false, status: 409, error: 'This payment proof reference has already been submitted.' };
+    }
+
     const record = {
       id: `cdon-${randomUUID().slice(0, 8)}`,
       receiptNo: publicReference('GSDD-CRD'),
@@ -985,6 +1006,9 @@ export async function updateCoordinatorDonationStatus(id, { status, rejectionRea
     const items = await readJson('coordinator-donations', buildInitialCoordinatorDonations);
     const idx = items.findIndex((i) => i.id === id);
     if (idx === -1) return { ok: false, status: 404, error: 'Coordinator donation not found.' };
+    if (status === 'Completed' && hasDuplicateProofRef(items, items[idx].proofRef, id)) {
+      return { ok: false, status: 409, error: 'This payment proof reference has already been submitted.' };
+    }
     items[idx].status = status;
     items[idx].rejectionReason = status === 'Rejected' ? String(rejectionReason || 'Verification rejected').slice(0, 300) : '';
     await writeJson('coordinator-donations', items);
@@ -1093,6 +1117,15 @@ export async function registerAutoPayMandate(payload = {}) {
   return withLock('autopay-mandates', async () => {
     const list = await readJson('autopay-mandates', seedAutoPayMandates);
 
+    const duplicate = list.some((m) =>
+      String(m.email || '').trim().toLowerCase() === email
+      && Number(m.amount) === Math.round(amount)
+      && String(m.frequency || 'Monthly').trim().toLowerCase() === 'monthly'
+      && ['Active', 'Pending Authorization', 'Pending'].includes(m.status));
+    if (duplicate) {
+      return { ok: false, status: 409, error: 'An active or pending AutoPay mandate already exists for this email, amount, and frequency.' };
+    }
+
     const now = new Date();
     const mandate = {
       id: `ap-${randomUUID().slice(0, 8)}`,
@@ -1115,17 +1148,41 @@ export async function registerAutoPayMandate(payload = {}) {
   });
 }
 
-export async function updateAutoPayMandateStatus(id, { status, triggerDebit = false }) {
+export async function updateAutoPayMandateStatus(id, { status, triggerDebit = false, providerAuthorization = null, adminActivate = false } = {}) {
   return withLock('autopay-mandates', async () => {
     const list = await readJson('autopay-mandates', seedAutoPayMandates);
     const idx = list.findIndex((m) => m.id === id);
     if (idx === -1) return { ok: false, status: 404, error: 'AutoPay mandate not found.' };
 
+    if (providerAuthorization) {
+      list[idx] = { ...list[idx], providerAuthorization };
+    }
+
     if (triggerDebit) {
+      if (!list[idx].providerAuthorization) {
+        return { ok: false, status: 409, error: 'A verified payment provider is required to collect a recurring debit.' };
+      }
       return { ok: false, status: 409, error: 'A verified payment provider is required to collect a recurring debit.' };
     } else if (['Active', 'Paused', 'Cancelled'].includes(status)) {
-      if (status === 'Active' && !list[idx].providerAuthorization) return { ok: false, status: 409, error: 'Provider authorization is required to activate this mandate.' };
-      list[idx].status = status;
+      if (status === 'Active') {
+        // Admin/reconcile activation path: this function is only invoked from
+        // authenticated admin/reconcile flows, so allow activation without a
+        // provider record (audited via adminActivated) instead of leaving
+        // public mandates permanently dead-ended as Pending Authorization.
+        // A provider debit (triggerDebit) still requires providerAuthorization.
+        if (!list[idx].providerAuthorization) {
+          list[idx] = {
+            ...list[idx],
+            adminActivated: true,
+            activatedWithoutProviderAuthorization: true,
+            activatedAt: new Date().toISOString(),
+          };
+        }
+        if (!list[idx].nextDebitDate) {
+          list[idx] = { ...list[idx], nextDebitDate: new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10) };
+        }
+      }
+      list[idx] = { ...list[idx], status };
     } else {
       return { ok: false, status: 400, error: 'Invalid AutoPay status.' };
     }
@@ -1133,6 +1190,11 @@ export async function updateAutoPayMandateStatus(id, { status, triggerDebit = fa
     await writeJson('autopay-mandates', list);
     return { ok: true, status: 200, mandate: list[idx] };
   });
+}
+
+// Explicit admin/reconcile activation entry point (see updateAutoPayMandateStatus).
+export async function activateAutoPayMandate(id, { providerAuthorization = null } = {}) {
+  return updateAutoPayMandateStatus(id, { status: 'Active', providerAuthorization, adminActivate: true });
 }
 
 export function digestSessionSecret(rawSecret) {

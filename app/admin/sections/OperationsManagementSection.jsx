@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   Video,
@@ -25,6 +25,18 @@ import {
   INTERNSHIP_WORK_MODES,
   PROJECT_CATEGORIES,
 } from '../../lib/operations-constants';
+import { adminFetch, useDebouncedValue } from '../../lib/admin-fetch';
+import ReportExportModal from '../../components/ReportExportModal';
+import { INDIAN_STATES, getDistrictsForState } from '../../lib/geo-data';
+
+const INTERNSHIP_DEPARTMENTS = [
+  { group: 'Administrative', options: ['HR', 'Office Management', 'Data Entry', 'Administration'] },
+  { group: 'Programs & Field Work', options: ['Field Work', 'Community Development', 'Health Programs', 'Education Programs'] },
+  { group: 'Fundraising & Growth', options: ['Fundraising', 'Marketing', 'Social Media', 'Outreach'] },
+  { group: 'Agriculture & Animal Husbandry Support', options: ['Agriculture Support', 'Animal Husbandry Support'] },
+];
+
+const COORDINATOR_TIERS = ['State Coordinator', 'District Coordinator', 'Block Coordinator', 'Panchayat Coordinator', 'General / Office'];
 
 const SUB_MODULES = [
   { id: 'events', label: 'Event Management', icon: Calendar },
@@ -38,10 +50,14 @@ const SUB_MODULES = [
 export default function OperationsManagementSection({ notify }) {
   const [mod, setMod] = useState('events');
   const [loading, setLoading] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [internAll, setInternAll] = useState([]);
+  const [editingInternId, setEditingInternId] = useState(null);
 
   // Videos
   const [videos, setVideos] = useState([]);
   const [videoSearch, setVideoSearch] = useState('');
+  const debouncedVideoSearch = useDebouncedValue(videoSearch, 300);
   const [videoStatus, setVideoStatus] = useState('all');
   const [videoModal, setVideoModal] = useState(false);
   const [videoPreview, setVideoPreview] = useState(null);
@@ -72,15 +88,24 @@ export default function OperationsManagementSection({ notify }) {
   const [internForm, setInternForm] = useState({
     title: '',
     workMode: 'Office',
+    type: 'Offline',
+    category: 'Field Work',
+    department: 'Field Work',
+    skillsRequired: '',
     country: 'India',
     state: 'Bihar',
+    district: 'Araria',
     city: 'Araria',
+    startDate: '',
+    endDate: '',
     duration: '8 Weeks',
+    workingHours: '10:00 AM – 5:00 PM',
     fee: '0',
     seats: '15',
     stipend: 'No',
     stipendAmount: '',
     minQualification: 'Undergraduate / Graduate',
+    ageRange: '18 – 35 years',
     language: 'Hindi / English',
     status: 'Active',
     description: '',
@@ -113,6 +138,9 @@ export default function OperationsManagementSection({ notify }) {
     title: '',
     jobType: 'Full-Time',
     experience: '1–3 Years',
+    coordinatorTier: 'General / Office',
+    state: 'Bihar',
+    district: 'Araria',
     location: 'Araria, Bihar',
     fee: '0',
     status: 'Active',
@@ -133,19 +161,19 @@ export default function OperationsManagementSection({ notify }) {
     description: '',
   });
 
-  const loadCurrent = useCallback(async () => {
+  const loadCurrent = useCallback(async (signal) => {
     setLoading(true);
     try {
       if (mod === 'videos') {
-        const res = await fetch(
-          `/api/admin/operations/videos/?status=${encodeURIComponent(videoStatus)}&search=${encodeURIComponent(videoSearch)}`,
-          { cache: 'no-store' }
+        const res = await adminFetch(
+          `/api/admin/operations/videos/?status=${encodeURIComponent(videoStatus)}&search=${encodeURIComponent(debouncedVideoSearch)}`,
+          { cache: 'no-store', signal }
         );
         const j = await res.json();
         if (j.ok) setVideos(j.videos || []);
       } else if (mod === 'events') {
-        const res = await fetch(`/api/admin/operations/events/?tab=${encodeURIComponent(eventTab)}`, {
-          cache: 'no-store',
+        const res = await adminFetch(`/api/admin/operations/events/?tab=${encodeURIComponent(eventTab)}`, {
+          cache: 'no-store', signal,
         });
         const j = await res.json();
         if (j.ok) {
@@ -153,8 +181,8 @@ export default function OperationsManagementSection({ notify }) {
           else setEvents(j.events || []);
         }
       } else if (mod === 'internships') {
-        const res = await fetch(`/api/admin/operations/internships/?tab=${encodeURIComponent(internTab)}`, {
-          cache: 'no-store',
+        const res = await adminFetch(`/api/admin/operations/internships/?tab=${encodeURIComponent(internTab)}`, {
+          cache: 'no-store', signal,
         });
         const j = await res.json();
         if (j.ok) {
@@ -162,9 +190,9 @@ export default function OperationsManagementSection({ notify }) {
           else setInternships(j.internships || []);
         }
       } else if (mod === 'expenses') {
-        const res = await fetch(
+        const res = await adminFetch(
           `/api/admin/operations/expenses/?category=${encodeURIComponent(expCategory)}&preset=${encodeURIComponent(expPreset)}`,
-          { cache: 'no-store' }
+          { cache: 'no-store', signal }
         );
         const j = await res.json();
         if (j.ok) {
@@ -172,8 +200,8 @@ export default function OperationsManagementSection({ notify }) {
           setExpSelected([]);
         }
       } else if (mod === 'jobs') {
-        const res = await fetch(`/api/admin/operations/jobs/?tab=${encodeURIComponent(jobTab)}`, {
-          cache: 'no-store',
+        const res = await adminFetch(`/api/admin/operations/jobs/?tab=${encodeURIComponent(jobTab)}`, {
+          cache: 'no-store', signal,
         });
         const j = await res.json();
         if (j.ok) {
@@ -181,29 +209,35 @@ export default function OperationsManagementSection({ notify }) {
           else setJobs(j.jobs || []);
         }
       } else if (mod === 'projects') {
-        const res = await fetch(`/api/admin/operations/projects/?tab=${encodeURIComponent(prjTab)}`, {
-          cache: 'no-store',
+        const apiTab = prjTab === 'upcoming' || prjTab === 'submitted' ? 'all' : prjTab;
+        const res = await adminFetch(`/api/admin/operations/projects/?tab=${encodeURIComponent(apiTab)}`, {
+          cache: 'no-store', signal,
         });
         const j = await res.json();
         if (j.ok) setProjects(j.projects || []);
       }
-    } catch {}
-    setLoading(false);
-  }, [mod, videoStatus, videoSearch, eventTab, internTab, expCategory, expPreset, jobTab, prjTab]);
+    } catch {
+      // adminFetch resolves on failure; keep current lists.
+    }
+    if (!signal?.aborted) setLoading(false);
+  }, [mod, videoStatus, debouncedVideoSearch, eventTab, internTab, expCategory, expPreset, jobTab, prjTab]);
 
   useEffect(() => {
-    loadCurrent();
+    const controller = new AbortController();
+    loadCurrent(controller.signal);
+    return () => controller.abort();
   }, [loadCurrent]);
 
   const jsonReq = async (url, method, body, successMsg) => {
-    const res = await fetch(url, {
+    if (method === 'DELETE' && !window.confirm('Delete the selected record(s)? This cannot be undone.')) return false;
+    const res = await adminFetch(url, {
       method,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
     const j = await res.json();
     if (!res.ok || !j.ok) {
-      notify?.(j?.error || 'Action failed.');
+      notify?.(j?.error || res.error || 'Action failed.');
       return false;
     }
     notify?.(successMsg);
@@ -216,7 +250,7 @@ export default function OperationsManagementSection({ notify }) {
     const fd = new FormData();
     Object.entries(expForm).forEach(([k, v]) => fd.append(k, String(v)));
     if (expFile) fd.append('attachment', expFile);
-    const res = await fetch('/api/admin/operations/expenses/', { method: 'POST', body: fd });
+    const res = await adminFetch('/api/admin/operations/expenses/', { method: 'POST', body: fd });
     const j = await res.json();
     if (!res.ok || !j.ok) {
       notify?.(j?.error || 'Could not record expense.');
@@ -227,6 +261,57 @@ export default function OperationsManagementSection({ notify }) {
     await loadCurrent();
     notify?.('Expense recorded.');
   };
+
+  useEffect(() => {
+    if (mod !== 'internships') return undefined;
+    const controller = new AbortController();
+    adminFetch('/api/admin/operations/internships/?tab=all', { cache: 'no-store', signal: controller.signal })
+      .then((r) => r.json())
+      .then((j) => { if (j.ok) setInternAll(j.internships || []); })
+      .catch(() => { /* keep previous KPIs */ });
+    return () => controller.abort();
+  }, [mod]);
+
+  const internKpis = useMemo(() => {
+    const list = internAll.length ? internAll : internships;
+    const by = (s) => list.filter((i) => String(i.status || '').toLowerCase() === s).length;
+    return { total: list.length, active: by('active'), ongoing: by('ongoing'), completed: by('completed'), inactive: by('inactive') };
+  }, [internAll, internships]);
+
+  const displayProjects = useMemo(() => {
+    if (prjTab === 'upcoming') return projects.filter((p) => String(p.status).toLowerCase() === 'upcoming');
+    if (prjTab === 'submitted') return projects.filter((p) => String(p.status).toLowerCase() === 'submitted');
+    return projects;
+  }, [projects, prjTab]);
+
+  const projectSummary = useMemo(() => {
+    const goal = projects.reduce((a, p) => a + Number(p.goalAmount || 0), 0);
+    const spent = projects.reduce((a, p) => a + Number(p.spentAmount || 0), 0);
+    return { count: projects.length, incomeTarget: goal, expense: spent, remaining: goal - spent };
+  }, [projects]);
+
+  const exportConfig = useMemo(() => {
+    if (mod === 'events') return {
+      title: 'Events Report', filenameBase: 'events-report', rows: events, dateField: 'date', statusField: 'status', statuses: ['Active', 'Completed'],
+      columns: [{ key: 'title', label: 'Event' }, { key: 'eventType', label: 'Type' }, { key: 'date', label: 'Date' }, { key: 'venue', label: 'Venue' }, { key: 'capacity', label: 'Capacity' }, { key: 'fee', label: 'Fee (₹)' }, { key: 'status', label: 'Status' }],
+    };
+    if (mod === 'internships') return {
+      title: 'Internships Report', filenameBase: 'internships-report', rows: internships, dateField: 'startDate', statusField: 'status', statuses: ['Active', 'Ongoing', 'Completed', 'Inactive'],
+      columns: [{ key: 'title', label: 'Internship' }, { key: 'category', label: 'Category/Department' }, { key: 'workMode', label: 'Type' }, { key: 'duration', label: 'Duration' }, { key: 'city', label: 'City' }, { key: 'state', label: 'State' }, { key: 'seats', label: 'Seats' }, { key: 'status', label: 'Status' }],
+    };
+    if (mod === 'expenses') return {
+      title: 'Expenses Report', filenameBase: 'expenses-report', rows: expenses, dateField: 'date', statusField: 'category', statuses: EXPENSE_CATEGORIES,
+      columns: [{ key: 'title', label: 'Title' }, { key: 'category', label: 'Category' }, { key: 'amount', label: 'Amount (₹)' }, { key: 'paymentMode', label: 'Mode' }, { key: 'payee', label: 'Payee' }, { key: 'date', label: 'Date' }],
+    };
+    if (mod === 'jobs') return {
+      title: 'Jobs Report', filenameBase: 'jobs-report', rows: jobs, dateField: 'createdAt', statusField: 'status', statuses: ['Active', 'Inactive'],
+      columns: [{ key: 'title', label: 'Role' }, { key: 'coordinatorTier', label: 'Coordinator Tier' }, { key: 'jobType', label: 'Type' }, { key: 'experience', label: 'Experience' }, { key: 'location', label: 'Location' }, { key: 'applicationsCount', label: 'Applications' }, { key: 'status', label: 'Status' }],
+    };
+    return {
+      title: 'Projects Report', filenameBase: 'projects-report', rows: displayProjects, dateField: 'createdAt', statusField: 'status', statuses: ['Active', 'Upcoming', 'Submitted', 'Completed'],
+      columns: [{ key: 'title', label: 'Project' }, { key: 'category', label: 'Category' }, { key: 'goalAmount', label: 'Goal (₹)' }, { key: 'spentAmount', label: 'Spent (₹)' }, { key: 'status', label: 'Status' }, { key: 'location', label: 'Location' }],
+    };
+  }, [mod, events, internships, expenses, jobs, displayProjects]);
 
   return (
     <div>
@@ -275,9 +360,12 @@ export default function OperationsManagementSection({ notify }) {
                   </button>
                 ))}
               </div>
-              <button type="button" className="adm-btn adm-btn-primary adm-btn-sm" onClick={() => setEventModal(true)}>
-                <Plus size={14} /> Add Event
-              </button>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button type="button" className="adm-btn adm-btn-sm adm-btn-outline" onClick={() => setExportOpen(true)}><Download size={13} /> Export</button>
+                <button type="button" className="adm-btn adm-btn-primary adm-btn-sm" onClick={() => setEventModal(true)}>
+                  <Plus size={14} /> Add Event
+                </button>
+              </div>
             </div>
             {loading ? (
               <div style={{ padding: 30, textAlign: 'center' }}><Loader2 size={22} className="spin" /></div>
@@ -336,6 +424,7 @@ export default function OperationsManagementSection({ notify }) {
                   { id: 'active', label: 'Active' },
                   { id: 'ongoing', label: 'Ongoing' },
                   { id: 'completed', label: 'Completed' },
+                  { id: 'inactive', label: 'Inactive' },
                   { id: 'applications', label: 'Applicants & Certificates' },
                 ].map((t) => (
                   <button
@@ -348,14 +437,29 @@ export default function OperationsManagementSection({ notify }) {
                   </button>
                 ))}
               </div>
-              <div style={{ display: 'flex', gap: 8 }}>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 <Link href="/internships/verify-certificate" target="_blank" rel="noopener noreferrer" className="adm-btn adm-btn-sm adm-btn-outline">
                   <ExternalLink size={13} /> Verify Portal
                 </Link>
-                <button type="button" className="adm-btn adm-btn-primary adm-btn-sm" onClick={() => setInternModal(true)}>
+                <button type="button" className="adm-btn adm-btn-sm adm-btn-outline" onClick={() => setExportOpen(true)}><Download size={13} /> Export</button>
+                <button type="button" className="adm-btn adm-btn-primary adm-btn-sm" onClick={() => { setEditingInternId(null); setInternModal(true); }}>
                   <Plus size={14} /> Add Internship
                 </button>
               </div>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 10, marginBottom: 14 }}>
+              {[
+                { label: 'Total', value: internKpis.total },
+                { label: 'Active', value: internKpis.active },
+                { label: 'Ongoing', value: internKpis.ongoing },
+                { label: 'Completed', value: internKpis.completed },
+                { label: 'Inactive', value: internKpis.inactive },
+              ].map((kpi) => (
+                <div key={kpi.label} style={{ border: '1px solid #e2e8f0', borderTop: '3px solid #2563eb', borderRadius: 10, padding: 10, background: '#f8fafc' }}>
+                  <div style={{ fontSize: 20, fontWeight: 800 }}>{kpi.value}</div>
+                  <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700 }}>{kpi.label}</div>
+                </div>
+              ))}
             </div>
             {loading ? (
               <div style={{ padding: 30, textAlign: 'center' }}><Loader2 size={22} className="spin" /></div>
@@ -415,7 +519,10 @@ export default function OperationsManagementSection({ notify }) {
                           <td>{i.seats}</td>
                           <td><span className="adm-badge green">{i.status}</span></td>
                           <td>
-                            <button type="button" className="adm-btn adm-btn-sm adm-btn-outline" style={{ color: '#dc2626' }} onClick={() => jsonReq('/api/admin/operations/internships/', 'DELETE', { ids: [i.id] }, 'Internship deleted.')}><Trash2 size={13} /></button>
+                            <div style={{ display: 'flex', gap: 6 }}>
+                              <button type="button" className="adm-btn adm-btn-sm adm-btn-outline" title="Edit internship" onClick={() => { setEditingInternId(i.id); setInternForm({ title: i.title || '', workMode: i.workMode || 'Office', type: i.type || (i.workMode === 'Remote' ? 'Online' : i.workMode === 'Hybrid' ? 'Hybrid' : 'Offline'), category: i.category || i.department || 'Field Work', department: i.department || i.category || 'Field Work', skillsRequired: i.skillsRequired || '', country: i.country || 'India', state: i.state || 'Bihar', district: i.district || i.city || 'Araria', city: i.city || i.district || 'Araria', startDate: i.startDate || '', endDate: i.endDate || '', duration: i.duration || '8 Weeks', workingHours: i.workingHours || '', fee: String(i.fee ?? '0'), seats: String(i.seats ?? '15'), stipend: i.stipend || 'No', stipendAmount: i.stipendAmount || '', minQualification: i.minQualification || 'Undergraduate / Graduate', ageRange: i.ageRange || '', language: i.language || 'Hindi / English', status: i.status || 'Active', description: i.description || '' }); setInternModal(true); }}>Edit</button>
+                              <button type="button" className="adm-btn adm-btn-sm adm-btn-outline" style={{ color: '#dc2626' }} onClick={() => jsonReq('/api/admin/operations/internships/', 'DELETE', { ids: [i.id] }, 'Internship deleted.')}><Trash2 size={13} /></button>
+                            </div>
                           </td>
                         </tr>
                       );
@@ -450,9 +557,9 @@ export default function OperationsManagementSection({ notify }) {
                     <Trash2 size={13} /> Bulk Delete ({expSelected.length})
                   </button>
                 )}
-                <a href={`/api/admin/operations/expenses/?category=${encodeURIComponent(expCategory)}&preset=${encodeURIComponent(expPreset)}&export=csv`} className="adm-btn adm-btn-sm adm-btn-outline">
-                  <Download size={13} /> Export CSV
-                </a>
+                <button type="button" className="adm-btn adm-btn-sm adm-btn-outline" onClick={() => setExportOpen(true)}>
+                  <Download size={13} /> Export
+                </button>
                 <button type="button" className="adm-btn adm-btn-primary adm-btn-sm" onClick={() => setExpModal(true)}>
                   <Plus size={14} /> Add Expense
                 </button>
@@ -497,9 +604,12 @@ export default function OperationsManagementSection({ notify }) {
                   <button key={t.id} type="button" className={`adm-btn adm-btn-sm ${jobTab === t.id ? 'adm-btn-primary' : 'adm-btn-outline'}`} onClick={() => setJobTab(t.id)}>{t.label}</button>
                 ))}
               </div>
-              <button type="button" className="adm-btn adm-btn-primary adm-btn-sm" onClick={() => setJobModal(true)}>
-                <Plus size={14} /> Add Job
-              </button>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button type="button" className="adm-btn adm-btn-sm adm-btn-outline" onClick={() => setExportOpen(true)}><Download size={13} /> Export</button>
+                <button type="button" className="adm-btn adm-btn-primary adm-btn-sm" onClick={() => setJobModal(true)}>
+                  <Plus size={14} /> Add Job
+                </button>
+              </div>
             </div>
             {jobTab === 'applications' ? (
               <div className="adm-table-wrap">
@@ -515,11 +625,12 @@ export default function OperationsManagementSection({ notify }) {
             ) : (
               <div className="adm-table-wrap">
                 <table className="adm-table">
-                  <thead><tr><th>Role Title</th><th>Type &amp; Experience</th><th>Location</th><th>Applications</th><th>Status</th><th>Action</th></tr></thead>
+                  <thead><tr><th>Role Title</th><th>Coordinator Tier</th><th>Type &amp; Experience</th><th>Location</th><th>Applications</th><th>Status</th><th>Action</th></tr></thead>
                   <tbody>
                     {jobs.map((j) => (
                       <tr key={j.id}>
                         <td><strong>{j.title}</strong></td>
+                        <td><span className="adm-badge blue">{j.coordinatorTier || 'General / Office'}</span></td>
                         <td>{j.jobType} • {j.experience}</td>
                         <td>{j.location}</td>
                         <td>{j.applicationsCount}</td>
@@ -538,25 +649,41 @@ export default function OperationsManagementSection({ notify }) {
         {mod === 'projects' && (
           <>
             <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
-              <div style={{ display: 'flex', gap: 6 }}>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                 {[
                   { id: 'all', label: 'All Projects' },
                   { id: 'active', label: 'Active' },
+                  { id: 'upcoming', label: 'Upcoming' },
+                  { id: 'submitted', label: 'Submitted' },
                   { id: 'completed', label: 'Completed' },
                 ].map((t) => (
                   <button key={t.id} type="button" className={`adm-btn adm-btn-sm ${prjTab === t.id ? 'adm-btn-primary' : 'adm-btn-outline'}`} onClick={() => setPrjTab(t.id)}>{t.label}</button>
                 ))}
               </div>
-              <div style={{ display: 'flex', gap: 8 }}>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button type="button" className="adm-btn adm-btn-sm adm-btn-outline" onClick={() => setExportOpen(true)}><Download size={13} /> Export</button>
                 <Link href="/projects" target="_blank" rel="noopener noreferrer" className="adm-btn adm-btn-sm adm-btn-outline"><ExternalLink size={13} /> Public Projects</Link>
                 <button type="button" className="adm-btn adm-btn-primary adm-btn-sm" onClick={() => setPrjModal(true)}><Plus size={14} /> New Project</button>
               </div>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 10, marginBottom: 14 }}>
+              {[
+                { label: 'Projects', value: String(projectSummary.count) },
+                { label: 'Total Income Target (Goal)', value: `₹${projectSummary.incomeTarget.toLocaleString('en-IN')}` },
+                { label: 'Total Expense (Spent)', value: `₹${projectSummary.expense.toLocaleString('en-IN')}` },
+                { label: 'Remaining', value: `₹${projectSummary.remaining.toLocaleString('en-IN')}` },
+              ].map((kpi) => (
+                <div key={kpi.label} style={{ border: '1px solid #e2e8f0', borderTop: '3px solid #059669', borderRadius: 10, padding: 10, background: '#f8fafc' }}>
+                  <div style={{ fontSize: 18, fontWeight: 800 }}>{kpi.value}</div>
+                  <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700 }}>{kpi.label}</div>
+                </div>
+              ))}
             </div>
             <div className="adm-table-wrap">
               <table className="adm-table">
                 <thead><tr><th>Project</th><th>Category</th><th>Goal vs Spent</th><th>Progress</th><th>Status</th><th>Action</th></tr></thead>
                 <tbody>
-                  {projects.map((p) => (
+                  {displayProjects.map((p) => (
                     <tr key={p.id}>
                       <td><strong>{p.title}</strong><div><small style={{ color: '#64748b' }}>{p.location}</small></div></td>
                       <td>{p.category}</td>
@@ -675,40 +802,114 @@ export default function OperationsManagementSection({ notify }) {
       {/* Add Internship Modal */}
       {internModal && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(15,23,42,0.55)', padding: 16 }} onClick={() => setInternModal(false)}>
-          <form onSubmit={async (e) => { e.preventDefault(); if (await jsonReq('/api/admin/operations/internships/', 'POST', internForm, 'Internship created.')) setInternModal(false); }} style={{ width: 'min(540px, 100%)', background: '#fff', borderRadius: 12, padding: 20, display: 'grid', gap: 10, maxHeight: '90vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
-            <h3 style={{ margin: 0 }}>Add New Internship</h3>
-            <input required placeholder="Internship Title *" value={internForm.title} onChange={(e) => setInternForm({ ...internForm, title: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }} />
+          <form onSubmit={async (e) => { e.preventDefault(); const payload = { ...internForm, city: internForm.district || internForm.city }; if (editingInternId) { if (await jsonReq('/api/admin/operations/internships/', 'PATCH', { id: editingInternId, ...payload }, 'Internship updated.')) { setInternModal(false); setEditingInternId(null); } } else if (await jsonReq('/api/admin/operations/internships/', 'POST', payload, 'Internship created.')) setInternModal(false); }} style={{ width: 'min(620px, 100%)', background: '#fff', borderRadius: 12, padding: 20, display: 'grid', gap: 10, maxHeight: '90vh', overflowY: 'auto' }} onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ margin: 0 }}>{editingInternId ? 'Edit Internship' : 'Add New Internship'}</h3>
+            <label style={{ fontSize: 12, fontWeight: 700 }}>Internship Title *
+              <input required placeholder="Internship Title *" value={internForm.title} onChange={(e) => setInternForm({ ...internForm, title: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1', width: '100%', marginTop: 4 }} />
+            </label>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: 8 }}>
-              <select aria-label="Work Mode" value={internForm.workMode} onChange={(e) => setInternForm({ ...internForm, workMode: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }}>
-                {INTERNSHIP_WORK_MODES.map((m) => <option key={m} value={m}>{m}</option>)}
-              </select>
-              <input required placeholder="Duration (e.g. 8 Weeks) *" value={internForm.duration} onChange={(e) => setInternForm({ ...internForm, duration: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }} />
+              <label style={{ fontSize: 12, fontWeight: 700 }}>Category / Department
+                <select value={internForm.category} onChange={(e) => setInternForm({ ...internForm, category: e.target.value, department: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1', width: '100%', marginTop: 4 }}>
+                  {INTERNSHIP_DEPARTMENTS.map((g) => (
+                    <optgroup key={g.group} label={g.group}>
+                      {g.options.map((o) => <option key={o} value={o}>{o}</option>)}
+                    </optgroup>
+                  ))}
+                </select>
+              </label>
+              <label style={{ fontSize: 12, fontWeight: 700 }}>Type (Offline / Online / Hybrid)
+                <select aria-label="Internship Type" value={internForm.type || 'Offline'} onChange={(e) => { const t = e.target.value; const wm = t === 'Online' ? 'Remote' : t === 'Hybrid' ? 'Hybrid' : 'Office'; setInternForm({ ...internForm, type: t, workMode: wm }); }} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1', width: '100%', marginTop: 4 }}>
+                  <option value="Offline">Offline</option>
+                  <option value="Online">Online</option>
+                  <option value="Hybrid">Hybrid</option>
+                </select>
+                <small style={{ color: '#64748b', fontWeight: 400 }}>Stored as work mode: {internForm.workMode} ({INTERNSHIP_WORK_MODES.join(', ')} legacy values remain compatible).</small>
+              </label>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: 8 }}>
-              <input placeholder="City (or Remote)" value={internForm.city} onChange={(e) => setInternForm({ ...internForm, city: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }} />
-              <input placeholder="State" value={internForm.state} onChange={(e) => setInternForm({ ...internForm, state: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }} />
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: 8 }}>
-              <select aria-label="Stipend" value={internForm.stipend} onChange={(e) => setInternForm({ ...internForm, stipend: e.target.value, stipendAmount: e.target.value === 'No' ? '' : internForm.stipendAmount })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }}>
-                <option value="No">Unpaid / Volunteer</option>
-                <option value="Yes">Paid Stipend</option>
-              </select>
-              <input
-                placeholder={internForm.stipend === 'Yes' ? 'Stipend Amount (e.g. ₹5,000 / month)' : 'Stipend Amount (optional if Paid)'}
-                value={internForm.stipendAmount}
-                disabled={internForm.stipend !== 'Yes'}
-                onChange={(e) => setInternForm({ ...internForm, stipendAmount: e.target.value })}
-                style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1', background: internForm.stipend === 'Yes' ? '#fff' : '#f8fafc' }}
-              />
+            <label style={{ fontSize: 12, fontWeight: 700 }}>Skills Required
+              <input placeholder="e.g. MS Excel, Communication, Data Entry" value={internForm.skillsRequired} onChange={(e) => setInternForm({ ...internForm, skillsRequired: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1', width: '100%', marginTop: 4 }} />
+            </label>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: 8 }}>
+              <label style={{ fontSize: 12, fontWeight: 700 }}>State
+                <select value={internForm.state} onChange={(e) => { const s = e.target.value; const ds = getDistrictsForState(s); setInternForm({ ...internForm, state: s, district: ds[0] || '', city: ds[0] || '' }); }} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1', width: '100%', marginTop: 4 }}>
+                  {INDIAN_STATES.map((s) => <option key={s} value={s}>{s}</option>)}
+                </select>
+              </label>
+              <label style={{ fontSize: 12, fontWeight: 700 }}>District
+                <select value={internForm.district || internForm.city} onChange={(e) => setInternForm({ ...internForm, district: e.target.value, city: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1', width: '100%', marginTop: 4 }}>
+                  {(getDistrictsForState(internForm.state).length ? getDistrictsForState(internForm.state) : [internForm.city || internForm.district || '']).filter(Boolean).map((d) => <option key={d} value={d}>{d}</option>)}
+                </select>
+              </label>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))', gap: 8 }}>
-              <input type="number" min="1" placeholder="Seats" value={internForm.seats} onChange={(e) => setInternForm({ ...internForm, seats: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }} />
-              <input placeholder="Min Qualification" value={internForm.minQualification} onChange={(e) => setInternForm({ ...internForm, minQualification: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }} />
-              <select aria-label="Status" value={internForm.status} onChange={(e) => setInternForm({ ...internForm, status: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }}>
-                <option value="Active">Active</option>
-                <option value="Ongoing">Ongoing</option>
-                <option value="Completed">Completed</option>
-              </select>
+              <label style={{ fontSize: 12, fontWeight: 700 }}>Start Date
+                <input type="date" value={internForm.startDate || ''} onChange={(e) => setInternForm({ ...internForm, startDate: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1', width: '100%', marginTop: 4 }} />
+              </label>
+              <label style={{ fontSize: 12, fontWeight: 700 }}>End Date
+                <input type="date" value={internForm.endDate || ''} onChange={(e) => setInternForm({ ...internForm, endDate: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1', width: '100%', marginTop: 4 }} />
+              </label>
+              <label style={{ fontSize: 12, fontWeight: 700 }}>Duration *
+                <input required placeholder="Duration (e.g. 8 Weeks) *" value={internForm.duration} onChange={(e) => setInternForm({ ...internForm, duration: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1', width: '100%', marginTop: 4 }} />
+              </label>
+              <label style={{ fontSize: 12, fontWeight: 700 }}>Working Hours
+                <input placeholder="Working Hours" value={internForm.workingHours} onChange={(e) => setInternForm({ ...internForm, workingHours: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1', width: '100%', marginTop: 4 }} />
+              </label>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: 8 }}>
+              <label style={{ fontSize: 12, fontWeight: 700 }}>Stipend Offered
+                <select aria-label="Stipend" value={internForm.stipend} onChange={(e) => setInternForm({ ...internForm, stipend: e.target.value, stipendAmount: e.target.value === 'No' ? '' : internForm.stipendAmount })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1', width: '100%', marginTop: 4 }}>
+                  <option value="No">No — Unpaid / Volunteer</option>
+                  <option value="Yes">Yes — Paid Stipend</option>
+                </select>
+              </label>
+              <label style={{ fontSize: 12, fontWeight: 700 }}>Stipend Amount
+                <input
+                  placeholder={internForm.stipend === 'Yes' ? 'Stipend Amount (e.g. ₹5,000 / month)' : 'Stipend Amount (optional if Paid)'}
+                  value={internForm.stipendAmount}
+                  disabled={internForm.stipend !== 'Yes'}
+                  onChange={(e) => setInternForm({ ...internForm, stipendAmount: e.target.value })}
+                  style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1', width: '100%', marginTop: 4, background: internForm.stipend === 'Yes' ? '#fff' : '#f8fafc' }}
+                />
+              </label>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))', gap: 8 }}>
+              <label style={{ fontSize: 12, fontWeight: 700 }}>Application Fee (₹)
+                <input type="number" min="0" placeholder="Application Fee (₹)" value={internForm.fee} onChange={(e) => setInternForm({ ...internForm, fee: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1', width: '100%', marginTop: 4 }} />
+                <small style={{ color: '#64748b', fontWeight: 400 }}>Payment gateway triggers only if fee &gt; 0.</small>
+              </label>
+              <label style={{ fontSize: 12, fontWeight: 700 }}>Total Seats
+                <input type="number" min="1" placeholder="Total Seats" value={internForm.seats} onChange={(e) => setInternForm({ ...internForm, seats: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1', width: '100%', marginTop: 4 }} />
+              </label>
+              <label style={{ fontSize: 12, fontWeight: 700 }}>Qualification
+                <select value={internForm.minQualification} onChange={(e) => setInternForm({ ...internForm, minQualification: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1', width: '100%', marginTop: 4 }}>
+                  <option>10th Pass</option>
+                  <option>12th Pass</option>
+                  <option>Undergraduate / Graduate</option>
+                  <option>Post Graduate</option>
+                  <option>Any</option>
+                </select>
+              </label>
+              <label style={{ fontSize: 12, fontWeight: 700 }}>Age Range
+                <input placeholder="Age Range (e.g. 18 – 35 years)" value={internForm.ageRange} onChange={(e) => setInternForm({ ...internForm, ageRange: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1', width: '100%', marginTop: 4 }} />
+              </label>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: 8 }}>
+              <label style={{ fontSize: 12, fontWeight: 700 }}>Language Preference
+                <select value={internForm.language} onChange={(e) => setInternForm({ ...internForm, language: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1', width: '100%', marginTop: 4 }}>
+                  <option>Hindi / English</option>
+                  <option>Hindi</option>
+                  <option>English</option>
+                  <option>Regional Language</option>
+                </select>
+              </label>
+              <label style={{ fontSize: 12, fontWeight: 700 }}>Status: Active / Ongoing / Completed / Inactive
+                <select aria-label="Status" value={internForm.status} onChange={(e) => setInternForm({ ...internForm, status: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1', width: '100%', marginTop: 4 }}>
+                  <option value="Active">Active</option>
+                  <option value="Ongoing">Ongoing</option>
+                  <option value="Completed">Completed</option>
+                  <option value="Inactive">Inactive</option>
+                </select>
+              </label>
             </div>
             <textarea rows={2} placeholder="Description / Responsibilities" value={internForm.description} onChange={(e) => setInternForm({ ...internForm, description: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }} />
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
@@ -750,9 +951,27 @@ export default function OperationsManagementSection({ notify }) {
       {/* Add Job Modal */}
       {jobModal && (
         <div style={{ position: 'fixed', inset: 0, zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(15,23,42,0.55)', padding: 16 }} onClick={() => setJobModal(false)}>
-          <form onSubmit={async (e) => { e.preventDefault(); if (await jsonReq('/api/admin/operations/jobs/', 'POST', jobForm, 'Job published.')) setJobModal(false); }} style={{ width: 'min(480px, 100%)', background: '#fff', borderRadius: 12, padding: 20, display: 'grid', gap: 10 }} onClick={(e) => e.stopPropagation()}>
+          <form onSubmit={async (e) => { e.preventDefault(); const payload = { ...jobForm, location: jobForm.district && jobForm.state ? `${jobForm.district}, ${jobForm.state}` : jobForm.location }; if (await jsonReq('/api/admin/operations/jobs/', 'POST', payload, 'Job published.')) setJobModal(false); }} style={{ width: 'min(520px, 100%)', background: '#fff', borderRadius: 12, padding: 20, display: 'grid', gap: 10 }} onClick={(e) => e.stopPropagation()}>
             <h3 style={{ margin: 0 }}>Post Career Opening</h3>
             <input required placeholder="Job Title *" value={jobForm.title} onChange={(e) => setJobForm({ ...jobForm, title: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }} />
+            <label style={{ fontSize: 12, fontWeight: 700 }}>Coordinator Tier
+              <select value={jobForm.coordinatorTier} onChange={(e) => setJobForm({ ...jobForm, coordinatorTier: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1', width: '100%', marginTop: 4 }}>
+                {COORDINATOR_TIERS.map((t) => <option key={t} value={t}>{t}</option>)}
+              </select>
+              <small style={{ color: '#64748b', fontWeight: 400 }}>Jobs created for a tier appear under that filter on the public /jobs page.</small>
+            </label>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: 8 }}>
+              <label style={{ fontSize: 12, fontWeight: 700 }}>State
+                <select value={jobForm.state} onChange={(e) => { const s = e.target.value; const ds = getDistrictsForState(s); setJobForm({ ...jobForm, state: s, district: ds[0] || '', location: ds[0] ? `${ds[0]}, ${s}` : jobForm.location }); }} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1', width: '100%', marginTop: 4 }}>
+                  {INDIAN_STATES.map((s) => <option key={s} value={s}>{s}</option>)}
+                </select>
+              </label>
+              <label style={{ fontSize: 12, fontWeight: 700 }}>District
+                <select value={jobForm.district} onChange={(e) => setJobForm({ ...jobForm, district: e.target.value, location: `${e.target.value}, ${jobForm.state}` })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1', width: '100%', marginTop: 4 }}>
+                  {(getDistrictsForState(jobForm.state).length ? getDistrictsForState(jobForm.state) : [jobForm.district]).filter(Boolean).map((d) => <option key={d} value={d}>{d}</option>)}
+                </select>
+              </label>
+            </div>
             <input required placeholder="Location *" value={jobForm.location} onChange={(e) => setJobForm({ ...jobForm, location: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }} />
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: 8 }}>
               <input placeholder="Job Type (Full-Time)" value={jobForm.jobType} onChange={(e) => setJobForm({ ...jobForm, jobType: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }} />
@@ -780,6 +999,16 @@ export default function OperationsManagementSection({ notify }) {
               <input required type="number" min="100" placeholder="Goal Rs. *" value={prjForm.goalAmount} onChange={(e) => setPrjForm({ ...prjForm, goalAmount: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }} />
               <input type="number" min="0" placeholder="Spent Rs." value={prjForm.spentAmount} onChange={(e) => setPrjForm({ ...prjForm, spentAmount: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }} />
             </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: 8 }}>
+              <select aria-label="Project Status" value={prjForm.status} onChange={(e) => setPrjForm({ ...prjForm, status: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }}>
+                <option value="Active">Active</option>
+                <option value="Upcoming">Upcoming</option>
+                <option value="Submitted">Submitted</option>
+                <option value="Completed">Completed</option>
+              </select>
+              <input placeholder="Location" value={prjForm.location} onChange={(e) => setPrjForm({ ...prjForm, location: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }} />
+            </div>
+            <textarea rows={2} placeholder="Description" value={prjForm.description} onChange={(e) => setPrjForm({ ...prjForm, description: e.target.value })} style={{ padding: 9, borderRadius: 8, border: '1px solid #cbd5e1' }} />
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
               <button type="button" className="adm-btn adm-btn-outline" onClick={() => setPrjModal(false)}>Cancel</button>
               <button type="submit" className="adm-btn adm-btn-primary">Create Project</button>
@@ -787,6 +1016,37 @@ export default function OperationsManagementSection({ notify }) {
           </form>
         </div>
       )}
+
+      <ReportExportModal
+        open={exportOpen}
+        onClose={() => setExportOpen(false)}
+        title={exportConfig.title}
+        subtitle="Choose a date range, status and format. PDF / Excel / CSV."
+        filenameBase={exportConfig.filenameBase}
+        columns={exportConfig.columns}
+        rows={exportConfig.rows}
+        dateField={exportConfig.dateField}
+        statusField={exportConfig.statusField}
+        statuses={exportConfig.statuses}
+        summaryCards={
+          mod === 'projects'
+            ? [
+                { label: 'Projects', value: String(projectSummary.count) },
+                { label: 'Income Target', value: `₹${projectSummary.incomeTarget.toLocaleString('en-IN')}` },
+                { label: 'Expense (Spent)', value: `₹${projectSummary.expense.toLocaleString('en-IN')}` },
+              ]
+            : mod === 'internships'
+              ? [
+                  { label: 'Total', value: String(internKpis.total) },
+                  { label: 'Active', value: String(internKpis.active) },
+                  { label: 'Ongoing', value: String(internKpis.ongoing) },
+                  { label: 'Completed', value: String(internKpis.completed) },
+                ]
+              : mod === 'expenses'
+                ? [{ label: 'Total Expenses', value: String(expenses.length) }, { label: 'Total Amount', value: `₹${expenses.reduce((a, x) => a + Number(x.amount || 0), 0).toLocaleString('en-IN')}` }]
+                : undefined
+        }
+      />
     </div>
   );
 }

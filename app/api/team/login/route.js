@@ -8,7 +8,7 @@ import {
   teamCookieOptions,
 } from '../../../lib/team-session';
 
-const teamLoginLimiter = createRateLimiter({ windowMs: 10 * 60 * 1000, maxAttempts: 20 });
+const teamLoginLimiter = createRateLimiter({ windowMs: 10 * 60 * 1000, maxAttempts: 20, namespace: 'team-login' });
 
 export async function POST(request) {
   if (!isSameOrigin(request)) {
@@ -16,12 +16,6 @@ export async function POST(request) {
   }
 
   const ipKey = getClientIpKey(request);
-  if (teamLoginLimiter.isBlocked(ipKey)) {
-    return NextResponse.json(
-      { error: 'Too many login attempts. Please wait a few minutes and try again.' },
-      { status: 429 }
-    );
-  }
 
   try {
     const body = await request.json();
@@ -32,9 +26,16 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Official Email/Team ID and password are required.' }, { status: 400 });
     }
 
+    const limit = await teamLoginLimiter.consumeAsync(ipKey);
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { error: 'Too many login attempts. Please wait a few minutes and try again.' },
+        { status: 429, headers: { 'Retry-After': String(limit.retryAfter || 60) } }
+      );
+    }
+
     const result = await authenticateTeamMember(identifier, password);
     if (!result) {
-      teamLoginLimiter.recordFailure(ipKey);
       return NextResponse.json(
         {
           error:
@@ -44,7 +45,7 @@ export async function POST(request) {
       );
     }
 
-    teamLoginLimiter.clear(ipKey);
+    await teamLoginLimiter.resetAsync(ipKey);
     const token = createTeamSessionToken(result.member.id, result.tokenVersion);
     const response = NextResponse.json({ member: result.member }, { status: 200 });
     response.cookies.set(TEAM_COOKIE_NAME, token, teamCookieOptions(request));

@@ -37,6 +37,7 @@ test('loading.jsx: all four route states exist, parse, and are accessible', asyn
 test('.env.example: documents every required security variable', async () => {
   const env = await read('.env.example');
   for (const name of [
+    'DATABASE_URL',
     'PORTAL_SESSION_SECRET', 'TEAM_SESSION_SECRET', 'ADMIN_SESSION_SECRET',
     'ENABLE_SANDBOX_PAYMENTS', 'ENABLE_DEMO_SEED_DATA', 'GALLERY_BUCKET',
     'RESEND_API_KEY', 'NOTIFICATION_WEBHOOK_URL', 'ADMIN_USERNAME',
@@ -59,8 +60,8 @@ test('package.json: lint + test:waves scripts wired, prior scripts intact', asyn
     assert.ok(pkg.scripts[name], `pre-existing script "${name}" must remain`);
   }
   assert.deepEqual(Object.keys(pkg.dependencies).sort(),
-    ['@google-cloud/storage', 'lucide-react', 'next', 'react', 'react-dom'],
-    'production deps must stay at the lean five (no new packages for lint)');
+    ['@google-cloud/storage', 'lucide-react', 'next', 'pg', 'react', 'react-dom'],
+    'production deps must stay lean (Next/React, GCS media, Neon pg, lucide)');
 });
 
 test('lint-source.mjs: exists and passes on the current codebase', async () => {

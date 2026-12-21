@@ -65,6 +65,25 @@ jobs:
       - name: Run storage regression tests
         run: npm run test:storage
 
+      - name: Build production bundle
+        run: npm run build
+
+      - name: Run public smoke tests
+        run: npm run test:public
+
+      - name: Run portal regression tests
+        run: |
+          npm run test:profile
+          npm run test:member
+          npm run test:donor
+          npm run test:team
+
+      - name: Run cross-feature regression tests
+        run: npm run test:review
+
+      - name: Run feature integration suites
+        run: npm run test:features
+
   deploy:
     name: Build and deploy
     needs: quality

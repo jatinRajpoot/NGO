@@ -6,6 +6,8 @@ import Link from 'next/link';
 import { ShieldCheck, UserCheck, Lock, AlertCircle, ArrowRight, Building2 } from 'lucide-react';
 import { defaultTeamMembers } from '../team-data';
 
+const SHOW_DEMO_HINTS = process.env.NEXT_PUBLIC_ENABLE_DEMO_HINTS === 'true';
+
 export default function TeamMemberLoginPage() {
   const router = useRouter();
   const [identifier, setIdentifier] = useState('');
@@ -111,8 +113,9 @@ export default function TeamMemberLoginPage() {
           </button>
         </form>
 
-        {/* Executive Directory & Read-Only Preview Box */}
-        <div style={{ marginTop: '28px', paddingTop: '20px', borderTop: '1px solid #E2E8F0' }}>
+        {/* Executive Directory & Read-Only Preview Box (demo hints only) */}
+        {SHOW_DEMO_HINTS && (
+          <div style={{ marginTop: '28px', paddingTop: '20px', borderTop: '1px solid #E2E8F0' }}>
           <span style={{ fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', color: '#64748B', display: 'block', marginBottom: '10px' }}>
             Executive Directory • Read-Only Portal Preview
           </span>
@@ -145,6 +148,7 @@ export default function TeamMemberLoginPage() {
             Administrative changes require verified executive sign-in.
           </p>
         </div>
+        )}
 
         <div style={{ marginTop: '24px', textAlign: 'center', fontSize: '12px', color: '#64748B' }}>
           <Link href="/team" style={{ color: '#1E40AF', textDecoration: 'none', fontWeight: '600' }}>

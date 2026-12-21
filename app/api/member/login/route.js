@@ -13,7 +13,7 @@ import { createRateLimiter, getClientIpKey } from '../../../lib/rate-limit';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const memberLoginLimiter = createRateLimiter({ windowMs: 10 * 60 * 1000, maxAttempts: 20 });
+const memberLoginLimiter = createRateLimiter({ windowMs: 10 * 60 * 1000, maxAttempts: 20, namespace: 'member-login' });
 
 export async function POST(request) {
   try {
@@ -21,12 +21,6 @@ export async function POST(request) {
       return jsonNoStore({ ok: false, error: 'forbidden_origin' }, 403);
     }
     const ipKey = getClientIpKey(request);
-    if (memberLoginLimiter.isBlocked(ipKey)) {
-      return jsonNoStore(
-        { ok: false, error: 'Too many login attempts. Please wait a few minutes and try again.' },
-        429
-      );
-    }
     const body = await request.json().catch(() => null);
     const identifier =
       typeof body?.identifier === 'string'
@@ -43,13 +37,21 @@ export async function POST(request) {
       return jsonNoStore({ ok: false, error: 'Email/mobile and password are required.' }, 400);
     }
 
+    const limit = await memberLoginLimiter.consumeAsync(ipKey);
+    if (!limit.allowed) {
+      return jsonNoStore(
+        { ok: false, error: 'Too many login attempts. Please wait a few minutes and try again.' },
+        429,
+        { 'Retry-After': String(limit.retryAfter || 60) }
+      );
+    }
+
     const member = await authenticateMemberAccount(identifier, password);
     if (!member) {
-      memberLoginLimiter.recordFailure(ipKey);
       return jsonNoStore({ ok: false, error: 'Invalid email/mobile or password.' }, 401);
     }
 
-    memberLoginLimiter.clear(ipKey);
+    await memberLoginLimiter.resetAsync(ipKey);
     const workspace = await getMemberWorkspace(member.id);
     const token = createPortalSessionToken('member', member.id, member.tokenVersion || 1);
     const response = jsonNoStore({ ok: true, member: workspace || member }, 200);

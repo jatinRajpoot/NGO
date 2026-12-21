@@ -15,59 +15,7 @@ export const organization = {
   address: 'Dhak Bangla, Near Maa Ashawaar Mandir, Raniganj, NH 327E, Araria, Bihar, India',
 };
 
-export const sampleUpdates = [
-  {
-    id: 'community-learning',
-    image: '/media/community-learning.jpg',
-    imageAlt: {
-      en: 'Children and educators gathered in a classroom',
-      hi: 'कक्षा में साथ बैठे बच्चे और शिक्षक',
-    },
-    category: { en: 'Education', hi: 'शिक्षा' },
-    title: {
-      en: 'Community learning, one step at a time',
-      hi: 'सामुदायिक सीखने की एक नई शुरुआत',
-    },
-    summary: {
-      en: 'Dummy news example for the homepage preview. Replace with a verified story before publishing.',
-      hi: 'मुखपृष्ठ पूर्वावलोकन के लिए नमूना खबर। प्रकाशित करने से पहले सत्यापित जानकारी से बदलें।',
-    },
-  },
-  {
-    id: 'digital-awareness',
-    image: '/images/computer-lab.jpg',
-    imageAlt: {
-      en: 'Students learning together in a computer lab',
-      hi: 'कंप्यूटर लैब में साथ सीखते विद्यार्थी',
-    },
-    category: { en: 'Skills', hi: 'कौशल' },
-    title: {
-      en: 'Digital awareness, step by step',
-      hi: 'डिजिटल जागरूकता, एक-एक कदम',
-    },
-    summary: {
-      en: 'Dummy update example showing where a future digital-skills story could appear.',
-      hi: 'नमूना अपडेट, जो दिखाता है कि डिजिटल कौशल से जुड़ी खबर कहाँ दिखाई जा सकती है।',
-    },
-  },
-  {
-    id: 'women-skills',
-    image: '/media/women-workshop.jpg',
-    imageAlt: {
-      en: 'Women and children gathered at a community event',
-      hi: 'सामुदायिक कार्यक्रम में एकत्रित महिलाएँ और बच्चे',
-    },
-    category: { en: 'Community', hi: 'समुदाय' },
-    title: {
-      en: 'Women’s skills and livelihood ideas',
-      hi: 'महिलाओं के कौशल और आजीविका के विचार',
-    },
-    summary: {
-      en: 'Dummy news example for layout preview. Replace with a verified foundation update before publishing.',
-      hi: 'लेआउट पूर्वावलोकन के लिए नमूना खबर। प्रकाशित करने से पहले सत्यापित संस्था अपडेट से बदलें।',
-    },
-  },
-];
+export const sampleUpdates = [];
 
 export const socialLinks = [
   { label: 'WhatsApp Channel', href: 'https://whatsapp.com/channel/0029VbDI7zjElagzRp0vTp0t' },

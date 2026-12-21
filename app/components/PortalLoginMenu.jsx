@@ -2,16 +2,34 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
-import { ArrowDown } from 'lucide-react';
+import { ArrowDown, IdCard, Heart, Handshake, MapPin, BarChart3, Users, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 
-const loginRoles = [
-  { label: 'Member Login', href: '/member/login' },
-  { label: 'Donor Login', href: '/donor/login' },
-  { label: 'Team Member Login', href: '/team/login' },
-  { label: 'Management Login', href: '/admin/' },
-  { label: 'Coordinator Login', href: '/coordinator/login' },
+const loginGroups = [
+  {
+    label: 'Community & Partners',
+    roles: [
+      { label: 'Member Login', href: '/member/login/', subtitle: 'ID card, profile & receipts', Icon: IdCard },
+      { label: 'Donor Login', href: '/donor/login/', subtitle: '80G receipts & history', Icon: Heart },
+      { label: 'Partner Login', href: '/partner/login/', subtitle: 'Franchise, DSA & referrals', Icon: Handshake },
+    ],
+  },
+  {
+    label: 'Administration & Staff',
+    roles: [
+      { label: 'Coordinator Login', href: '/coordinator/login/', subtitle: 'District & field portal', Icon: MapPin },
+      { label: 'Manager Login', href: '/manager/login/', subtitle: 'Regional analytics', Icon: BarChart3 },
+      { label: 'Team Member Login', href: '/team/login/', subtitle: 'Staff workspace', Icon: Users },
+      { label: 'Admin Login', href: '/admin/login/', subtitle: 'Super Admin panel', Icon: ShieldCheck },
+    ],
+  },
 ];
+
+function normalizeLoginPath(pathname) {
+  if (!pathname) return '/';
+  const clean = String(pathname).split('#')[0].split('?')[0];
+  return clean.length > 1 && clean.endsWith('/') ? clean.slice(0, -1) : clean;
+}
 
 export default function PortalLoginMenu() {
   const [isOpen, setIsOpen] = useState(false);
@@ -20,13 +38,16 @@ export default function PortalLoginMenu() {
   const summaryRef = useRef(null);
   const menuRef = useRef(null);
   const pathname = usePathname() || '/';
+  const currentPath = normalizeLoginPath(pathname);
 
   const isLoginActive =
-    pathname.startsWith('/admin') ||
-    pathname.startsWith('/member') ||
-    pathname.startsWith('/donor') ||
-    pathname.startsWith('/team') ||
-    pathname.startsWith('/coordinator');
+    currentPath === '/admin' || currentPath.startsWith('/admin/') ||
+    currentPath === '/member' || currentPath.startsWith('/member/') ||
+    currentPath === '/donor' || currentPath.startsWith('/donor/') ||
+    currentPath === '/team' || currentPath.startsWith('/team/') ||
+    currentPath === '/coordinator' || currentPath.startsWith('/coordinator/') ||
+    currentPath === '/manager' || currentPath.startsWith('/manager/') ||
+    currentPath === '/partner' || currentPath.startsWith('/partner/');
 
   // Close on pathname change
   useEffect(() => {
@@ -131,42 +152,54 @@ export default function PortalLoginMenu() {
       <div
         ref={menuRef}
         className="nav-dropdown-menu portal-login-options"
-        style={{ display: isOpen && !isDismissed ? 'grid' : 'none' }}
+        style={{ display: isOpen && !isDismissed ? 'grid' : 'none', left: 'auto', right: 0 }}
         role="menu"
         aria-label="Portal logins"
         onKeyDown={handleMenuKeyDown}
       >
-        {loginRoles.map(({ label, href }) => {
-          const isItemActive = href && (pathname === href || pathname.startsWith(href));
-          return (
-            <div className="portal-login-option" key={label} role="none">
-              {href ? (
-                <Link
-                  href={href}
-                  role="menuitem"
-                  aria-current={isItemActive ? 'page' : undefined}
-                  className={isItemActive ? 'active' : undefined}
-                  onClick={() => {
-                    setIsOpen(false);
-                    setIsDismissed(false);
-                  }}
-                >
-                  {label}
-                </Link>
-              ) : (
-                <button
-                  type="button"
-                  role="menuitem"
-                  disabled
-                  aria-disabled="true"
-                >
-                  {label}
-                </button>
-              )}
-              {!href && <span className="portal-coming-soon">Coming soon</span>}
-            </div>
-          );
-        })}
+        {loginGroups.map((group, groupIndex) => (
+          <div className="portal-login-group" key={group.label}>
+            {groupIndex > 0 && <div className="portal-login-divider" aria-hidden="true" />}
+            <p className="portal-login-group-label" role="presentation">{group.label}</p>
+            {group.roles.map(({ label, href, subtitle, Icon }) => {
+              const itemPath = normalizeLoginPath(href);
+              const isItemActive = currentPath === itemPath || currentPath.startsWith(`${itemPath}/`);
+              return (
+                <div className="portal-login-option" key={label} role="none">
+                  {href ? (
+                    <Link
+                      href={href}
+                      title={label === 'Partner Login' ? 'Partner Login — Franchise, DSA, Affiliate & NGO Partner' : undefined}
+                      role="menuitem"
+                      aria-current={isItemActive ? 'page' : undefined}
+                      className={`portal-login-item${isItemActive ? ' active' : ''}`}
+                      onClick={() => {
+                        setIsOpen(false);
+                        setIsDismissed(false);
+                      }}
+                    >
+                      <span className="portal-login-icon" aria-hidden="true"><Icon size={17} strokeWidth={2} /></span>
+                      <span className="portal-login-text">
+                        <strong>{label}</strong>
+                        <small>{subtitle}</small>
+                      </span>
+                    </Link>
+                  ) : (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      disabled
+                      aria-disabled="true"
+                    >
+                      {label}
+                    </button>
+                  )}
+                  {!href && <span className="portal-coming-soon">Coming soon</span>}
+                </div>
+              );
+            })}
+          </div>
+        ))}
       </div>
     </details>
   );

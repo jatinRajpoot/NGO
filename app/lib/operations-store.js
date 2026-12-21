@@ -101,6 +101,48 @@ function normalizeVideoEmbedUrl(rawUrl) {
   }
 }
 
+// Legacy placeholder embed IDs (Rickroll / stock open-movie dummies) that were
+// shipped as demo seeds. They must never reach visitors as playable embeds:
+// listVideos strips their URLs and falls back to the local showcase seeds.
+const PLACEHOLDER_VIDEO_IDS = ['dQw4w9WgXcQ', 'aqz-KE-bpKQ', '1La4QzGeaaQ'];
+
+const VIDEO_THUMBNAILS = {
+  digital: '/images/computer-lab.jpg',
+  health: '/images/health-check.jpg',
+  // Dignity-first: rural-woman.jpg is a tall portrait whose face sits in the
+  // top 15%, so cover-cropping it into a 16:9 card jars. Use the verified
+  // horizontal landscape group portrait for women-focused stories instead.
+  women: '/images/rural-community.jpg',
+  community: '/images/rural-community.jpg',
+};
+
+function thumbnailForVideo(video) {
+  const direct = String(video?.thumbnailUrl || video?.thumbnail || '').trim();
+  if (direct && !direct.includes('rural-woman.jpg')) return direct;
+  const hay = `${video?.category || ''} ${video?.title || ''}`.toLowerCase();
+  if (/health|clinic|medical|camp/.test(hay)) return VIDEO_THUMBNAILS.health;
+  if (/women|tailoring|self-help|self help/.test(hay)) return VIDEO_THUMBNAILS.women;
+  if (/digital|computer|literacy|skills/.test(hay)) return VIDEO_THUMBNAILS.digital;
+  return VIDEO_THUMBNAILS.community;
+}
+
+function isPlaceholderVideo(video) {
+  const hay = `${video?.videoUrl || ''} ${video?.embedUrl || ''}`;
+  return PLACEHOLDER_VIDEO_IDS.some((id) => hay.includes(id));
+}
+
+function sanitizeVideoRecord(video) {
+  if (!isPlaceholderVideo(video)) {
+    return { ...video, thumbnailUrl: thumbnailForVideo(video) };
+  }
+  return {
+    ...video,
+    videoUrl: '',
+    embedUrl: '',
+    thumbnailUrl: thumbnailForVideo(video),
+  };
+}
+
 function matchesDatePreset(isoDate, preset, fromDate, toDate) {
   const ts = Date.parse(isoDate || '');
   if (!Number.isFinite(ts)) return true;
@@ -137,14 +179,55 @@ export { toCsv } from './csv-safe.js';
 function buildInitialVideos() {
   return [
     {
-      id: 'vid-1',
-      title: 'Raniganj Community Computer Literacy Orientation Highlights',
-      videoUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
-      embedUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
+      id: 'vid-2',
+      title: 'Raniganj Youth Computer Lab: Digital Literacy Showcase',
+      videoUrl: '',
+      embedUrl: '',
+      thumbnailUrl: VIDEO_THUMBNAILS.digital,
+      durationLabel: '03:42',
       category: 'Digital Literacy',
-      description: 'Overview of student digital citizenship and cyber awareness modules in Araria district.',
+      description: 'Community computer-lab sessions in Araria — Hindi typing, safe browsing and digital services for first-time learners.',
+      highlights: [
+        'First-time learners practise Hindi typing and safe browsing with peer instructors.',
+        'Digital citizenship and cyber-awareness modules for school and out-of-school youth.',
+        'Hands-on orientation to online public services, scholarships, and grievance portals.',
+      ],
       status: 'Active',
-      createdAt: '2026-03-02T10:00:00.000Z',
+      createdAt: '2026-03-18T10:00:00.000Z',
+    },
+    {
+      id: 'vid-3',
+      title: 'Community Health Awareness Camp Highlights — Araria',
+      videoUrl: '',
+      embedUrl: '',
+      thumbnailUrl: VIDEO_THUMBNAILS.health,
+      durationLabel: '04:18',
+      category: 'Health Awareness',
+      description: 'Hygiene, safe drinking water and preventive-care guidance from a GSDD community health camp in Araria district.',
+      highlights: [
+        'Hand-hygiene and safe drinking-water demonstrations led by partner-clinic volunteers.',
+        'Preventive-care and maternal-hygiene guidance explained in plain Hindi.',
+        'Community screening referrals and clean-water practices for every household.',
+      ],
+      status: 'Active',
+      createdAt: '2026-04-02T10:00:00.000Z',
+    },
+    {
+      id: 'vid-4',
+      title: 'Women’s Self-Help & Tailoring Cooperative — Raniganj',
+      videoUrl: '',
+      embedUrl: '',
+      thumbnailUrl: VIDEO_THUMBNAILS.women,
+      durationLabel: '05:07',
+      category: 'Women Empowerment',
+      description: 'Inside the Raniganj tailoring cooperative — sewing training and bookkeeping that build steady household incomes.',
+      highlights: [
+        'Tailoring and embroidery training for first-time earners in the cooperative.',
+        'Savings, bookkeeping, and micro-credit literacy circles run by members themselves.',
+        'Market linkages that turn hand-made work into steady household income.',
+      ],
+      status: 'Active',
+      createdAt: '2026-04-21T10:00:00.000Z',
     },
   ];
 }
@@ -389,7 +472,13 @@ function buildInitialProjects() {
 // ---------------------------------------------------------------------------
 
 export async function listVideos({ status = 'all', search = '' } = {}) {
-  const list = await readJson('videos', buildInitialVideos);
+  const stored = await readJson('videos', buildInitialVideos);
+  const seen = new Set();
+  const cleaned = (Array.isArray(stored) ? stored : [])
+    .filter((v) => v && v.id && !seen.has(v.id) && seen.add(v.id))
+    .map(sanitizeVideoRecord)
+    .filter((v) => String(v.title || '').trim());
+  const list = cleaned;
   const q = String(search || '').trim().toLowerCase();
   const s = String(status || 'all').toLowerCase();
   return list
@@ -417,6 +506,8 @@ export async function createVideo(payload = {}) {
       embedUrl,
       category: String(payload.category || 'General').trim().slice(0, 80),
       description: String(payload.description || '').trim().slice(0, 1000),
+      thumbnailUrl: String(payload.thumbnailUrl || '').trim().slice(0, 400) || thumbnailForVideo({ category: payload.category, title }),
+      durationLabel: String(payload.durationLabel || payload.duration || '').trim().slice(0, 20),
       status: payload.status === 'Draft' ? 'Draft' : 'Active',
       createdAt: new Date().toISOString(),
     };

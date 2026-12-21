@@ -87,8 +87,11 @@ export default function ForgotPasswordPage() {
               </div>
             ) : step === 'email' ? (
               <form onSubmit={handleRequest} style={{ display: 'grid', gap: 12 }}>
-                <label style={{ fontSize: 12, fontWeight: 700 }}>Account Email Address *</label>
+                <label htmlFor="forgot-email" style={{ fontSize: 12, fontWeight: 700 }}>Account Email Address *</label>
                 <input
+                  id="forgot-email"
+                  name="email"
+                  autoComplete="email"
                   required
                   type="email"
                   value={email}
@@ -103,8 +106,10 @@ export default function ForgotPasswordPage() {
             ) : (
               <form onSubmit={handleReset} style={{ display: 'grid', gap: 12 }}>
                 {infoMsg && <p style={{ fontSize: 13, color: '#1e3a8a', margin: 0 }}>{infoMsg}</p>}
-                <input required placeholder="Reset code from your email *" autoComplete="one-time-code" value={token} onChange={(e) => setToken(e.target.value)} style={{ padding: 10, borderRadius: 8, border: '1px solid #cbd5e1' }} />
-                <input required type="password" minLength={8} placeholder="New Password (min 8 chars) *" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} style={{ padding: 10, borderRadius: 8, border: '1px solid #cbd5e1' }} />
+                <label htmlFor="forgot-reset-code" style={{ fontSize: 12, fontWeight: 700 }}>Reset Code *</label>
+                <input id="forgot-reset-code" name="token" required placeholder="Reset code from your email" autoComplete="one-time-code" value={token} onChange={(e) => setToken(e.target.value)} style={{ padding: 10, borderRadius: 8, border: '1px solid #cbd5e1' }} />
+                <label htmlFor="forgot-new-password" style={{ fontSize: 12, fontWeight: 700 }}>New Password (min 8 chars) *</label>
+                <input id="forgot-new-password" name="newPassword" required type="password" minLength={8} placeholder="New Password (min 8 chars)" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} style={{ padding: 10, borderRadius: 8, border: '1px solid #cbd5e1' }} />
                 <button type="submit" disabled={busy} className="button button-blue" style={{ justifyContent: 'center' }}>
                   {busy ? <Loader2 size={15} className="spin" /> : <KeyRound size={15} />} Update Password
                 </button>

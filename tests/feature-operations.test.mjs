@@ -275,7 +275,7 @@ async function main() {
       ['/internships/', 'Learn through community-centred work.'],
       ['/internships/verify-certificate/', 'Internship certificate verification.'],
       ['/careers/', 'Join our programme team.'],
-      ['/projects/', 'Ideas for community-centred work.'],
+      ['/projects/', 'Active &amp; Upcoming Community Projects.'],
     ]) {
       const p = await req(route);
       assert.equal(p.status, 200, `Route ${route} failed`);

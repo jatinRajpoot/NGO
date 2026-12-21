@@ -1,4 +1,5 @@
 import { csvResponse, jsonResponse, requireAdminApi } from '../../../../lib/operations-api';
+import { checkFormDataLimit } from '../../../../lib/api-helpers';
 import {
   createExpense,
   deleteExpenses,
@@ -50,7 +51,15 @@ export async function POST(request) {
   let attachmentFile = null;
 
   if (ctype.includes('multipart/form-data')) {
-    const fd = await request.formData();
+    const limitError = checkFormDataLimit(request, 10 * 1024 * 1024);
+    if (limitError) return limitError;
+    let fd;
+    try {
+      fd = await request.formData();
+    } catch (parseErr) {
+      console.error(`[admin/expenses] malformed multipart body: ${parseErr?.message || parseErr}`);
+      return jsonResponse({ ok: false, error: 'invalid_multipart_body' }, 400);
+    }
     fields = {
       title: String(fd.get('title') || ''),
       category: String(fd.get('category') || ''),
@@ -66,8 +75,15 @@ export async function POST(request) {
       if (file.size > 5 * 1024 * 1024) {
         return jsonResponse({ ok: false, error: 'Attachment size must be 5 MB or less.' }, 413);
       }
+      let attachmentBuffer;
+      try {
+        attachmentBuffer = Buffer.from(await file.arrayBuffer());
+      } catch (readErr) {
+        console.error(`[admin/expenses] failed to read attachment: ${readErr?.message || readErr}`);
+        return jsonResponse({ ok: false, error: 'invalid_multipart_body' }, 400);
+      }
       attachmentFile = {
-        buffer: Buffer.from(await file.arrayBuffer()),
+        buffer: attachmentBuffer,
         filename: file.name || 'receipt.png',
         contentType: file.type || '',
       };

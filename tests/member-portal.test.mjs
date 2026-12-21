@@ -51,6 +51,7 @@ try {
   const textLogin = await resLogin.text();
   assert(textLogin.includes('Member Login'), 'Login page should render Member Login');
   assert(textLogin.includes('Member Portal'), 'Login page should render Member Portal badge');
+  assert(!textLogin.includes('password123'), 'Login page must not publish demo passwords');
   console.log('PASS: /member/login route working correctly.');
 
   // 2. Member Register Route
@@ -60,22 +61,13 @@ try {
   assert(textReg.includes('Member Registration'), 'Register page should render title');
   console.log('PASS: /member/register route working correctly.');
 
-  // 3. Member Dashboard Route
+  // 3. Member Dashboard Route (unauthenticated must gate privileged UI)
   const resDash = await fetch(`http://localhost:${port}/member/dashboard`);
   assert.equal(resDash.status, 200, 'Member dashboard should return 200');
   const textDash = await resDash.text();
-  assert(textDash.includes('Overview'), 'Dashboard should render sidebar item: Overview');
-  assert(textDash.includes('Membership Details'), 'Dashboard should render sidebar item: Membership Details');
-  assert(textDash.includes('Membership Fees'), 'Dashboard should render sidebar item: Membership Fees');
-  assert(textDash.includes('Payment Receipts'), 'Dashboard should render sidebar item: Payment Receipts');
-  assert(textDash.includes('Membership ID Card'), 'Dashboard should render sidebar item: Membership ID Card');
-  assert(textDash.includes('My Certificates'), 'Dashboard should render sidebar item: My Certificates');
-  assert(textDash.includes('My Donations'), 'Dashboard should render sidebar item: My Donations');
-  assert(textDash.includes('Referral System'), 'Dashboard should render sidebar item: Referral System');
-  assert(textDash.includes('Notifications'), 'Dashboard should render sidebar item: Notifications');
-  assert(textDash.includes('Messages'), 'Dashboard should render sidebar item: Messages');
-  assert(textDash.includes('Change Password'), 'Dashboard should render sidebar item: Change Password');
-  console.log('PASS: /member/dashboard route and all 12 sidebar modules rendered correctly.');
+  assert(!textDash.includes('Membership ID Card'), 'Unauthenticated dashboard must not expose privileged ID Card tab');
+  assert(!textDash.includes('GSDD-ACH-2026-081'), 'Unauthenticated dashboard must not expose fabricated certificate refs');
+  console.log('PASS: /member/dashboard route gates unauthenticated visitors cleanly.');
 
   console.log('ALL MEMBER PORTAL INTEGRATION TESTS PASSED!');
 } finally {

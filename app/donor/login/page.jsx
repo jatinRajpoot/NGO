@@ -6,6 +6,8 @@ import { useRouter } from 'next/navigation';
 import { LogIn, HeartHandshake, AlertCircle, ArrowRight } from 'lucide-react';
 import '../donor.css';
 
+const SHOW_DEMO_HINTS = process.env.NEXT_PUBLIC_ENABLE_DEMO_HINTS === 'true';
+
 export default function DonorLoginPage() {
   const router = useRouter();
   const [identifier, setIdentifier] = useState('');
@@ -125,6 +127,7 @@ export default function DonorLoginPage() {
           </button>
         </form>
 
+        {SHOW_DEMO_HINTS && (
         <div className="quick-donor-chips">
           <span
             style={{
@@ -152,6 +155,7 @@ export default function DonorLoginPage() {
             ✨ Priya Sharma (Silver Donor - ₹12,000)
           </button>
         </div>
+        )}
 
         <div
           style={{

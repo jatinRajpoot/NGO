@@ -8,20 +8,32 @@ export default function MemberVerificationPage() {
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
+  const [errorMsg, setErrorMsg] = useState('');
 
   const handleVerify = async (e) => {
     e.preventDefault();
     if (!query.trim()) return;
     setLoading(true);
     setResult(null);
+    setErrorMsg('');
     try {
       const res = await fetch(`/api/public/members/?verify=${encodeURIComponent(query.trim())}`, {
         cache: 'no-store',
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => null);
+      if (res.status === 404) {
+        setResult({ found: false });
+        return;
+      }
+      if (!res.ok || res.status >= 500 || res.status === 429 || !data) {
+        setErrorMsg('Verification service is temporarily unavailable. Please try again in a moment.');
+        setResult(null);
+        return;
+      }
       setResult(data);
     } catch {
-      setResult({ found: false });
+      setErrorMsg('Unable to reach the verification service. Please check your connection and try again.');
+      setResult(null);
     } finally {
       setLoading(false);
     }
@@ -65,7 +77,13 @@ export default function MemberVerificationPage() {
             </div>
           )}
 
-          {result && !result.found && (
+          {errorMsg && (
+            <div role="alert" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 18, background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 12, color: '#92400e' }}>
+              <AlertCircle size={18} /> {errorMsg}
+            </div>
+          )}
+
+          {result && !result.found && !errorMsg && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 18, background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 12, color: '#991b1b' }}>
               <AlertCircle size={18} /> No active verified member found matching &quot;{query}&quot;.
             </div>

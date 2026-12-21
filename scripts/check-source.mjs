@@ -16,7 +16,14 @@ async function sources(directory) {
   return nested.flat();
 }
 
-const files = [...await sources('app'), ...await sources('scripts'), ...await sources('tests'), 'next.config.mjs'];
+const files = [
+  ...await sources('app'),
+  ...await sources('scripts'),
+  ...await sources('tests'),
+  'middleware.js',
+  'next.config.mjs',
+  'playwright.config.mjs',
+];
 let failures = 0;
 for (const filename of files) {
   try {

@@ -13,10 +13,26 @@ export const dynamic = 'force-dynamic';
 export async function POST(request) {
   try {
     if (!isSameOrigin(request)) {
-      return jsonNoStore({ ok: false, error: 'forbidden_origin' }, 403);
+      const forbidden = jsonNoStore({ ok: false, error: 'forbidden_origin' }, 403);
+      forbidden.headers.set('Cache-Control', 'no-store, max-age=0');
+      return forbidden;
     }
-    await revokePortalSessionFromRequest(request, 'donor');
+    let revoked;
+    try {
+      revoked = await revokePortalSessionFromRequest(request, 'donor');
+    } catch (err) {
+      console.error(`[donor/logout] revocation failed: ${err?.message || err}`);
+      const failed = jsonNoStore({ ok: false, error: 'Could not revoke session. Please retry.' }, 503);
+      failed.headers.set('Cache-Control', 'no-store, max-age=0');
+      return failed;
+    }
+    if (revoked === false) {
+      const failed = jsonNoStore({ ok: false, error: 'Could not revoke session. Please retry.' }, 503);
+      failed.headers.set('Cache-Control', 'no-store, max-age=0');
+      return failed;
+    }
     const response = jsonNoStore({ ok: true }, 200);
+    response.headers.set('Cache-Control', 'no-store, max-age=0');
     response.cookies.set({
       name: DONOR_COOKIE_NAME,
       value: '',
@@ -24,7 +40,10 @@ export async function POST(request) {
       maxAge: 0,
     });
     return response;
-  } catch {
-    return jsonNoStore({ ok: false, error: 'internal_error' }, 500);
+  } catch (err) {
+    console.error(`[donor/logout] failed: ${err?.message || err}`);
+    const failed = jsonNoStore({ ok: false, error: 'internal_error' }, 500);
+    failed.headers.set('Cache-Control', 'no-store, max-age=0');
+    return failed;
   }
 }

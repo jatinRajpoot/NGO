@@ -14,6 +14,7 @@ import {
   Loader2,
   X,
 } from 'lucide-react';
+import { adminFetch, useDebouncedValue } from '../../lib/admin-fetch';
 
 const BENEFICIARY_CATEGORIES = [
   'Education Support',
@@ -31,6 +32,7 @@ export default function BeneficiariesSupportSection({ notify, initialSection = '
   // Beneficiaries
   const [benTab, setBenTab] = useState('all'); // 'all' | 'active' | 'inactive' | 'direct_request' | 'completed'
   const [benSearch, setBenSearch] = useState('');
+  const debouncedBenSearch = useDebouncedValue(benSearch, 300);
   const [beneficiaries, setBeneficiaries] = useState([]);
   const [benSelected, setBenSelected] = useState([]);
   const [benModal, setBenModal] = useState(false);
@@ -69,13 +71,13 @@ export default function BeneficiariesSupportSection({ notify, initialSection = '
   const [enqModal, setEnqModal] = useState(null);
   const [enqReply, setEnqReply] = useState('');
 
-  const loadData = useCallback(async () => {
+  const loadData = useCallback(async (signal) => {
     setLoading(true);
     try {
       if (section === 'beneficiaries') {
-        const res = await fetch(
-          `/api/admin/support/beneficiaries/?tab=${encodeURIComponent(benTab)}&search=${encodeURIComponent(benSearch)}`,
-          { cache: 'no-store' }
+        const res = await adminFetch(
+          `/api/admin/support/beneficiaries/?tab=${encodeURIComponent(benTab)}&search=${encodeURIComponent(debouncedBenSearch)}`,
+          { cache: 'no-store', signal }
         );
         const j = await res.json();
         if (j.ok) {
@@ -83,9 +85,9 @@ export default function BeneficiariesSupportSection({ notify, initialSection = '
           setBenSelected([]);
         }
       } else if (section === 'complaints') {
-        const res = await fetch(
+        const res = await adminFetch(
           `/api/admin/support/complaints/?status=${encodeURIComponent(cmpTab)}`,
-          { cache: 'no-store' }
+          { cache: 'no-store', signal }
         );
         const j = await res.json();
         if (j.ok) {
@@ -93,9 +95,9 @@ export default function BeneficiariesSupportSection({ notify, initialSection = '
           setCmpSelected([]);
         }
       } else {
-        const res = await fetch(
+        const res = await adminFetch(
           `/api/admin/support/enquiries/?status=${encodeURIComponent(enqTab)}`,
-          { cache: 'no-store' }
+          { cache: 'no-store', signal }
         );
         const j = await res.json();
         if (j.ok) {
@@ -103,23 +105,28 @@ export default function BeneficiariesSupportSection({ notify, initialSection = '
           setEnqSelected([]);
         }
       }
-    } catch {}
-    setLoading(false);
-  }, [section, benTab, benSearch, cmpTab, enqTab]);
+    } catch {
+      // adminFetch resolves on failure; keep current lists.
+    }
+    if (!signal?.aborted) setLoading(false);
+  }, [section, benTab, debouncedBenSearch, cmpTab, enqTab]);
 
   useEffect(() => {
-    loadData();
+    const controller = new AbortController();
+    loadData(controller.signal);
+    return () => controller.abort();
   }, [loadData]);
 
   const jsonReq = async (url, method, body, successMsg) => {
-    const res = await fetch(url, {
+    if (method === 'DELETE' && !window.confirm('Delete the selected record(s)? This cannot be undone.')) return null;
+    const res = await adminFetch(url, {
       method,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
     const j = await res.json();
     if (!res.ok || !j.ok) {
-      notify?.(j?.error || 'Request failed.');
+      notify?.(j?.error || res.error || 'Request failed.');
       return null;
     }
     notify?.(successMsg);

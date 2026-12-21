@@ -160,13 +160,17 @@ async function deleteStoredImageFile(filename) {
   if (bucket) {
     try {
       await bucket.file(`posts/images/${filename}`).delete({ ignoreNotFound: true });
-    } catch {}
+    } catch (err) {
+      console.warn('[posts-store] failed to delete stored image (GCS)', filename, err?.message || err);
+    }
     return;
   }
   const imgPath = path.join(getDataDir(), 'images', filename);
   try {
     if (existsSync(imgPath)) unlinkSync(imgPath);
-  } catch {}
+  } catch (err) {
+    console.warn('[posts-store] failed to delete stored image (local)', filename, err?.message || err);
+  }
 }
 
 export async function readPostImage(filename) {
@@ -254,6 +258,7 @@ function buildInitialNews() {
   return [
     {
       id: 'news-2026-01',
+      slug: 'free-digital-skills-youth-awareness-drive-raniganj',
       title: 'Free Digital Skills & Youth Awareness Drive Opens Registration in Raniganj',
       description:
         'Youth and community learners in Araria district can now enquire about upcoming computer basics, cyber hygiene, and career guidance workshops organized by GSDD Foundation.',
@@ -268,6 +273,7 @@ function buildInitialNews() {
     },
     {
       id: 'news-2026-02',
+      slug: 'preventive-health-maternal-hygiene-awareness-camp',
       title: 'Preventive Health & Maternal Hygiene Awareness Camp Summary',
       description:
         'Community volunteers and medical advisors conducted awareness sessions emphasizing clean drinking water, nutrition, and early screening in rural panchayats.',
@@ -281,7 +287,68 @@ function buildInitialNews() {
       updatedAt: '2026-02-20T11:30:00.000Z',
     },
     {
+      id: 'news-2026-04',
+      slug: 'swasthya-suraksha-health-card-partner-hospital-network-launched',
+      title: 'Swasthya Suraksha Health Card & Partner Hospital Network Launched',
+      description:
+        'GSDD Foundation has launched the Swasthya Suraksha Health Card with a growing network of partner hospitals, clinics, labs and medical stores across Araria district. Families can apply online, download or renew their card, and verify partner facilities before visiting — bringing affordable, cashless-support healthcare closer to every village.',
+      image: {
+        id: 'seed-news-4',
+        filename: null,
+        src: '/images/health-check.jpg',
+      },
+      status: 'active',
+      createdAt: '2026-03-12T09:00:00.000Z',
+      updatedAt: '2026-03-12T09:00:00.000Z',
+    },
+    {
+      id: 'news-2026-05',
+      slug: 'state-district-block-panchayat-coordinator-recruitment-open',
+      title: 'State, District, Block & Panchayat Coordinator Recruitment Open',
+      description:
+        'GSDD Foundation is recruiting coordinators at state, district, block and panchayat levels to lead digital literacy camps, health awareness drives and women’s livelihood programmes in their own communities. Interested candidates can explore open roles and apply through the Jobs page today.',
+      image: {
+        id: 'seed-news-5',
+        filename: null,
+        src: '/media/community-gathering.jpg',
+      },
+      status: 'active',
+      createdAt: '2026-03-10T09:00:00.000Z',
+      updatedAt: '2026-03-10T09:00:00.000Z',
+    },
+    {
+      id: 'news-2026-06',
+      slug: 'digital-literacy-cyber-awareness-camps-expanded-araria',
+      title: 'Digital Literacy & Cyber Awareness Camps Expanded Across Araria',
+      description:
+        'Building on the Raniganj workshop series, GSDD Foundation has expanded free digital literacy and cyber awareness camps to additional blocks in Araria district. Sessions cover computer basics, safe internet use, government service portals and protection from online fraud for students, youth and first-time smartphone users.',
+      image: {
+        id: 'seed-news-6',
+        filename: null,
+        src: '/images/computer-lab.jpg',
+      },
+      status: 'active',
+      createdAt: '2026-03-08T09:00:00.000Z',
+      updatedAt: '2026-03-08T09:00:00.000Z',
+    },
+    {
+      id: 'news-2026-07',
+      slug: '80g-12a-tax-exempt-donations-auto-pay-support-live',
+      title: '80G & 12A Tax-Exempt Donations & Auto-Pay Support Now Live',
+      description:
+        'Donations to GSDD Foundation are now supported with Section 80G benefits for eligible donors, with verified receipts issued after settlement confirmation. Supporters can give via UPI, card or net banking, set up a monthly Auto Pay donation, download their Donor Card and track every receipt in Donation History.',
+      image: {
+        id: 'seed-news-7',
+        filename: null,
+        src: '/media/community-learning.jpg',
+      },
+      status: 'active',
+      createdAt: '2026-03-06T12:00:00.000Z',
+      updatedAt: '2026-03-06T12:00:00.000Z',
+    },
+    {
       id: 'news-2026-03-draft',
+      slug: 'upcoming-women-self-help-group-tailoring-batch',
       title: 'Upcoming Women Self-Help Group Tailoring Batch (Draft)',
       description:
         'Draft circular for upcoming women livelihood training schedule and center equipment checklist.',
@@ -291,6 +358,15 @@ function buildInitialNews() {
       updatedAt: '2026-03-06T08:00:00.000Z',
     },
   ];
+}
+
+// Mirror json-store.js processedSeed gating: demo news seeds are disabled
+// unless explicitly opted in via GSDD_DEMO_DATA=1 or ENABLE_DEMO_SEED_DATA=true.
+function demoSeedAllowed() {
+  return (
+    process.env.GSDD_DEMO_DATA === '1' ||
+    process.env.ENABLE_DEMO_SEED_DATA === 'true'
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -490,7 +566,14 @@ export async function bulkDeletePosts(ids = []) {
 // ---------------------------------------------------------------------------
 
 export async function listNews({ type = 'all' } = {}) {
-  const items = await readJson('news', buildInitialNews);
+  const stored = await readJson('news', buildInitialNews);
+  // A persisted-but-empty collection (e.g. initialized while production
+  // demo-gating blanked the seed, or emptied in a demo workspace) must never
+  // leave the homepage news box or /news/ empty in dev/demo.
+  const items =
+    Array.isArray(stored) && stored.length === 0 && demoSeedAllowed()
+      ? buildInitialNews()
+      : stored;
   const cleanType = String(type || 'all').trim().toLowerCase();
   const filtered =
     cleanType === 'active' || cleanType === 'draft'
@@ -550,16 +633,20 @@ export async function updateNewsItem(id, { title, description, status, removeIma
         : current.status;
 
     let nextImage = current.image || null;
+    let uploadedReplacement = null;
+    let oldImageFilenameToDelete = null;
     if (imageFile) {
       const check = detectPostImageType(imageFile.buffer, imageFile.filename, imageFile.contentType);
       if (!check.ok) {
         return { ok: false, status: 400, error: check.error };
       }
-      const uploaded = await savePostImageBuffer({ ...imageFile, ext: check.ext, contentType: check.contentType });
-      if (current.image?.filename) await deleteStoredImageFile(current.image.filename);
-      nextImage = uploaded;
+      uploadedReplacement = await savePostImageBuffer({ ...imageFile, ext: check.ext, contentType: check.contentType });
+      if (current.image?.filename && current.image.filename !== uploadedReplacement.filename) {
+        oldImageFilenameToDelete = current.image.filename;
+      }
+      nextImage = uploadedReplacement;
     } else if (removeImage && current.image) {
-      if (current.image.filename) await deleteStoredImageFile(current.image.filename);
+      oldImageFilenameToDelete = current.image.filename || null;
       nextImage = null;
     }
 
@@ -571,7 +658,14 @@ export async function updateNewsItem(id, { title, description, status, removeIma
       image: nextImage,
       updatedAt: new Date().toISOString(),
     };
-    await writeJson('news', items);
+    try {
+      await writeJson('news', items);
+    } catch (err) {
+      if (uploadedReplacement?.filename) await deleteStoredImageFile(uploadedReplacement.filename);
+      throw err;
+    }
+    // Delete the old image only AFTER the collection write succeeds.
+    if (oldImageFilenameToDelete) await deleteStoredImageFile(oldImageFilenameToDelete);
     return { ok: true, status: 200, news: items[idx] };
   });
 }

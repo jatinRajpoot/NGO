@@ -61,6 +61,7 @@ async function main() {
         ADMIN_PASSWORD_HASH: passwordHash,
         ADMIN_SESSION_SECRET: sessionSecret,
         PORTAL_SESSION_SECRET: sessionSecret,
+        ENABLE_SANDBOX_PAYMENTS: 'true',
         NEXT_TELEMETRY_DISABLED: '1',
       },
       stdio: ['ignore', 'pipe', 'pipe'],

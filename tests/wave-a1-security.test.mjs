@@ -143,10 +143,10 @@ test('demo seed: no PII/PAN seed data in production unless ENABLE_DEMO_SEED_DATA
   const finance = await import('../app/lib/finance-store.js');
 
   const devDir = await mkdtemp(path.join(tempRoot, 'seed-dev-'));
-  await withEnv({ NODE_ENV: 'development', FINANCE_DATA_DIR: devDir, ENABLE_DEMO_SEED_DATA: undefined }, async () => {
-    assert.equal(finance.isDemoSeedDataEnabled(), true);
+  await withEnv({ NODE_ENV: 'development', FINANCE_DATA_DIR: devDir, ENABLE_DEMO_SEED_DATA: undefined, GSDD_DEMO_DATA: undefined }, async () => {
+    assert.equal(finance.isDemoSeedDataEnabled(), false);
     const mandates = await finance.listAutoPayMandates();
-    assert.ok(mandates.length > 0, 'dev seed AutoPay mandates present');
+    assert.deepEqual(mandates, [], 'development without opt-in must start with empty AutoPay mandates');
   });
 
   const prodDir = await mkdtemp(path.join(tempRoot, 'seed-prod-'));

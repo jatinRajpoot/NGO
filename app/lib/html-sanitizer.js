@@ -232,8 +232,12 @@ function skipElementContent(html, lowerHtml, pos, tag) {
   return html.length;
 }
 
+const MAX_SANITIZER_INPUT_CHARS = 100 * 1024;
+
 export function sanitizeRichHtml(rawHtml) {
-  const input = String(rawHtml ?? '').replace(/\u0000/g, '');
+  const rawInput = String(rawHtml ?? '');
+  const capped = rawInput.length > MAX_SANITIZER_INPUT_CHARS ? rawInput.slice(0, MAX_SANITIZER_INPUT_CHARS) : rawInput;
+  const input = capped.replace(/\u0000/g, '');
   const html = input.trim();
   if (!html) return '';
   const lowerHtml = html.toLowerCase();
@@ -265,7 +269,7 @@ export function sanitizeRichHtml(rawHtml) {
         continue;
       }
       out.push(
-        `<iframe src="${escapeAttr(safeSrc)}" title="Embedded video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>`
+        `<iframe src="${escapeAttr(safeSrc)}" title="Embedded video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy" sandbox="allow-scripts allow-same-origin allow-presentation" referrerpolicy="strict-origin-when-cross-origin"></iframe>`
       );
       if (!selfClosing) pos = skipElementContent(html, lowerHtml, pos, 'iframe');
       continue;
@@ -305,7 +309,16 @@ export function sanitizeRichHtml(rawHtml) {
     }
     out.push(`<${tag}>`);
   }
-  return out.join('').slice(0, 25000);
+  const joined = out.join('');
+  if (joined.length <= 25000) return joined;
+  let truncated = joined.slice(0, 25000);
+  // Never end mid-tag: cut back to the last complete '>' if a '<' follows it.
+  const lastLt = truncated.lastIndexOf('<');
+  const lastGt = truncated.lastIndexOf('>');
+  if (lastLt > lastGt) {
+    truncated = lastGt === -1 ? truncated.slice(0, lastLt) : truncated.slice(0, lastGt + 1);
+  }
+  return truncated;
 }
 
 export function stripHtmlToText(html) {

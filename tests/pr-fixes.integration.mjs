@@ -72,6 +72,7 @@ const server = spawn('node', ['./node_modules/next/dist/bin/next', 'start', '-p'
     ADMIN_SESSION_SECRET: randomBytes(48).toString('hex'),
     PORTAL_SESSION_SECRET: randomBytes(48).toString('hex'),
     TEAM_SESSION_SECRET: randomBytes(48).toString('hex'),
+    TEAM_PASSWORD_GSDD_TM_01: teamPortalPassword,
     TEAM_PORTAL_PASSWORD: teamPortalPassword,
     NOTIFICATION_WEBHOOK_URL: '',
     RESEND_API_KEY: '',
@@ -402,6 +403,12 @@ try {
     body: { identifier: 'ceo@gsddfoundation.org', password: 'wrong-password' },
   });
   assert.equal(badTeamLogin.status, 401, 'Team login must reject wrong password');
+
+  const globalFallbackBlocked = await api('/api/team/login/', {
+    method: 'POST',
+    body: { identifier: 'GSDD-TM-02', password: teamPortalPassword },
+  });
+  assert.equal(globalFallbackBlocked.status, 401, 'Global TEAM_PORTAL_PASSWORD must not authenticate other hash-less accounts in production');
 
   const okTeamLogin = await api('/api/team/login/', {
     method: 'POST',

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { reconcileFinanceDonation } from '../../../lib/finance-store';
 import { isSameOrigin, requireAdminSession } from '../../../lib/admin-auth';
 import { listPendingReconciliations, reconcilePortalItem } from '../../../lib/portal-store';
+import { revalidatePublicPaths } from '../../../lib/revalidate-public';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -19,7 +20,8 @@ export async function GET(request) {
   try {
     const data = await listPendingReconciliations();
     return NextResponse.json({ ok: true, ...data }, { status: 200, headers: NO_STORE });
-  } catch {
+  } catch (err) {
+    console.error(`[admin/reconcile] list failed: ${err?.message || err}`);
     return NextResponse.json({ ok: false, error: 'internal_error' }, { status: 500, headers: NO_STORE });
   }
 }
@@ -48,8 +50,10 @@ export async function POST(request) {
     if (!res.ok) {
       return NextResponse.json({ ok: false, error: res.error }, { status: res.status, headers: NO_STORE });
     }
+    revalidatePublicPaths('/donate', '/campaigns', '/general-members', '/membership', '/beneficiaries');
     return NextResponse.json(res, { status: 200, headers: NO_STORE });
-  } catch {
+  } catch (err) {
+    console.error(`[admin/reconcile] reconcile failed: ${err?.message || err}`);
     return NextResponse.json({ ok: false, error: 'internal_error' }, { status: 500, headers: NO_STORE });
   }
 }

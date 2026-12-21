@@ -13,8 +13,10 @@ import { Storage } from '@google-cloud/storage';
 export const MEMBER_COOKIE_NAME = 'gsdd_member_session';
 export const DONOR_COOKIE_NAME = 'gsdd_donor_session';
 export const COORDINATOR_COOKIE_NAME = 'gsdd_coordinator_session';
+export const MANAGER_COOKIE_NAME = 'gsdd_manager_session';
+export const PARTNER_COOKIE_NAME = 'gsdd_partner_session';
 
-const portalCookies = { member: MEMBER_COOKIE_NAME, donor: DONOR_COOKIE_NAME, coordinator: COORDINATOR_COOKIE_NAME };
+const portalCookies = { member: MEMBER_COOKIE_NAME, donor: DONOR_COOKIE_NAME, coordinator: COORDINATOR_COOKIE_NAME, manager: MANAGER_COOKIE_NAME, partner: PARTNER_COOKIE_NAME };
 export const PORTAL_SESSION_MAX_AGE = 28800; // 8 hours
 
 const SCRYPT_KEY_LENGTH = 64;
@@ -31,7 +33,14 @@ const ID_PATTERN = /^[A-Za-z0-9_-]{3,64}$/;
 
 let cachedSecret = null;
 let cachedGcsClient = null;
-const memoryRevoked = new Set();
+const memoryRevoked = new Map(); // nonce -> expiresAt (epoch seconds)
+
+function pruneMemoryRevoked() {
+  const now = Math.floor(Date.now() / 1000);
+  for (const [nonce, expiresAt] of memoryRevoked) {
+    if (!Number.isSafeInteger(expiresAt) || expiresAt <= now) memoryRevoked.delete(nonce);
+  }
+}
 let revocationChain = Promise.resolve();
 
 function getPortalDataDir() {
@@ -160,7 +169,7 @@ function pruneRevoked(entries) {
   return kept;
 }
 
-const revocationStore = createJsonStore({ prefix: 'portal', getBucket: getGcsBucket, getDirectory: getPortalDataDir, filename: name => name });
+const revocationStore = createJsonStore({ prefix: 'portal', getBucket: getGcsBucket, getDirectory: getPortalDataDir, filename: name => name, bypassCache: true });
 async function readRevokedList() {
   const data = await revocationStore.read(REVOCATION_FILENAME, () => ({ version: 1, revoked: [] }));
   return pruneRevoked(data.revoked);
@@ -170,6 +179,7 @@ async function writeRevokedList(entries) {
 }
 
 async function isNonceRevoked(nonce) {
+  pruneMemoryRevoked();
   if (memoryRevoked.has(nonce)) return true;
   const list = await readRevokedList();
   return list.some((e) => e.nonce === nonce);
@@ -177,7 +187,8 @@ async function isNonceRevoked(nonce) {
 
 async function revokeNonce(nonce, expiresAt) {
   if (!NONCE_PATTERN.test(nonce)) return false;
-  memoryRevoked.add(nonce);
+  pruneMemoryRevoked();
+  memoryRevoked.set(nonce, expiresAt);
   const next = revocationStore.run(REVOCATION_FILENAME, async () => {
     const existing = await readRevokedList();
     const merged = pruneRevoked([...existing, { nonce, expiresAt }]);
@@ -330,7 +341,7 @@ export function portalCookieOptions(isHttps) {
     httpOnly: true,
     sameSite: 'lax',
     path: '/',
-    secure: Boolean(isHttps || process.env.NODE_ENV === 'production' && process.env.GALLERY_BUCKET),
+    secure: Boolean(isHttps || process.env.NODE_ENV === 'production'),
   };
 }
 

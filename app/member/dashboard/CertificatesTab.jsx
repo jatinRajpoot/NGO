@@ -4,6 +4,7 @@ import { Award, Printer, QrCode } from 'lucide-react';
 import { organization } from '../../data/site-data';
 
 export default function CertificatesTab({ member, certSubtab, onCertSubtabChange, currentYear }) {
+  const achievementCert = (member.certificates || []).find((c) => c.type === 'Achievement Certificate');
   return (
           <div className="member-dashboard-card">
             <div className="card-header-bar">
@@ -174,7 +175,11 @@ export default function CertificatesTab({ member, certSubtab, onCertSubtabChange
             )}
 
             {/* Feature 11: Achievement Certificate */}
-            {certSubtab === 'achievement' && (
+            {certSubtab === 'achievement' && (!achievementCert ? (
+              <div role="status" style={{ padding: '28px', textAlign: 'center', color: '#64748B' }}>
+                <p style={{ margin: 0 }}>No verified achievement certificate has been issued for this account yet.</p>
+              </div>
+            ) : (
               <div className="cert-paper-frame">
                 <div className="cert-inner-border">
                   <div className="cert-badge-icon">
@@ -197,11 +202,11 @@ export default function CertificatesTab({ member, certSubtab, onCertSubtabChange
                   <div className="cert-meta-grid">
                     <div className="cert-meta-item">
                       <span>AWARD REF</span>
-                      <strong>{member.certificates?.find((c) => c.type === 'Achievement Certificate')?.certNo || 'GSDD-ACH-2026-081'}</strong>
+                      <strong>{achievementCert?.certNo || 'Not issued'}</strong>
                     </div>
                     <div className="cert-meta-item">
                       <span>AWARDED ON</span>
-                      <strong>{member.certificates?.find((c) => c.type === 'Achievement Certificate')?.date || '2026-02-28'}</strong>
+                      <strong>{achievementCert?.date || '—'}</strong>
                     </div>
                     <div className="cert-meta-item">
                       <span>CADRE</span>
@@ -227,7 +232,7 @@ export default function CertificatesTab({ member, certSubtab, onCertSubtabChange
                   </div>
                 </div>
               </div>
-            )}
+            ))}
           </div>
   );
 }

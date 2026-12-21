@@ -174,3 +174,323 @@ input, select, textarea {
     transition: none !important;
   }
 }
+
+/* Tab strips: clean 2x2 grid on small phones instead of stacked bars.
+   Health Card tabs use inline flex styles, hence !important on display. */
+@media (max-width: 640px) {
+  [role="tablist"] {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px !important;
+  }
+  [role="tablist"] > button,
+  [role="tablist"] > a {
+    width: 100% !important;
+    min-height: 44px;
+    justify-content: center;
+  }
+  .membership-view-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .membership-view-tabs .tab-btn {
+    width: 100%;
+    min-height: 48px;
+    justify-content: center;
+    padding: 12px 10px;
+  }
+  .about-filter-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    border-bottom: 0;
+  }
+  .about-tab-btn {
+    min-height: 44px;
+    justify-content: center;
+  }
+  .team-filter-tabs .team-tab-btn {
+    flex: 1 1 calc(50% - 8px);
+    min-height: 44px;
+  }
+}
+
+/* Mobile announcement ticker (<=768px): left-anchored, short label, and an
+   ellipsising link so the label and text are never cropped at either edge. */
+@media (max-width: 768px) {
+  .redesign-utility-inner {
+    justify-content: flex-start !important;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .redesign-utility-inner > .portal-announcements {
+    justify-content: flex-start !important;
+    padding: 0 12px !important;
+    gap: 8px !important;
+    overflow: hidden !important;
+    min-width: 0 !important;
+    width: 100%;
+  }
+  .redesign-utility-inner .portal-announcements-label {
+    padding: 2px 7px !important;
+    font-size: 10px !important;
+    flex-shrink: 0 !important;
+  }
+  .redesign-utility-inner .portal-announcements-label-full {
+    display: none !important;
+  }
+  .redesign-utility-inner .portal-announcements-label-short {
+    display: inline !important;
+  }
+  .redesign-utility-inner .portal-announcement-link {
+    flex: 1 !important;
+    min-width: 0 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    text-align: left !important;
+  }
+}
+
+/* Round 3A: full-height opaque mobile drawer (<=768px). When open, the
+   panel becomes a full-viewport white sheet so hero carousel controls can
+   never peek behind it. The sticky head (rendered by SiteHeader.jsx inside
+   the drawer) carries the brand + close button; tapping it or the
+   hamburger closes details.mobile-nav. */
+@media (max-width: 768px) {
+  .redesigned-site-header .mobile-nav > nav#mobile-nav-panel {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    padding: 16px 20px 32px;
+    background: #ffffff;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .redesigned-site-header .mobile-drawer-head {
+    position: sticky;
+    top: -16px;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: -16px -20px 10px;
+    padding: 16px 20px 12px;
+    background: #ffffff;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .mobile-drawer-brand {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    gap: 10px;
+    color: #0b1f3a;
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: .04em;
+    text-decoration: none;
+    touch-action: manipulation;
+  }
+  .mobile-drawer-brand strong {
+    color: #15803d;
+  }
+  .mobile-drawer-brand img {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    object-fit: contain;
+  }
+  .mobile-drawer-close {
+    display: grid;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    padding: 0;
+    color: #0b1f3a;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    border-radius: 50%;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .mobile-drawer-close:focus-visible {
+    outline: 3px solid #15803d;
+    outline-offset: 2px;
+  }
+}
+
+/* Round 4A: no announcement strip and no floating WhatsApp fab on mobile —
+   the header is a single 60px row and the drawer carries search/Aa/Apply. */
+@media (max-width: 768px) {
+  .r3-announce {
+    display: none !important;
+  }
+  .floating-whatsapp {
+    display: none !important;
+  }
+  .floating-whatsapp-container,
+  .floating-fab {
+    display: none !important;
+  }
+}
+
+/* Healthcare category pills (<=768px): one horizontally scrollable row of
+   nowrap chips — never a wrapping grid that balloons or detaches badges. */
+@media (max-width: 768px) {
+  .healthcare-category-strip {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    gap: 8px !important;
+    padding: 2px 0 8px !important;
+    scrollbar-width: none;
+    max-width: 100%;
+  }
+  .healthcare-category-strip::-webkit-scrollbar {
+    display: none;
+  }
+  .healthcare-category-strip > button {
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    min-height: 40px !important;
+    padding: 8px 14px !important;
+    width: auto !important;
+  }
+}
+
+/* Round 5A: closed mobile header bar (<=768px) — ONE 60px row: 36px logo +
+   GSDD wordmark left, emerald Donate pill + 44px hamburger right. Language,
+   Aa, search and Apply live only inside the open drawer (#mobile-nav-panel);
+   direct-child selectors leave the drawer copies untouched. */
+@media (max-width: 768px) {
+  .r3-topbar-inner {
+    flex-wrap: nowrap !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: 60px !important;
+    min-height: 60px !important;
+    padding: 0 14px !important;
+    margin-inline: 0 !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    gap: 10px !important;
+    box-sizing: border-box;
+  }
+  .r3-topbar-inner .brand {
+    flex: 0 1 auto !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    padding-left: 0 !important;
+    margin-left: 0 !important;
+    gap: 8px !important;
+  }
+  .r3-topbar-inner .brand-logo-wrap {
+    width: 36px !important;
+    height: 36px !important;
+    flex: 0 0 36px !important;
+  }
+  .r3-topbar-inner .brand-copy strong {
+    font-size: 1.05rem !important;
+    font-weight: 800 !important;
+    color: #0f2957 !important;
+    white-space: nowrap !important;
+  }
+  .r3-topbar-inner > .r3-tools > .site-language-toggle,
+  .r3-topbar-inner > .r3-tools > .lang-toggle,
+  .r3-topbar-inner > .r3-tools > .r3-a11y-popover,
+  .r3-topbar-inner > .r3-tools > .redesign-a11y-popover,
+  .r3-topbar-inner > .r3-tools > .portal-search-wrap,
+  .r3-topbar-inner > .r3-tools > .portal-search-trigger,
+  .r3-topbar-inner > .r3-tools > .redesign-search-trigger,
+  .r3-topbar-inner > .r3-tools > .header-apply-membership,
+  .redesigned-site-header .header-apply-membership {
+    display: none !important;
+  }
+  .redesigned-site-header .r3-tools > .header-donate {
+    min-height: 40px !important;
+    padding: 0 14px !important;
+    border-radius: 999px !important;
+    white-space: nowrap !important;
+  }
+  .redesigned-site-header .mobile-nav > summary {
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+  }
+}
+
+/* Round 5A: DirectoryFilters chip strip must stay a horizontal scroll row —
+   the generic [role="tablist"] 2-column grid (<=640px above) must never
+   override it into overflowing half-chips. */
+@media (max-width: 768px) {
+  .dir-chips-shell .dir-chips-track,
+  .dir-chips-track[role="tablist"] {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    grid-template-columns: none !important;
+    overflow-x: visible !important;
+    gap: 6px !important;
+    padding: 0 !important;
+  }
+  .dir-chips-track[role="tablist"] > button {
+    flex: 0 1 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    padding: 7px 11px !important;
+    font-size: 12.5px !important;
+    white-space: normal !important;
+  }
+  .dir-chips-shell::after {
+    display: none !important;
+  }
+}
+
+/* Round 5A: ID Card hub 3-tab segmented bar — equal thirds on every width,
+   deep-navy active fill (#0f2957, matching DirectoryFilters/Health Card). */
+.membership-view-tabs.id-card-view-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+.membership-view-tabs.id-card-view-tabs .tab-btn {
+  justify-content: center;
+  min-width: 0;
+  width: 100%;
+  padding: 10px 8px;
+  font-size: 13.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.membership-view-tabs.id-card-view-tabs .tab-btn.active {
+  background: #0f2957 !important;
+  border-color: #0f2957 !important;
+  color: #ffffff !important;
+}
+@media (max-width: 768px) {
+  .membership-view-tabs.id-card-view-tabs[role="tablist"] {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+  }
+  .membership-view-tabs.id-card-view-tabs[role="tablist"] > button {
+    width: 100% !important;
+    min-width: 0 !important;
+    padding: 10px 4px !important;
+    font-size: 12.5px !important;
+    white-space: nowrap !important;
+  }
+}

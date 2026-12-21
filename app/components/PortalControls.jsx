@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
+import { Search } from 'lucide-react';
 
 const sitePages = [
   { label: 'Home', href: '/', terms: 'home foundation welcome' },
@@ -39,6 +40,28 @@ const sitePages = [
   { label: 'Privacy policy', href: '/privacy-policy', terms: 'privacy personal data' },
   { label: 'Terms of use', href: '/terms', terms: 'terms use website' },
   { label: 'Refund policy', href: '/refund-policy', terms: 'refund donation policy' },
+  { label: 'Health Card', href: '/healthcard/', terms: 'health card apply download renew healthcard card hub' },
+  { label: 'Healthcare Partner Network', href: '/healthcare-partners/', terms: 'healthcare partner network hospitals clinics doctors pharmacies labs healthcare partners' },
+  { label: 'Our Partners', href: '/partners/', terms: 'partners partner ngo school coaching college hospital farmer csr franchise dsa affiliate' },
+  { label: 'All Jobs', href: '/jobs/', terms: 'jobs all jobs coordinator state district block panchayat hiring vacancies' },
+  { label: 'Career Guidance', href: '/career-guidance/', terms: 'career guidance training program skills course training skills' },
+  { label: 'Audit Report', href: '/audit-report/', terms: 'audit report annual report financial report approvals government letter transparency' },
+  { label: 'Our Certificates', href: '/our-certificates/', terms: 'our certificates legal certificate tax status 12a 80g achievement certificate certificates' },
+  { label: 'Podcast & Radio', href: '/podcast/', terms: 'podcast radio video radio community podcast' },
+  { label: 'Advisor Board Trustee', href: '/advisor-board/', terms: 'advisor board trustee advisors trustees' },
+  { label: 'HR Policy', href: '/hr-policy/', terms: 'hr policy organisation human resources policy' },
+  { label: 'Feedback', href: '/feedback/', terms: 'feedback suggestion opinion response' },
+  { label: 'ID Card Hub', href: '/id-card/', terms: 'id card download renew apply member id card identity' },
+  { label: 'Donor Card', href: '/donor-card/', terms: 'donor card donor id card downloads' },
+  { label: 'Events Calendar', href: '/events/calendar/', terms: 'events calendar calendar upcoming events schedule' },
+  { label: 'Our Solution', href: '/our-solution/', terms: 'our solution solution digital ngo software platform' },
+  { label: 'Impact', href: '/impact/', terms: 'impact stories outcomes reach impact' },
+  { label: 'Success Stories', href: '/success-stories/', terms: 'success stories stories testimonials achievements' },
+  { label: 'Video Gallery', href: '/video-gallery/', terms: 'video gallery videos films media video' },
+  { label: 'Member Apply', href: '/member/register/', terms: 'member apply register membership registration join apply' },
+  { label: 'Coordinator Login', href: '/coordinator/login/', terms: 'coordinator login portal sign in' },
+  { label: 'Manager Login', href: '/manager/login/', terms: 'manager login portal sign in' },
+  { label: 'Partner Login', href: '/partner/login/', terms: 'partner login franchise dsa affiliate portal sign in' },
 ];
 
 const fontSizes = [12, 13, 14, 15, 16];
@@ -168,23 +191,57 @@ export function PortalSearch() {
   const pathname = usePathname();
   const [query, setQuery] = useState('');
   const [submittedQuery, setSubmittedQuery] = useState('');
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
   const inputRef = useRef(null);
   const resultsRef = useRef(null);
+  const wrapRef = useRef(null);
+  const triggerRef = useRef(null);
   const results = useMemo(() => searchSitePages(submittedQuery).slice(0, 6), [submittedQuery]);
 
   // Search results belong to the page where the search was made, so clear
   // them whenever navigation takes the visitor elsewhere.
   useEffect(() => {
     setSubmittedQuery('');
+    setIsSearchOpen(false);
   }, [pathname]);
 
   useEffect(() => {
     if (submittedQuery) resultsRef.current?.focus();
   }, [submittedQuery]);
 
+  // Close the popover on outside pointerdown and return focus to the trigger.
+  useEffect(() => {
+    if (!isSearchOpen) return undefined;
+    function handlePointerDown(event) {
+      if (wrapRef.current && !wrapRef.current.contains(event.target)) {
+        setIsSearchOpen(false);
+        setSubmittedQuery('');
+      }
+    }
+    document.addEventListener('pointerdown', handlePointerDown);
+    return () => document.removeEventListener('pointerdown', handlePointerDown);
+  }, [isSearchOpen]);
+
   function closeResults(refocus = false) {
     setSubmittedQuery('');
     if (refocus && inputRef.current) inputRef.current.focus();
+  }
+
+  function closeSearch(refocus = false) {
+    setIsSearchOpen(false);
+    setSubmittedQuery('');
+    if (refocus && triggerRef.current) triggerRef.current.focus();
+  }
+
+  function toggleSearch() {
+    setIsSearchOpen((open) => {
+      const next = !open;
+      if (!next) setSubmittedQuery('');
+      return next;
+    });
+    if (!isSearchOpen) {
+      window.setTimeout(() => inputRef.current?.focus(), 0);
+    }
   }
 
   function submitSearch(event) {
@@ -196,36 +253,104 @@ export function PortalSearch() {
       // A single confident match jumps straight to the page; skip the panel
       // so it does not follow the visitor into the navigation.
       setSubmittedQuery('');
+      setIsSearchOpen(false);
       router.push(matches[0].href);
       return;
     }
     setSubmittedQuery(value);
   }
 
-  return <div className="portal-search-wrap" onKeyDown={(event) => { if (event.key === 'Escape' && submittedQuery) { event.preventDefault(); closeResults(true); } }}>
-    <form className="portal-search" role="search" onSubmit={submitSearch}>
-      <label className="sr-only" htmlFor="portal-site-search">Search this website</label>
-      <input ref={inputRef} id="portal-site-search" value={query} onChange={(event) => { setQuery(event.target.value); setSubmittedQuery(''); }} placeholder="Search this website" autoComplete="off" />
-      <button type="submit">Search</button>
-    </form>
-    {submittedQuery && <div ref={resultsRef} tabIndex={-1} className="portal-search-results" role="region" aria-label="Search results">
-      <strong>Results for “{submittedQuery}”</strong>
-      {results.length ? <ul>{results.map((page) => <li key={page.href}><Link href={page.href} onClick={() => closeResults()}>{page.label}</Link></li>)}</ul> : <p>No matching pages. Try “news”, “projects” or “contact”.</p>}
-      <button type="button" className="portal-search-close" onClick={() => closeResults(true)}>Close results</button>
+  return <div ref={wrapRef} className="portal-search-wrap" onKeyDown={(event) => { if (event.key === 'Escape' && isSearchOpen) { event.preventDefault(); closeSearch(true); } }}>
+    <button
+      ref={triggerRef}
+      type="button"
+      className="portal-search-trigger"
+      aria-expanded={isSearchOpen}
+      aria-controls="portal-site-search-panel"
+      aria-label={isSearchOpen ? 'Close website search' : 'Open website search'}
+      title="Search this website"
+      onClick={toggleSearch}
+    >
+      <Search size={18} aria-hidden="true" />
+    </button>
+    {isSearchOpen && <div className="portal-search-popover" id="portal-site-search-panel">
+      <form className="portal-search" role="search" onSubmit={submitSearch}>
+        <label className="sr-only" htmlFor="portal-site-search">Search this website</label>
+        <input ref={inputRef} id="portal-site-search" value={query} onChange={(event) => { setQuery(event.target.value); setSubmittedQuery(''); }} placeholder="Search this website" autoComplete="off" />
+        <button type="submit">Search</button>
+      </form>
+      {submittedQuery && <div ref={resultsRef} tabIndex={-1} className="portal-search-results" role="region" aria-label="Search results">
+        <strong>Results for “{submittedQuery}”</strong>
+        {results.length ? <ul>{results.map((page) => <li key={page.href}><Link href={page.href} onClick={() => closeSearch()}>{page.label}</Link></li>)}</ul> : <p>No matching pages. Try “news”, “projects” or “contact”.</p>}
+        <button type="button" className="portal-search-close" onClick={() => closeResults(true)}>Close results</button>
+      </div>}
     </div>}
   </div>;
 }
 
-const announcements = [
-  { text: 'News and updates: no public articles have been published yet.', href: '/news' },
-  { text: 'Events: no upcoming public events are listed.', href: '/events' },
-  { text: 'Campaigns: no public fundraising campaigns are listed.', href: '/campaigns' },
+// Ticker pause toggle for the header accessibility popover. It drives the
+// same manualPaused state inside PortalAnnouncements via custom events so
+// the pill button and this toggle always stay in sync.
+export function PortalTickerPauseToggle() {
+  const [paused, setPaused] = useState(false);
+
+  useEffect(() => {
+    function onTickerState(event) {
+      setPaused(Boolean(event.detail?.paused));
+    }
+    window.addEventListener('gsdd-ticker-state', onTickerState);
+    return () => window.removeEventListener('gsdd-ticker-state', onTickerState);
+  }, []);
+
+  function toggleTicker() {
+    const next = !paused;
+    setPaused(next);
+    window.dispatchEvent(new CustomEvent('gsdd-ticker-toggle', { detail: { paused: next } }));
+  }
+
+  return <button type="button" className="portal-ticker-toggle" aria-pressed={paused} onClick={toggleTicker}>{paused ? 'Resume announcements' : 'Pause announcements'}</button>;
+}
+
+// Graceful fallback shown only until (or unless) live published news loads.
+// These point at real foundation services instead of claiming nothing exists.
+const fallbackAnnouncements = [
+  { text: 'Health Card applications are open — apply, download or renew your Health Card.', href: '/healthcard/' },
+  { text: 'Coordinator recruitment is open — explore State, District, Block and Panchayat coordinator roles.', href: '/jobs/' },
+  { text: '80G donations are active — donate online and receive your donor receipt.', href: '/donate/' },
+  { text: 'Upcoming events and camps are listed in the events calendar.', href: '/events/calendar/' },
 ];
 
 export function PortalAnnouncements() {
   const [index, setIndex] = useState(0);
+  const [items, setItems] = useState(fallbackAnnouncements);
   const [manualPaused, setManualPaused] = useState(false);
   const [tabHidden, setTabHidden] = useState(false);
+
+  // Live ticker: published news from /api/news/ replaces the fallback copy
+  // as soon as it loads. Any failure keeps the graceful fallback above.
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/news/', { headers: { Accept: 'application/json' } })
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error('news unavailable'))))
+      .then((data) => {
+        if (cancelled) return;
+        const news = Array.isArray(data?.news) ? data.news : Array.isArray(data?.items) ? data.items : [];
+        const live = news
+          .filter((item) => item && item.title)
+          .slice(0, 4)
+          .map((item) => ({
+            text: `Latest news: ${item.title}`,
+            href: item.slug ? `/news/${item.slug}/` : item.id ? `/news/${item.id}/` : '/news/',
+          }));
+        if (live.length) setItems(live);
+      })
+      .catch(() => {
+        // Keep the fallback announcements when live news cannot be loaded.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
@@ -244,13 +369,32 @@ export function PortalAnnouncements() {
 
   useEffect(() => {
     if (manualPaused || tabHidden) return undefined;
-    const timer = window.setInterval(() => setIndex((current) => (current + 1) % announcements.length), 6000);
+    const timer = window.setInterval(
+      () => setIndex((current) => (current + 1) % Math.max(items.length, 1)),
+      6000
+    );
     return () => window.clearInterval(timer);
-  }, [manualPaused, tabHidden]);
+  }, [manualPaused, tabHidden, items.length]);
+
+  // External pause toggles (accessibility popover) drive the same
+  // manualPaused state; pill changes are broadcast back for sync.
+  useEffect(() => {
+    function onTickerToggle(event) {
+      setManualPaused(Boolean(event.detail?.paused));
+    }
+    window.addEventListener('gsdd-ticker-toggle', onTickerToggle);
+    return () => window.removeEventListener('gsdd-ticker-toggle', onTickerToggle);
+  }, []);
+
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent('gsdd-ticker-state', { detail: { paused: manualPaused } }));
+  }, [manualPaused]);
+
+  const currentAnnouncement = items[Math.min(index, Math.max(items.length - 1, 0))] || fallbackAnnouncements[0];
 
   return <div className="portal-announcements">
-    <strong className="portal-announcements-label">Latest announcements</strong>
-    <Link className="portal-announcement-link" href={announcements[index].href}>{announcements[index].text}</Link>
+    <strong className="portal-announcements-label"><span className="portal-announcements-label-full">Latest announcements</span><span className="portal-announcements-label-short" aria-hidden="true">Update</span></strong>
+    <Link className="portal-announcement-link" href={currentAnnouncement.href} title={currentAnnouncement.text}>{currentAnnouncement.text}</Link>
     <button type="button" className="portal-announcement-control" onClick={() => setManualPaused((value) => !value)} aria-label={manualPaused ? 'Play announcements' : 'Pause announcements'}>{manualPaused ? 'Play' : 'Pause'}</button>
   </div>;
 }

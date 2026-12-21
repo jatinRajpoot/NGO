@@ -6,6 +6,7 @@ import {
   Loader2, CheckSquare, ExternalLink, Image as ImageIcon, RefreshCw, AlertCircle
 } from 'lucide-react';
 import RichTextEditor from './RichTextEditor';
+import { adminFetch, useDebouncedValue } from '../../lib/admin-fetch';
 
 const MAX_IMAGES = 5;
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
@@ -32,6 +33,7 @@ export default function PostsActivitySection({ notify }) {
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all'); // 'all' | 'press' | 'activity'
+  const debouncedFilter = useDebouncedValue(filter, 300);
   const [selectedIds, setSelectedIds] = useState([]);
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -53,12 +55,13 @@ export default function PostsActivitySection({ notify }) {
   const selectAllRef = useRef(null);
   const fileInputRef = useRef(null);
 
-  const loadPosts = useCallback(async (activeFilter = filter) => {
+  const loadPosts = useCallback(async (activeFilter = filter, signal) => {
     setLoading(true);
     setErrorMsg('');
     try {
-      const res = await fetch(`/api/admin/posts/?filter=${encodeURIComponent(activeFilter)}`, {
+      const res = await adminFetch(`/api/admin/posts/?filter=${encodeURIComponent(activeFilter)}`, {
         cache: 'no-store',
+        signal,
       });
       const data = await res.json();
       if (!res.ok || !data.ok) {
@@ -68,15 +71,17 @@ export default function PostsActivitySection({ notify }) {
       setPosts(Array.isArray(data.posts) ? data.posts : []);
       setSelectedIds([]);
     } catch {
-      setErrorMsg('Network error loading posts.');
+      if (!signal?.aborted) setErrorMsg('Network error loading posts.');
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
   }, [filter]);
 
   useEffect(() => {
-    loadPosts(filter);
-  }, [filter, loadPosts]);
+    const controller = new AbortController();
+    loadPosts(debouncedFilter, controller.signal);
+    return () => controller.abort();
+  }, [debouncedFilter, loadPosts]);
 
   // Update indeterminate checkbox state
   useEffect(() => {
@@ -111,7 +116,7 @@ export default function PostsActivitySection({ notify }) {
   const openEditModal = async (id) => {
     setFormError('');
     try {
-      const res = await fetch(`/api/admin/posts/${encodeURIComponent(id)}/`, { cache: 'no-store' });
+      const res = await adminFetch(`/api/admin/posts/${encodeURIComponent(id)}/`, { cache: 'no-store' });
       const data = await res.json();
       if (!res.ok || !data.ok || !data.post) {
         notify?.(data?.error || 'Failed to load post for editing.');
@@ -211,7 +216,7 @@ export default function PostsActivitySection({ notify }) {
         : '/api/admin/posts/';
       const method = editingPostId ? 'PATCH' : 'POST';
 
-      const res = await fetch(url, { method, body: formData });
+      const res = await adminFetch(url, { method, body: formData });
       const data = await res.json();
       if (!res.ok || !data.ok) {
         setFormError(data?.error || 'Failed to save post.');
@@ -233,7 +238,7 @@ export default function PostsActivitySection({ notify }) {
   const handleOpenGallery = async (post) => {
     setGalleryModal({ title: post.title, images: [], loading: true });
     try {
-      const res = await fetch(`/api/admin/posts/${encodeURIComponent(post.id)}/images/`, { cache: 'no-store' });
+      const res = await adminFetch(`/api/admin/posts/${encodeURIComponent(post.id)}/images/`, { cache: 'no-store' });
       const data = await res.json();
       setGalleryModal({
         title: data?.title || post.title,
@@ -248,7 +253,7 @@ export default function PostsActivitySection({ notify }) {
   const handleDeleteSingle = async (post) => {
     if (!window.confirm(`Delete post "${post.title}"?`)) return;
     try {
-      const res = await fetch(`/api/admin/posts/${encodeURIComponent(post.id)}/`, { method: 'DELETE' });
+      const res = await adminFetch(`/api/admin/posts/${encodeURIComponent(post.id)}/`, { method: 'DELETE' });
       const data = await res.json();
       if (!res.ok || !data.ok) {
         notify?.(data?.error || 'Failed to delete post.');
@@ -265,7 +270,7 @@ export default function PostsActivitySection({ notify }) {
     if (selectedIds.length === 0) return;
     if (!window.confirm(`Delete ${selectedIds.length} selected post(s)? This cannot be undone.`)) return;
     try {
-      const res = await fetch('/api/admin/posts/bulk-delete/', {
+      const res = await adminFetch('/api/admin/posts/bulk-delete/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ids: selectedIds }),

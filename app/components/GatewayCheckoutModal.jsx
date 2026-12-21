@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { CreditCard, ShieldCheck, CheckCircle2, X, Loader2, Lock } from 'lucide-react';
 import { CAMPAIGN_CATEGORIES, DONATION_PURPOSE_PRESETS } from '../lib/finance-constants';
 import './public-finance.css';
@@ -34,6 +34,77 @@ export default function GatewayCheckoutModal({
   const [receipt, setReceipt] = useState(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+
+  const dialogRef = useRef(null);
+  const restoreFocusRef = useRef(null);
+
+  const resetAndClose = useCallback(() => {
+    // Clear every personal/PII field so donor data never lingers in the
+    // mounted modal (or leaks to the next donor on a shared device).
+    setStep('form');
+    setSession(null);
+    setDonorName('');
+    setEmail('');
+    setPhone('');
+    setPan('');
+    setAddress('');
+    setReferralCode('');
+    setAmount(String(initialAmount || 500));
+    setPurpose(campaign ? campaign.title : initialPurpose);
+    setNbUser('');
+    setNbPass('');
+    setSimRef('');
+    setErr('');
+    setReceipt(null);
+    onClose?.();
+  }, [campaign, initialAmount, initialPurpose, onClose]);
+
+  // Capture the opener, move focus into the dialog, and restore focus on close.
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    restoreFocusRef.current = document.activeElement;
+    const dialog = dialogRef.current;
+    const firstFocusable = dialog?.querySelector(
+      'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+    );
+    (firstFocusable || dialog)?.focus?.();
+    return () => {
+      restoreFocusRef.current?.focus?.();
+      restoreFocusRef.current = null;
+    };
+  }, [isOpen]);
+
+  // Escape dismissal + Tab focus trap while the modal is open.
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        resetAndClose();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const dialog = dialogRef.current;
+      if (!dialog) return;
+      const focusable = Array.from(
+        dialog.querySelectorAll(
+          'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+        )
+      ).filter((el) => el.offsetParent !== null || el === document.activeElement);
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, resetAndClose]);
 
   if (!isOpen) return null;
 
@@ -105,16 +176,6 @@ export default function GatewayCheckoutModal({
     }
   };
 
-  const resetAndClose = () => {
-    setStep('form');
-    setSession(null);
-    setNbUser('');
-    setNbPass('');
-    setErr('');
-    setReceipt(null);
-    onClose?.();
-  };
-
   return (
     <div
       role="dialog"
@@ -134,6 +195,8 @@ export default function GatewayCheckoutModal({
       onClick={resetAndClose}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         style={{
           width: 'min(540px, 100%)',
           maxHeight: '90vh',
@@ -239,10 +302,13 @@ export default function GatewayCheckoutModal({
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: 10 }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>
+                  <label htmlFor="gateway-donor-name" style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>
                     Donor Name *
                   </label>
                   <input
+                    id="gateway-donor-name"
+                    name="donorName"
+                    autoComplete="name"
                     required
                     value={donorName}
                     onChange={(e) => setDonorName(e.target.value)}
@@ -251,10 +317,12 @@ export default function GatewayCheckoutModal({
                   />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>
+                  <label htmlFor="gateway-amount" style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>
                     Amount (Rs.) *
                   </label>
                   <input
+                    id="gateway-amount"
+                    name="amount"
                     required
                     type="number"
                     min="1"
@@ -264,10 +332,13 @@ export default function GatewayCheckoutModal({
                   />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>
+                  <label htmlFor="gateway-email" style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>
                     Email
                   </label>
                   <input
+                    id="gateway-email"
+                    name="email"
+                    autoComplete="email"
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
@@ -276,10 +347,14 @@ export default function GatewayCheckoutModal({
                   />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>
+                  <label htmlFor="gateway-phone" style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>
                     Mobile Number
                   </label>
                   <input
+                    id="gateway-phone"
+                    name="phone"
+                    autoComplete="tel"
+                    type="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="10-digit mobile"
@@ -287,10 +362,13 @@ export default function GatewayCheckoutModal({
                   />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>
+                  <label htmlFor="gateway-pan" style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>
                     PAN Number (Optional 80G)
                   </label>
                   <input
+                    id="gateway-pan"
+                    name="pan"
+                    autoComplete="off"
                     value={pan}
                     onChange={(e) => setPan(e.target.value.toUpperCase())}
                     placeholder="ABCDE1234F"
@@ -298,10 +376,13 @@ export default function GatewayCheckoutModal({
                   />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>
+                  <label htmlFor="gateway-referral" style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>
                     Member Referral Code
                   </label>
                   <input
+                    id="gateway-referral"
+                    name="referralCode"
+                    autoComplete="off"
                     value={referralCode}
                     onChange={(e) => setReferralCode(e.target.value)}
                     placeholder="Optional e.g. NGO-2026-0032"
@@ -312,10 +393,12 @@ export default function GatewayCheckoutModal({
 
               {!campaign && (
                 <div>
-                  <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>
+                  <label htmlFor="gateway-purpose" style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>
                     Purpose Preset
                   </label>
                   <select
+                    id="gateway-purpose"
+                    name="purpose"
                     value={purpose}
                     onChange={(e) => setPurpose(e.target.value)}
                     style={{ width: '100%', padding: '9px 10px', borderRadius: 8, border: '1px solid #cbd5e1' }}
@@ -330,10 +413,13 @@ export default function GatewayCheckoutModal({
               )}
 
               <div>
-                <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>
+                <label htmlFor="gateway-address" style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>
                   Address
                 </label>
                 <input
+                  id="gateway-address"
+                  name="address"
+                  autoComplete="street-address"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
                   placeholder="City, State"
@@ -378,10 +464,13 @@ export default function GatewayCheckoutModal({
               {gateway === 'phonepe' && mode === 'netbanking' ? (
                 <>
                   <div>
-                    <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>
+                    <label htmlFor="gateway-nb-user" style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>
                       Net Banking Test Username *
                     </label>
                     <input
+                      id="gateway-nb-user"
+                      name="nbUser"
+                      autoComplete="username"
                       required
                       value={nbUser}
                       onChange={(e) => setNbUser(e.target.value)}
@@ -390,10 +479,13 @@ export default function GatewayCheckoutModal({
                     />
                   </div>
                   <div>
-                    <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>
+                    <label htmlFor="gateway-nb-pass" style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>
                       Net Banking Test Password *
                     </label>
                     <input
+                      id="gateway-nb-pass"
+                      name="nbPass"
+                      autoComplete="current-password"
                       required
                       type="password"
                       value={nbPass}
@@ -405,10 +497,13 @@ export default function GatewayCheckoutModal({
                 </>
               ) : (
                 <div>
-                  <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>
+                  <label htmlFor="gateway-sim-ref" style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>
                     Simulated Test Payment Reference (Optional)
                   </label>
                   <input
+                    id="gateway-sim-ref"
+                    name="simRef"
+                    autoComplete="off"
                     value={simRef}
                     onChange={(e) => setSimRef(e.target.value)}
                     placeholder="Leave blank to auto-generate test transaction ID"

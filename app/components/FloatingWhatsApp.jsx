@@ -1,10 +1,25 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import { usePathname } from 'next/navigation';
 import { Phone, MessageCircle, X, ArrowRight, Clock } from 'lucide-react';
 import { organization } from '../data/site-data';
 
+// Round 3A: the floating bubble only renders on a tiny allowlist of
+// marketing pages. Everywhere else (forms, directories, portals, donate,
+// contact, jobs, cards…) it stays unmounted, so it can never overlap an
+// input, filter, or card on mobile or desktop. Header/drawer/footer already
+// carry direct Phone/WhatsApp/Contact actions on those pages.
+const FLOATING_WA_ALLOWED_PATHS = new Set(['/', '/about', '/impact', '/our-solution']);
+
+function normalizeFloatPath(pathname) {
+  if (!pathname) return '/';
+  const clean = String(pathname).split('#')[0].split('?')[0];
+  return clean.replace(/\/+$/, '') || '/';
+}
+
 export default function FloatingWhatsApp() {
+  const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
   const triggerRef = useRef(null);
   const closeBtnRef = useRef(null);
@@ -23,6 +38,10 @@ export default function FloatingWhatsApp() {
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [isOpen]);
 
+  if (!FLOATING_WA_ALLOWED_PATHS.has(normalizeFloatPath(pathname))) {
+    return null;
+  }
+
   const cleanPhone = organization.phoneHref.replace(/\+/g, '');
 
   function getWhatsAppHref(message) {
@@ -30,7 +49,7 @@ export default function FloatingWhatsApp() {
   }
 
   return (
-    <div className="floating-whatsapp-container no-print" data-no-translate>
+    <div className="floating-whatsapp-container floating-wa-root no-print" data-no-translate>
       {isOpen && (
         <div className="floating-whatsapp-popup" role="dialog" aria-label="WhatsApp & Helpline Direct Connect">
           <div className="fwa-header">
@@ -119,29 +138,17 @@ export default function FloatingWhatsApp() {
         </div>
       )}
 
-      <div className="floating-triggers">
-        <a
-          href={`tel:${organization.phoneHref}`}
-          className="floating-call-trigger"
-          aria-label="Direct Phone Call to GSDD Foundation Helpline"
-          title="Direct Phone Call"
-        >
-          <Phone size={20} aria-hidden="true" />
-        </a>
-
-        <button
-          ref={triggerRef}
-          type="button"
-          className="floating-wa-trigger"
-          onClick={() => setIsOpen(!isOpen)}
-          aria-expanded={isOpen}
-          aria-label="Open Direct WhatsApp Chat and Assistance"
-          title="Direct WhatsApp Chat"
-        >
-          <MessageCircle size={26} aria-hidden="true" />
-          <span className="pulse-ring" aria-hidden="true" />
-        </button>
-      </div>
+      <button
+        ref={triggerRef}
+        type="button"
+        className="floating-fab"
+        onClick={() => setIsOpen(!isOpen)}
+        aria-expanded={isOpen}
+        aria-label={isOpen ? 'Close WhatsApp chat and assistance' : 'Open WhatsApp chat, call and assistance'}
+        title="WhatsApp chat & call"
+      >
+        {isOpen ? <X size={18} aria-hidden="true" /> : <MessageCircle size={18} aria-hidden="true" />}
+      </button>
     </div>
   );
 }

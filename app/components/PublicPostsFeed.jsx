@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Calendar,
   ChevronLeft,
@@ -51,26 +51,42 @@ export default function PublicPostsFeed({
   const [errorMsg, setErrorMsg] = useState('');
   const [expandedIds, setExpandedIds] = useState(() => new Set());
   const [lightbox, setLightbox] = useState(null); // { title, images, index }
+  const requestIdRef = useRef(0);
+  const abortRef = useRef(null);
 
   const handleFilterChange = useCallback(async (nextFilter) => {
+    const requestId = ++requestIdRef.current;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
     setFilter(nextFilter);
     setLoading(true);
     setErrorMsg('');
     try {
       const res = await fetch(`/api/posts/?filter=${encodeURIComponent(nextFilter)}`, {
         cache: 'no-store',
+        signal: controller.signal,
       });
       const data = await res.json();
+      // A newer tab request superseded this one — never let a stale slow
+      // response overwrite the newer tab's posts.
+      if (requestIdRef.current !== requestId) return;
       if (!res.ok || !data.ok) {
         setErrorMsg(data?.error || 'Unable to load posts.');
         return;
       }
       setPosts(Array.isArray(data.posts) ? data.posts : []);
-    } catch {
+    } catch (err) {
+      if (err?.name === 'AbortError' || requestIdRef.current !== requestId) return;
       setErrorMsg('Network error while refreshing posts.');
     } finally {
-      setLoading(false);
+      if (requestIdRef.current === requestId) setLoading(false);
     }
+  }, []);
+
+  useEffect(() => () => {
+    requestIdRef.current += 1;
+    abortRef.current?.abort();
   }, []);
 
   const visiblePosts = useMemo(() => {

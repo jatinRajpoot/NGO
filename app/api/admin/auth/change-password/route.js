@@ -9,16 +9,18 @@ import {
   requireAdminSession,
   updateAdminPassword,
 } from '../../../../lib/admin-auth';
+import { createRateLimiter, getClientIpKey } from '../../../../lib/rate-limit';
+import { readJsonBody } from '../../../../lib/api-helpers';
 
 export const runtime = 'nodejs';
-
-const MAX_BODY_BYTES = 4096;
 
 const NO_STORE_HEADERS = {
   'Cache-Control': 'no-store, max-age=0',
   Pragma: 'no-cache',
   'X-Content-Type-Options': 'nosniff',
 };
+
+const passwordChangeLimiter = createRateLimiter({ maxAttempts: 10, windowMs: 15 * 60 * 1000, namespace: 'admin-change-password' });
 
 function send(body, status, headers = {}) {
   return NextResponse.json(body, {
@@ -49,27 +51,29 @@ export async function POST(request) {
       return failure(401, 'unauthorized', 'You must be logged in to change your password.');
     }
 
+    const rateLimitKey = getClientIpKey(request);
+    if (await passwordChangeLimiter.isBlockedAsync(rateLimitKey)) {
+      const retryAfter = await passwordChangeLimiter.retryAfterSecondsAsync(rateLimitKey);
+      return failure(
+        429,
+        'rate_limited',
+        'Too many failed attempts. Please try again later.',
+        { 'Retry-After': String(retryAfter) }
+      );
+    }
+
     if (!hasJsonContentType(request)) {
       return failure(400, 'invalid_request', 'Content-Type must be application/json.');
     }
 
-    let bodyText;
-    try {
-      bodyText = await request.text();
-    } catch {
-      return failure(400, 'read_error', 'Failed to read request body.');
-    }
-
-    if (bodyText.length > MAX_BODY_BYTES) {
-      return failure(413, 'payload_too_large', 'Request body exceeds maximum size.');
-    }
-
-    let data;
-    try {
-      data = JSON.parse(bodyText);
-    } catch {
+    const parsed = await readJsonBody(request, 16 * 1024);
+    if (!parsed.ok) {
+      if (parsed.status === 413) {
+        return failure(413, 'payload_too_large', 'Request body exceeds maximum size.');
+      }
       return failure(400, 'invalid_json', 'Request body contains invalid JSON.');
     }
+    const data = parsed.body;
 
     if (!data || typeof data !== 'object' || Array.isArray(data)) {
       return failure(400, 'invalid_request', 'Request body must be a JSON object.');
@@ -97,6 +101,17 @@ export async function POST(request) {
       return failure(400, 'same_as_current', 'New password must be different from current password.');
     }
 
+    // Atomically consume a rate-limit slot before scrypt verification to prevent concurrent bursts.
+    const limit = await passwordChangeLimiter.consumeAsync(rateLimitKey);
+    if (!limit.allowed) {
+      return failure(
+        429,
+        'rate_limited',
+        'Too many failed attempts. Please try again later.',
+        { 'Retry-After': String(limit.retryAfter || 60) }
+      );
+    }
+
     const updateResult = await updateAdminPassword(oldPassword, newPassword);
 
     if (!updateResult.ok) {
@@ -112,8 +127,10 @@ export async function POST(request) {
       return failure(500, 'update_failed', 'Failed to update password. Please try again.');
     }
 
+    await passwordChangeLimiter.resetAsync(rateLimitKey);
+
     // Rotating password changes fingerprint; mint a fresh token so current admin stays signed in
-    const newToken = createSession();
+    const newToken = updateResult.sessionToken || createSession();
     const isHttps = isHttpsRequest(request);
     const baseCookieOpts = cookieOptions(isHttps);
 

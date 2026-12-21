@@ -49,22 +49,15 @@ try {
   assert.equal(resLogin.status, 200, 'Team login should return 200');
   const textLogin = await resLogin.text();
   assert(textLogin.includes('Team Member Login'), 'Login page should render title');
-  assert(textLogin.includes('Manoj Kumar Bishwas'), 'Login page should render Manoj Kumar Bishwas demo button');
-  assert(textLogin.includes('Arvind Kumar'), 'Login page should render Arvind Kumar demo button');
+  assert(!textLogin.includes('Preview Team Portal'), 'Team login must not expose unauthenticated preview bypass');
   console.log('PASS: /team/login route verified.');
 
-  // 2. Team Portal Dashboard Route
+  // 2. Team Portal Dashboard Route (unauthenticated must gate privileged UI)
   const resPortal = await fetch(`http://localhost:${port}/team/portal`);
   assert.equal(resPortal.status, 200, 'Team portal should return 200');
   const textPortal = await resPortal.text();
-  assert(textPortal.includes('View Profile'), 'Portal should render sidebar tab: View Profile');
-  assert(textPortal.includes('View Designation'), 'Portal should render sidebar tab: View Designation');
-  assert(textPortal.includes('Update Profile &amp; Photo') || textPortal.includes('Update Profile & Photo'), 'Portal should render sidebar tab: Update Profile & Photo');
-  assert(textPortal.includes('View Bio'), 'Portal should render sidebar tab: View Bio');
-  assert(textPortal.includes('View Team Members'), 'Portal should render sidebar tab: View Team Members');
-  assert(textPortal.includes('View Notifications'), 'Portal should render sidebar tab: View Notifications');
-  assert(textPortal.includes('View Certificates'), 'Portal should render sidebar tab: View Certificates');
-  console.log('PASS: /team/portal route and all sidebar tabs verified.');
+  assert(!textPortal.includes('Update Profile &amp; Photo') && !textPortal.includes('Update Profile & Photo'), 'Unauthenticated team portal must not expose profile edit controls');
+  console.log('PASS: /team/portal route gates unauthenticated visitors cleanly.');
 
   // 3. Certificate Recipient & Verification Route
   const resVerify = await fetch(`http://localhost:${port}/verify`);

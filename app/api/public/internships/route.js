@@ -22,11 +22,26 @@ function publicJson(body, status = 200) {
 }
 
 const internshipApplyLimiter = createRateLimiter({ maxAttempts: 30 });
+const internshipVerifyLimiter = createRateLimiter({ maxAttempts: 120, windowMs: 10 * 60 * 1000 });
 
 export async function GET(request) {
   const url = new URL(request.url);
   const verifyCert = url.searchParams.get('verifyCert') || '';
   if (verifyCert.trim()) {
+    const limit = internshipVerifyLimiter.consume(getClientIpKey(request));
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { ok: false, error: 'Too many verification requests. Please try again later.' },
+        {
+          status: 429,
+          headers: {
+            'Cache-Control': 'no-store, max-age=0',
+            'X-Content-Type-Options': 'nosniff',
+            'Retry-After': String(limit.retryAfter),
+          },
+        }
+      );
+    }
     const result = await verifyInternshipCertificate(verifyCert);
     return jsonResponse({ ok: true, ...result }, result.found ? 200 : 404);
   }

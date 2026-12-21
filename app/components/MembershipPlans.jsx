@@ -126,6 +126,7 @@ export default function MembershipPlans() {
           phone: phone.trim(),
           email: email.trim(),
           password,
+          dob: dob || undefined,
           tier: selectedTier,
           designation: desiredDesignation,
           address: `${address}, ${district}, ${state} - ${pincode}`,

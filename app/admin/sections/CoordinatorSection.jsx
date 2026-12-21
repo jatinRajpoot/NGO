@@ -12,6 +12,7 @@ import {
   Loader2,
   X,
 } from 'lucide-react';
+import { adminFetch } from '../../lib/admin-fetch';
 
 const PRESETS = [
   { value: 'all', label: 'All Dates' },
@@ -57,12 +58,15 @@ export default function CoordinatorSection({ notify }) {
   const loadCoordinators = useCallback(async () => {
     setCoordLoading(true);
     try {
-      const res = await fetch(`/api/admin/coordinators/?tab=${encodeURIComponent(coordTab)}`, {
+      const res = await adminFetch(`/api/admin/coordinators/?tab=${encodeURIComponent(coordTab)}`, {
         cache: 'no-store',
       });
       const json = await res.json();
       if (res.ok && json.ok) setCoordinators(json.coordinators || []);
-    } catch {}
+      else notify?.(res.error || json?.error || 'Could not load coordinators.');
+    } catch {
+      notify?.('Could not load coordinators.');
+    }
     setCoordLoading(false);
   }, [coordTab]);
 
@@ -75,15 +79,19 @@ export default function CoordinatorSection({ notify }) {
         status: donTab,
         preset: filterPreset,
       });
-      const res = await fetch(`/api/admin/coordinator-donations/?${qs.toString()}`, {
+      const res = await adminFetch(`/api/admin/coordinator-donations/?${qs.toString()}`, {
         cache: 'no-store',
       });
       const json = await res.json();
       if (res.ok && json.ok) {
         setCoordDonations(json.donations || []);
         setSelectedDonIds([]);
+      } else {
+        notify?.(res.error || json?.error || 'Could not load coordinator donations.');
       }
-    } catch {}
+    } catch {
+      notify?.('Could not load coordinator donations.');
+    }
     setDonLoading(false);
   }, [filterCoordId, filterMethod, donTab, filterPreset]);
 
@@ -127,14 +135,14 @@ export default function CoordinatorSection({ notify }) {
 
   const saveCoordinator = async (e) => {
     e.preventDefault();
-    const res = await fetch('/api/admin/coordinators/', {
+    const res = await adminFetch('/api/admin/coordinators/', {
       method: editingCoordId ? 'PATCH' : 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(editingCoordId ? { id: editingCoordId, ...coordForm } : coordForm),
     });
     const json = await res.json();
     if (!res.ok || !json.ok) {
-      notify?.(json?.error || 'Could not save coordinator.');
+      notify?.(json?.error || res.error || 'Could not save coordinator.');
       return;
     }
     setCoordModalOpen(false);
@@ -144,7 +152,7 @@ export default function CoordinatorSection({ notify }) {
 
   const deleteCoord = async (id) => {
     if (!window.confirm('Delete this coordinator account?')) return;
-    const res = await fetch('/api/admin/coordinators/', {
+    const res = await adminFetch('/api/admin/coordinators/', {
       method: 'DELETE',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ids: [id] }),
@@ -152,11 +160,13 @@ export default function CoordinatorSection({ notify }) {
     if (res.ok) {
       await loadCoordinators();
       notify?.('Coordinator deleted.');
+    } else {
+      notify?.(res.error || 'Could not delete coordinator.');
     }
   };
 
   const approveDonation = async (id) => {
-    const res = await fetch('/api/admin/coordinator-donations/', {
+    const res = await adminFetch('/api/admin/coordinator-donations/', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id, status: 'Completed' }),
@@ -164,13 +174,15 @@ export default function CoordinatorSection({ notify }) {
     if (res.ok) {
       await loadCoordDonations();
       notify?.('Coordinator donation approved and completed.');
+    } else {
+      notify?.(res.error || 'Could not approve coordinator donation.');
     }
   };
 
   const confirmRejectDonation = async (e) => {
     e.preventDefault();
     if (!rejectModal) return;
-    const res = await fetch('/api/admin/coordinator-donations/', {
+    const res = await adminFetch('/api/admin/coordinator-donations/', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -184,12 +196,14 @@ export default function CoordinatorSection({ notify }) {
       setRejectReason('');
       await loadCoordDonations();
       notify?.('Coordinator donation rejected.');
+    } else {
+      notify?.(res.error || 'Could not reject coordinator donation.');
     }
   };
 
   const bulkDeleteDonations = async (ids) => {
     if (!ids.length || !window.confirm(`Delete ${ids.length} coordinator donation record(s)?`)) return;
-    const res = await fetch('/api/admin/coordinator-donations/', {
+    const res = await adminFetch('/api/admin/coordinator-donations/', {
       method: 'DELETE',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ids }),
@@ -197,6 +211,8 @@ export default function CoordinatorSection({ notify }) {
     if (res.ok) {
       await loadCoordDonations();
       notify?.(`Deleted ${ids.length} record(s).`);
+    } else {
+      notify?.(res.error || 'Could not delete coordinator donation record(s).');
     }
   };
 

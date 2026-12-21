@@ -2,7 +2,7 @@
 
 Public website plus authenticated member, donor, team, coordinator, and admin portals for the Global Skills & Digital Development Foundation.
 
-**Stack:** Next.js (App Router, React server components) on Node.js 22, with Google Cloud Storage for durable uploads/records. Five production dependencies (`next`, `react`, `react-dom`, `lucide-react`, `@google-cloud/storage`) and one dev dependency (`@playwright/test`). No static export — the Next.js server runtime is required.
+**Stack:** Next.js (App Router, React server components) on Node.js 22, with Neon PostgreSQL (`DATABASE_URL` via `pg`) for transactional collections and shared rate limits, plus Google Cloud Storage (`GALLERY_BUCKET`) for durable binary media uploads. Six production dependencies (`next`, `react`, `react-dom`, `lucide-react`, `@google-cloud/storage`, `pg`) and one dev dependency (`@playwright/test`). No static export — the Next.js server runtime is required.
 
 ## Quick start
 
@@ -20,7 +20,8 @@ Copy `.env.example` to `.env.local` and configure admin credentials to use `/adm
 | --- | --- | --- |
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD_HASH` | Admin login | Hash via `node scripts/create-admin-password.mjs` (scrypt `salt:hash`). |
 | `ADMIN_SESSION_SECRET`, `PORTAL_SESSION_SECRET`, `TEAM_SESSION_SECRET` | Production | HMAC signing keys, **32+ characters each**; app fails fast naming the variable when missing/short in production. Fallback chain applies outside production only. |
-| `GALLERY_BUCKET` | Production | GCS bucket for uploads/metadata; writes fail closed without it. Local dev falls back to `.data/gallery/`. Optional `*_DATA_DIR` overrides exist for tests (see `.env.example`). |
+| `DATABASE_URL` | Production (recommended) | Neon PostgreSQL pooled connection string (`postgres://...?sslmode=require`). Stores all application JSON collections with CAS versioning (`app_collections`) and shared multi-instance rate limits (`rate_limits`). Optional `DB_POOL_MAX` tunes pool size (default `6`). Migrate existing GCS JSON collections via `node scripts/migrate-gcs-to-neon.mjs`. |
+| `GALLERY_BUCKET` | Production | GCS bucket for uploaded gallery/post/member binary media (and fallback collection storage when `DATABASE_URL` is unset). Writes fail closed in production if neither `DATABASE_URL` nor `GALLERY_BUCKET` is configured. Local dev falls back to `.data/`. |
 | `ENABLE_SANDBOX_PAYMENTS` | No | Sandbox checkout simulation; disabled in production unless `true`. Never creates real donations/receipts/mandates. |
 | `ENABLE_DEMO_SEED_DATA` (`GSDD_DEMO_DATA=1` legacy) | No | Demo seed data; production starts with empty collections unless enabled. Never enable with real data. |
 | `RESEND_API_KEY` + `NOTIFICATION_FROM_EMAIL`, or `NOTIFICATION_WEBHOOK_URL` | Recovery only | One delivery path for password-reset codes (30-min expiry, hashed, single-use). Without either, the UI directs members to the office. |

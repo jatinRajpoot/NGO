@@ -89,6 +89,20 @@ export const teamMembers = [
 
 const categories = ['All Members', 'Founders', 'Executive Committee', 'Advisory Board'];
 
+const HONORIFICS = new Set(['dr', 'prof', 'mr', 'mrs', 'ms', 'shri', 'smt', 'adv', 'advocate']);
+
+export function getInitials(name) {
+  let text = String(name || '').trim();
+  text = text.replace(/^(dr|prof|mr|mrs|ms|shri|smt|adv|advocate)\.(?=[A-Za-z])/i, '$1. ');
+  const words = text
+    .split(/\s+/)
+    .map((token) => token.replace(/^[^A-Za-z]+/, '').replace(/[^A-Za-z]+$/, ''))
+    .filter((word) => word.length > 0 && !HONORIFICS.has(word.toLowerCase()));
+  if (!words.length) return 'GS';
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return words.slice(0, 2).map((w) => w[0].toUpperCase()).join('');
+}
+
 export default function TeamList() {
   const [selectedCategory, setSelectedCategory] = useState('All Members');
 
@@ -122,7 +136,7 @@ export default function TeamList() {
           <article className="team-card-expanded" key={member.name}>
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: '16px' }}>
               <div className="team-profile-initials" aria-hidden="true">
-                {member.initials}
+                {getInitials(member.name)}
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <span className={`team-badge ${member.category === 'Founders' ? 'team-badge-patron' : member.category === 'Advisory Board' ? 'team-badge-advisory' : ''}`}>

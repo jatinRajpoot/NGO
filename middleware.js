@@ -11,8 +11,13 @@ export async function middleware(request) {
       ? process.env.ADMIN_SESSION_SECRET.trim()
       : '';
   const token = request.cookies.get(PANEL_UNLOCK_COOKIE)?.value || '';
-  const valid =
-    secret.length >= 16 && token ? await verifyPanelUnlockToken(token, secret) : false;
+  let valid = false;
+  try {
+    valid = secret.length >= 16 && token ? await verifyPanelUnlockToken(token, secret) : false;
+  } catch {
+    // Malformed token/secret must fail closed (403 below), never 500.
+    valid = false;
+  }
 
   if (!valid) {
     return new NextResponse(

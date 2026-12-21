@@ -15,12 +15,14 @@
  * `Strict-Transport-Security` is ignored over plain HTTP (local development)
  * and enforced by browsers after the first HTTPS response from Cloud Run.
  */
+const isDev = process.env.NODE_ENV === 'development';
+
 const securityHeaders = [
   {
     key: 'Content-Security-Policy',
     value: [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline'",
+      isDev ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'" : "script-src 'self' 'unsafe-inline'",
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https://storage.googleapis.com https://images.unsplash.com https://i.ytimg.com",
       "font-src 'self' data:",
@@ -49,6 +51,7 @@ const securityHeaders = [
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'standalone',
+  serverExternalPackages: ['pg'],
   trailingSlash: true,
   poweredByHeader: false,
   reactStrictMode: true,

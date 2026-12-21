@@ -1,13 +1,17 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { Cake, Send, Loader2, Search, CheckCircle2, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Cake, Send, Loader2, Search, CheckCircle2, X, Download } from 'lucide-react';
+import { adminFetch } from '../../lib/admin-fetch';
+import ReportExportModal from '../../components/ReportExportModal';
 
 export default function BirthdayWishesSection({ notify }) {
-  const [tab, setTab] = useState('upcoming'); // 'upcoming' | 'today'
+  const [tab, setTab] = useState('today'); // 'today' | 'upcoming7' | 'upcoming30'
   const [records, setRecords] = useState([]);
+  const [allUpcoming, setAllUpcoming] = useState([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
+  const [exportOpen, setExportOpen] = useState(false);
   const [wishModal, setWishModal] = useState(null); // member object
   const [wishMessage, setWishMessage] = useState('');
   const [sending, setSending] = useState(false);
@@ -15,12 +19,15 @@ export default function BirthdayWishesSection({ notify }) {
   const loadBirthdays = useCallback(async (activeTab = tab) => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/admin/birthdays/?tab=${encodeURIComponent(activeTab)}`, {
+      const apiTab = activeTab === 'today' ? 'today' : 'upcoming';
+      const res = await adminFetch(`/api/admin/birthdays/?tab=${apiTab}`, {
         cache: 'no-store',
       });
       const json = await res.json();
       if (res.ok && json.ok) {
-        setRecords(Array.isArray(json.birthdays) ? json.birthdays : []);
+        const list = Array.isArray(json.birthdays) ? json.birthdays : [];
+        if (activeTab === 'today') setRecords(list);
+        else setAllUpcoming(list);
       }
     } catch {}
     setLoading(false);
@@ -30,13 +37,28 @@ export default function BirthdayWishesSection({ notify }) {
     loadBirthdays(tab);
   }, [tab, loadBirthdays]);
 
-  const filtered = records.filter((r) => {
+  const todayHeading = useMemo(
+    () => new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
+    [],
+  );
+
+  const visibleRecords = useMemo(() => {
+    if (tab === 'upcoming7') return allUpcoming.filter((r) => Number(r.daysUntil) <= 7);
+    if (tab === 'upcoming30') return allUpcoming.filter((r) => Number(r.daysUntil) <= 30);
+    return records;
+  }, [tab, records, allUpcoming]);
+
+  const todayCount = tab === 'today' ? records.length : visibleRecords.filter((r) => Number(r.daysUntil) === 0).length;
+  const upcoming7Count = allUpcoming.filter((r) => Number(r.daysUntil) <= 7).length;
+  const upcoming30Count = allUpcoming.filter((r) => Number(r.daysUntil) <= 30).length;
+
+  const filtered = visibleRecords.filter((r) => {
     const q = search.trim().toLowerCase();
     if (!q) return true;
     return (
-      r.name.toLowerCase().includes(q) ||
-      r.district.toLowerCase().includes(q) ||
-      r.memberId.toLowerCase().includes(q)
+      String(r.name || '').toLowerCase().includes(q) ||
+      String(r.district || '').toLowerCase().includes(q) ||
+      String(r.memberId || '').toLowerCase().includes(q)
     );
   });
 
@@ -52,7 +74,7 @@ export default function BirthdayWishesSection({ notify }) {
     if (!wishModal || !wishMessage.trim()) return;
     setSending(true);
     try {
-      const res = await fetch('/api/admin/birthdays/', {
+      const res = await adminFetch('/api/admin/birthdays/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id: wishModal.id, message: wishMessage.trim() }),
@@ -78,23 +100,36 @@ export default function BirthdayWishesSection({ notify }) {
         <div>
           <h1>Birthday Wishes</h1>
           <p>Celebrate foundation members with Today &amp; Upcoming Birthday greetings.</p>
+          <p style={{ margin: '4px 0 0', fontSize: 13, fontWeight: 700, color: '#334155' }}>{todayHeading}</p>
+        </div>
+        <div className="admin-header-actions">
+          <button type="button" className="admin-btn-ghost" onClick={() => setExportOpen(true)}>
+            <Download size={14} /> Export
+          </button>
         </div>
       </div>
 
       <div className="admin-tabs">
         <button
           type="button"
-          className={`admin-tab-btn ${tab === 'upcoming' ? 'active' : ''}`}
-          onClick={() => setTab('upcoming')}
-        >
-          Upcoming Birthdays
-        </button>
-        <button
-          type="button"
           className={`admin-tab-btn ${tab === 'today' ? 'active' : ''}`}
           onClick={() => setTab('today')}
         >
-          Today&apos;s Birthday
+          Today&apos;s Birthdays ({todayCount})
+        </button>
+        <button
+          type="button"
+          className={`admin-tab-btn ${tab === 'upcoming7' ? 'active' : ''}`}
+          onClick={() => setTab('upcoming7')}
+        >
+          Upcoming 7 Days ({upcoming7Count})
+        </button>
+        <button
+          type="button"
+          className={`admin-tab-btn ${tab === 'upcoming30' ? 'active' : ''}`}
+          onClick={() => setTab('upcoming30')}
+        >
+          Upcoming 30 Days ({upcoming30Count})
         </button>
       </div>
 
@@ -125,8 +160,10 @@ export default function BirthdayWishesSection({ notify }) {
             <Cake size={30} style={{ marginBottom: 8, opacity: 0.6 }} />
             <p>
               {tab === 'today'
-                ? 'No member birthdays fall on today.'
-                : 'No upcoming birthdays in the next 45 days.'}
+                ? 'No birthdays today — check the upcoming tab for the next celebrations.'
+                : tab === 'upcoming7'
+                  ? 'No birthdays in the next 7 days.'
+                  : 'No birthdays in the next 30 days.'}
             </p>
           </div>
         ) : (
@@ -190,7 +227,7 @@ export default function BirthdayWishesSection({ notify }) {
                         style={{ padding: '6px 12px', fontSize: 12 }}
                         onClick={() => handleOpenWish(m)}
                       >
-                        <Send size={13} /> Send Wish
+                        <Send size={13} /> Send Birthday Wish
                       </button>
                     </td>
                   </tr>
@@ -260,6 +297,36 @@ export default function BirthdayWishesSection({ notify }) {
           </div>
         </div>
       )}
+
+      <ReportExportModal
+        open={exportOpen}
+        onClose={() => setExportOpen(false)}
+        title="Birthday Wishes Report"
+        subtitle="Export the current birthday list as PDF, Excel or CSV."
+        filenameBase="birthdays-report"
+        columns={[
+          { key: 'name', label: 'Member' },
+          { key: 'memberId', label: 'Reg No' },
+          { key: 'designation', label: 'Designation' },
+          { key: 'district', label: 'District' },
+          { key: 'dob', label: 'Birth Date' },
+          { key: 'daysUntil', label: 'Days Until' },
+          { key: 'wishStatus', label: 'Wish Status' },
+          { key: 'reportDate', label: 'Report Date' },
+        ]}
+        rows={filtered.map((m) => ({
+          ...m,
+          wishStatus: m.lastWishedAt ? 'Message saved' : 'Pending',
+          reportDate: new Date().toISOString().slice(0, 10),
+        }))}
+        dateField="reportDate"
+        statusField="wishStatus"
+        statuses={['Message saved', 'Pending']}
+        summaryCards={[
+          { label: 'Total Listed', value: String(filtered.length) },
+          { label: tab === 'today' ? "Today's Birthdays" : tab === 'upcoming7' ? 'Next 7 Days' : 'Next 30 Days', value: String(filtered.length) },
+        ]}
+      />
     </div>
   );
 }

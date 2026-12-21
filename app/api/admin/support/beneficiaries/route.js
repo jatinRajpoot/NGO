@@ -6,6 +6,7 @@ import {
   toCsv,
   updateBeneficiary,
 } from '../../../../lib/support-store';
+import { revalidatePublicPaths } from '../../../../lib/revalidate-public';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -49,6 +50,7 @@ export async function POST(request) {
 
   const res = await createBeneficiary(body);
   if (!res.ok) return jsonResponse({ ok: false, error: res.error }, res.status);
+  revalidatePublicPaths('/beneficiaries');
   return jsonResponse({ ok: true, beneficiary: res.beneficiary }, 201);
 }
 
@@ -61,6 +63,7 @@ export async function PATCH(request) {
 
   const res = await updateBeneficiary(String(body.id || ''), body);
   if (!res.ok) return jsonResponse({ ok: false, error: res.error }, res.status);
+  revalidatePublicPaths('/beneficiaries');
   return jsonResponse({ ok: true, beneficiary: res.beneficiary }, 200);
 }
 
@@ -73,5 +76,6 @@ export async function DELETE(request) {
 
   const res = await deleteBeneficiaries(body.ids || body.id);
   if (!res.ok) return jsonResponse({ ok: false, error: res.error }, res.status);
+  revalidatePublicPaths('/beneficiaries');
   return jsonResponse({ ok: true, deletedCount: res.deletedCount }, 200);
 }

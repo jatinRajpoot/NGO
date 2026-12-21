@@ -45,3 +45,9 @@ __pycache__/
 *.sqlite
 backend/*.sqlite
 
+# local workspace artifacts and nested release checkouts
+NUL
+/.sites-admin-worktree/
+/.sites-remote-check/
+/sites-release/
+

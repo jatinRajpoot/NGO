@@ -18,7 +18,14 @@ export const BENEFICIARY_CATEGORIES = [
   'Disaster Relief',
 ];
 
-export const COMPLAINT_STATUSES = ['Pending', 'Active', 'Rejected', 'Resolved'];
+export const COMPLAINT_STATUSES = ['Pending', 'In Progress', 'On Hold', 'Resolved', 'Rejected'];
+
+/** Legacy 'Active' complaints map to 'In Progress' for backward compatibility. */
+export function normalizeComplaintStatus(status) {
+  const s = String(status || '').trim();
+  if (s === 'Active') return 'In Progress';
+  return COMPLAINT_STATUSES.includes(s) ? s : s || 'Pending';
+}
 
 let cachedBucket = null;
 const collectionStore = createJsonStore({ prefix: 'support', getBucket: getGcsBucket, getDirectory: getDataDir });
@@ -38,7 +45,7 @@ function getDataDir() {
       const target = dir.endsWith('support') ? dir : path.join(dir, 'support');
       if (!existsSync(target)) mkdirSync(target, { recursive: true });
       return target;
-    } catch {}
+    } catch { /* fall through to next candidate directory */ }
   }
   const fallback = path.join(tmpdir(), 'gsdd-support-data');
   if (!existsSync(fallback)) mkdirSync(fallback, { recursive: true });
@@ -131,7 +138,7 @@ function buildInitialComplaints() {
       category: 'Certificate / ID Delay',
       subject: 'Pending Member ID Card Print Verification',
       description: 'Submitted membership approval fee on March 2; requesting confirmation on ID download.',
-      status: 'Active',
+      status: 'In Progress',
       adminRemark: 'Verified payment ledger; Member ID activated for portal download.',
       createdAt: '2026-03-05T10:15:00.000Z',
       updatedAt: '2026-03-06T09:00:00.000Z',
@@ -327,9 +334,11 @@ export async function listComplaints({ status = 'all', search = '' } = {}) {
   const items = await readJson('complaints', buildInitialComplaints);
   const s = String(status || 'all').toLowerCase();
   const q = String(search || '').trim().toLowerCase();
+  const wanted = s === 'active' ? 'in progress' : s;
   return items
+    .map((c) => ({ ...c, status: normalizeComplaintStatus(c.status) }))
     .filter((c) => {
-      if (s !== 'all' && String(c.status || '').toLowerCase() !== s) return false;
+      if (wanted !== 'all' && String(c.status || '').toLowerCase() !== wanted) return false;
       if (q && !`${c.ticketNo} ${c.complainantName} ${c.subject} ${c.email}`.toLowerCase().includes(q)) return false;
       return true;
     })
@@ -374,8 +383,11 @@ export async function updateComplaint(id, { status, adminRemark }) {
     const list = await readJson('complaints', buildInitialComplaints);
     const idx = list.findIndex((c) => c.id === id);
     if (idx === -1) return { ok: false, status: 404, error: 'Complaint not found.' };
-    if (status && COMPLAINT_STATUSES.includes(status)) {
-      list[idx].status = status;
+    const normalized = status ? normalizeComplaintStatus(status) : '';
+    if (normalized && COMPLAINT_STATUSES.includes(normalized)) {
+      list[idx].status = normalized;
+    } else {
+      list[idx].status = normalizeComplaintStatus(list[idx].status);
     }
     if (typeof adminRemark === 'string') {
       list[idx].adminRemark = adminRemark.trim().slice(0, 1000);
@@ -406,7 +418,7 @@ export async function lookupComplaintStatus(query) {
     .filter((c) => c.ticketNo.toLowerCase() === q)
     .map((c) => ({
       ticketNo: c.ticketNo,
-      status: c.status,
+      status: normalizeComplaintStatus(c.status),
       createdAt: String(c.createdAt || '').slice(0, 10),
       updatedAt: String(c.updatedAt || '').slice(0, 10),
     }));

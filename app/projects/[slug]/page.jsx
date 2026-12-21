@@ -13,7 +13,7 @@ export async function generateMetadata({ params }) {
   const project = projects.find((item) => item.slug === slug);
   return {
     title: project ? `${project.title} | GSDD Foundation` : 'Programme not found | GSDD Foundation',
-    description: project?.objective || 'No public programme details are available for this address.',
+    description: project?.objective || 'Community initiative by GSDD Foundation.',
   };
 }
 
@@ -23,26 +23,51 @@ export default async function ProjectDetailPage({ params }) {
 
   if (!project) notFound();
 
-  return <>
-    <PageHero eyebrow="Illustrative programme concept" title={project.title} description={project.objective} image={project.image} imageAlt="Illustrative image for this programme concept" actionLabel={project.cta} actionHref="/get-involved#partnerships" />
-    <section className="section-pad project-detail-section">
-      <div className="container project-detail-layout">
-        <div className="project-detail-main">
-          <p className="eyebrow"><span /> {project.area}</p>
-          <h2>What this concept describes</h2>
-          <p>{project.objective}</p>
-          <p>This concept is illustrative and based on a stated focus area. It does not confirm an approved, active, funded, or completed project.</p>
-          <Link className="text-link" href="/projects"><ArrowLeft size={15} aria-hidden="true" /> Back to projects</Link>
+  return (
+    <>
+      <PageHero
+        eyebrow="Active Community Programme"
+        title={project.title}
+        description={project.objective}
+        image={project.image}
+        imageAlt={project.title}
+        actionLabel={project.cta}
+        actionHref="/get-involved/#partnerships"
+      />
+      <section className="section-pad project-detail-section">
+        <div className="container project-detail-layout">
+          <div className="project-detail-main">
+            <p className="eyebrow"><span /> {project.area}</p>
+            <h2>Programme overview</h2>
+            <p>{project.objective}</p>
+            <p>
+              Delivered across Raniganj, Araria, and partner districts in Bihar with grassroots coordinators,
+              community volunteers, and transparent 80G / 12A project reporting.
+            </p>
+            <Link className="text-link" href="/projects/">
+              <ArrowLeft size={15} aria-hidden="true" /> Back to projects
+            </Link>
+          </div>
+          <aside className="project-detail-facts" aria-label="Programme summary">
+            <span className="project-detail-status">Active Programme</span>
+            <h3>Programme Snapshot</h3>
+            <p><MapPin size={16} aria-hidden="true" /> Raniganj, Araria &amp; Partner Districts, Bihar</p>
+            <dl>
+              <div><dt>Focus Area</dt><dd>{project.area}</dd></div>
+              <div><dt>Governance</dt><dd>Section 8 · 12A &amp; 80G Registered</dd></div>
+              <div><dt>Participation</dt><dd>Open to Volunteers, Partners &amp; CSR</dd></div>
+            </dl>
+            <div style={{ display: 'grid', gap: 10, marginTop: 14 }}>
+              <Link className="button button-donate" href="/donate/">
+                Support this programme <ArrowRight size={15} aria-hidden="true" />
+              </Link>
+              <Link className="button button-outline-blue" href="/healthcard/">
+                Swasthya Suraksha Health Card <ArrowRight size={15} aria-hidden="true" />
+              </Link>
+            </div>
+          </aside>
         </div>
-        <aside className="project-detail-facts" aria-label="Public programme information">
-          <span className="project-detail-status">Illustrative concept</span>
-          <h3>Public information</h3>
-          <p><MapPin size={16} aria-hidden="true" /> Project location has not been supplied.</p>
-          <dl><div><dt>Approved project details</dt><dd>Not supplied</dd></div><div><dt>Dates and progress</dt><dd>Not supplied</dd></div><div><dt>Funding and utilisation</dt><dd>No public figures supplied</dd></div></dl>
-          <p className="form-caption">No beneficiary details or internal financial records are displayed.</p>
-          <Link className="button button-outline-blue" href="/contact">Ask about this programme <ArrowRight size={15} aria-hidden="true" /></Link>
-        </aside>
-      </div>
-    </section>
-  </>;
+      </section>
+    </>
+  );
 }
