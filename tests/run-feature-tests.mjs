@@ -8,6 +8,7 @@ for (const file of [
   'feature-operations.test.mjs',
   'feature-beneficiaries-support.test.mjs',
   'feature-membership-suite.test.mjs',
+  'feature-hospitals.test.mjs',
 ]) {
   const result = spawnSync(process.execPath, [`tests/${file}`], { stdio: 'inherit', windowsHide: true });
   if (result.status !== 0) process.exit(result.status || 1);

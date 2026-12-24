@@ -37,6 +37,7 @@ const SEARCH_COMMANDS = [
   { id: 'donations', label: 'Donation Management & Receipts', category: 'DONATIONS & HEALTH', key: 'donations', keywords: 'donations receipts campaigns crowdfunding finance' },
   { id: 'recurring', label: 'Recurring Donations & AutoPay', category: 'DONATIONS & HEALTH', key: 'recurring', keywords: 'recurring donations autopay auto pay monthly' },
   { id: 'healthcare', label: 'Health Cards & Network', category: 'DONATIONS & HEALTH', key: 'healthcare', keywords: 'health cards network hospitals doctors healthcare partners appointments healthcard medical' },
+  { id: 'hospitals', label: 'Hospital Management & Directory', category: 'DONATIONS & HEALTH', key: 'hospitals', keywords: 'hospital management directory servers users hospital id search add hospital' },
   { id: 'appointments', label: 'Appointments', category: 'DONATIONS & HEALTH', key: 'appointments', keywords: 'appointments health appointments letters hospital booking' },
   { id: 'support', label: 'Beneficiaries & Grievances (Support)', category: 'DONATIONS & HEALTH', key: 'support', keywords: 'beneficiaries support grievances complaints help' },
   { id: 'operations', label: 'Operations Suite (Internships, Events, Jobs, Projects, Expenses)', category: 'OPERATIONS & PARTNERS', key: 'operations', keywords: 'operations internships events jobs projects expenses videos applicants certificates hub' },

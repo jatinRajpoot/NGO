@@ -191,11 +191,15 @@ try {
       await page.getByRole('tab', { name: 'Social Links', exact: true }).click();
       await expect(page.getByRole('button', { name: 'Unavailable', exact: true })).toBeDisabled();
 
-      await page.getByRole('button', { name: 'Team Management', exact: true }).click();
-      await expect(page.getByRole('button', { name: 'Unavailable', exact: true })).toBeDisabled();
-      await page.getByRole('button', { name: 'Appointments', exact: true }).click();
-      await expect(page.getByRole('button', { name: 'Unavailable', exact: true })).toBeDisabled();
-      for (const [section, endpoint] of [['Membership Management', '/api/admin/membership-suite/members/'], ['Certificate Management', '/api/admin/membership-suite/certificates/'], ['Messages & Notifications', '/api/admin/membership-suite/notices/'], ['Reports & Analytics', '/api/admin/overview/']]) {
+      for (const [section, endpoint] of [
+        ['Team Management', '/api/admin/membership-suite/members/'],
+        ['Appointments', '/api/admin/healthcare/'],
+        ['Hospital Management', '/api/admin/hospitals/'],
+        ['Membership Management', '/api/admin/membership-suite/members/'],
+        ['Certificate Management', '/api/admin/membership-suite/certificates/'],
+        ['Messages & Notifications', '/api/admin/membership-suite/notices/'],
+        ['Reports & Analytics', '/api/admin/overview/'],
+      ]) {
         const [response] = await Promise.all([
           page.waitForResponse(r => new URL(r.url()).pathname === endpoint && r.request().method() === 'GET'),
           page.getByRole('button', { name: section, exact: true }).click(),

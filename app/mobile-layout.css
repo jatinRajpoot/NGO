@@ -275,6 +275,9 @@ input, select, textarea {
     border-radius: 0;
     box-shadow: none;
   }
+  .redesigned-site-header .mobile-nav:not([open]) > nav#mobile-nav-panel {
+    display: none;
+  }
   .redesigned-site-header .mobile-drawer-head {
     position: sticky;
     top: -16px;

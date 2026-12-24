@@ -28,7 +28,7 @@ body:has(.admin-root) #main { min-height: 100vh; margin: 0; }
 .admin-root * { box-sizing: border-box; }
 .admin-root button, .admin-root input, .admin-root select, .admin-root textarea { font: inherit; }
 .admin-root button, .admin-root a { -webkit-tap-highlight-color: transparent; }
-.admin-root button { color: inherit; }
+:where(.admin-root button) { color: inherit; }
 .admin-root :focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
 
 /* ---------------------------------------------------- */

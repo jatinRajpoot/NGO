@@ -7,7 +7,7 @@ import {
   MessageSquare, CalendarCheck, TrendingUp, User, Lock, LogOut,
   Loader2, Menu, X, ArrowUpRight, Bell, ChevronRight, Check,
   FileText, Newspaper, Cake, QrCode, ScrollText, Settings, Briefcase, FolderKanban, HeartHandshake,
-  HeartPulse, Handshake, KeyRound
+  HeartPulse, Handshake, KeyRound, Building2
 } from 'lucide-react';
 
 import './sections/admin-sections.css';
@@ -36,6 +36,7 @@ const RecurringDonations = dynamic(() => import('./sections/RecurringDonations')
 const AdminProfileSection = dynamic(() => import('./sections/AdminProfileSection'), { loading: SectionFallback });
 const SecuritySection = dynamic(() => import('./sections/SecuritySection'), { loading: SectionFallback });
 const HealthcareSection = dynamic(() => import('./sections/HealthcareSection'), { loading: SectionFallback });
+const HospitalManagementSection = dynamic(() => import('./sections/HospitalManagementSection'), { loading: SectionFallback });
 const PartnersGuidanceSection = dynamic(() => import('./sections/PartnersGuidanceSection'), { loading: SectionFallback });
 const DocumentsCommunitySection = dynamic(() => import('./sections/DocumentsCommunitySection'), { loading: SectionFallback });
 const RoleAccountsSection = dynamic(() => import('./sections/RoleAccountsSection'), { loading: SectionFallback });
@@ -73,6 +74,7 @@ const NAV_GROUPS = [
       { key: 'donations', label: 'Donation Management', icon: HandHeart },
       { key: 'recurring', label: 'Recurring Donations', icon: CalendarClock },
       { key: 'healthcare', label: 'Health Cards & Network', icon: HeartPulse },
+      { key: 'hospitals', label: 'Hospital Management', icon: Building2 },
       { key: 'appointments', label: 'Appointments', icon: CalendarCheck },
       { key: 'support', label: 'Beneficiaries & Grievances', icon: HeartHandshake },
     ],
@@ -374,6 +376,7 @@ export default function AdminDashboard() {
           {activeKey === 'messages' && <MembershipSuiteSection key="notices" initialModule="notices" notify={notify} />}
           {activeKey === 'support' && <BeneficiariesSupportSection notify={notify} />}
           {activeKey === 'healthcare' && <HealthcareSection notify={notify} />}
+          {activeKey === 'hospitals' && <HospitalManagementSection notify={notify} />}
           {activeKey === 'appointments' && <HealthcareSection key="appointments" notify={notify} />}
           {activeKey === 'partners-guidance' && <PartnersGuidanceSection notify={notify} />}
           {activeKey === 'documents-community' && <DocumentsCommunitySection notify={notify} />}
