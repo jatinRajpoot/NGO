@@ -1,0 +1,324 @@
+/* Scoped styles for Hospital Management & Directory */
+.hosp-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.hosp-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.hosp-kpi-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.hosp-kpi-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: #eff6ff;
+  color: #0f2957;
+}
+
+.hosp-kpi-icon.green { background: #ecfdf5; color: #059669; }
+.hosp-kpi-icon.purple { background: #f5f3ff; color: #7c3aed; }
+.hosp-kpi-icon.amber { background: #fffbeb; color: #b45309; }
+
+.hosp-kpi-value {
+  font-size: 22px;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.hosp-kpi-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+  margin-top: 2px;
+}
+
+.hosp-search-panel {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.hosp-search-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  border-bottom: 1px solid #f1f5f9;
+  padding-bottom: 12px;
+}
+
+.hosp-search-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.hosp-search-input-wrap {
+  position: relative;
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.hosp-search-input-wrap svg {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #64748b;
+  pointer-events: none;
+}
+
+.hosp-search-input-wrap input {
+  width: 100%;
+  height: 38px;
+  padding: 0 12px 0 36px;
+  font-size: 13px;
+  color: #0f172a;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  outline: none;
+}
+
+.hosp-search-input-wrap input:focus {
+  background: #ffffff;
+  border-color: #0f2957;
+  box-shadow: 0 0 0 3px rgba(15, 41, 87, 0.12);
+}
+
+.hosp-mono-code {
+  display: inline-block;
+  padding: 2px 7px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #0f2957;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+.hosp-link-btn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #0f2957;
+  font-weight: 700;
+  font-size: 13.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.hosp-link-btn:hover {
+  text-decoration: underline;
+}
+
+.hosp-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 16px;
+  border-top: 1px solid #e2e8f0;
+  background: #f8fafc;
+  font-size: 12.5px;
+  color: #475569;
+}
+
+.hosp-pagination-btns {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hosp-empty {
+  padding: 44px 20px;
+  text-align: center;
+  color: #64748b;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.hosp-empty h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.hosp-empty p {
+  margin: 0;
+  max-width: 440px;
+  font-size: 13px;
+}
+
+.hosp-detail-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 20px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+.hosp-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.hosp-info-list {
+  display: grid;
+  gap: 10px;
+}
+
+.hosp-info-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 13px;
+}
+
+.hosp-info-row:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.hosp-info-row span {
+  color: #64748b;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.hosp-info-row strong {
+  color: #0f172a;
+  text-align: right;
+  word-break: break-word;
+}
+
+.hosp-form-section-title {
+  grid-column: 1 / -1;
+  margin: 8px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid #e2e8f0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #0f2957;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hosp-security-note {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  font-size: 12px;
+  color: #1e3a5f;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+}
+
+.hosp-inline-user-row {
+  display: grid;
+  grid-template-columns: 1.2fr 1.2fr 0.9fr 0.9fr 0.8fr auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.hosp-alert-error {
+  padding: 10px 14px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Dark theme compatibility */
+.admin-root[data-admin-theme="dark"] .hosp-kpi-card,
+.admin-root[data-admin-theme="dark"] .hosp-search-panel,
+.admin-root[data-admin-theme="dark"] .hosp-detail-header {
+  background: #111b2e !important;
+  border-color: #24324d !important;
+  color: #e2e8f0 !important;
+}
+
+.admin-root[data-admin-theme="dark"] .hosp-kpi-value,
+.admin-root[data-admin-theme="dark"] .hosp-info-row strong,
+.admin-root[data-admin-theme="dark"] .hosp-empty h3 {
+  color: #f8fafc !important;
+}
+
+.admin-root[data-admin-theme="dark"] .hosp-link-btn,
+.admin-root[data-admin-theme="dark"] .hosp-mono-code {
+  color: #93c5fd !important;
+}
+
+.admin-root[data-admin-theme="dark"] .hosp-mono-code,
+.admin-root[data-admin-theme="dark"] .hosp-search-input-wrap input,
+.admin-root[data-admin-theme="dark"] .hosp-pagination {
+  background: #17233b !important;
+  border-color: #2d3e5e !important;
+  color: #e2e8f0 !important;
+}
+
+@media (max-width: 1024px) {
+  .hosp-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hosp-detail-grid {
+    grid-template-columns: 1fr;
+  }
+  .hosp-inline-user-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .hosp-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+  .hosp-inline-user-row {
+    grid-template-columns: 1fr;
+  }
+}
