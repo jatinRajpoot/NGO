@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
+import { randomBytes, scryptSync } from 'node:crypto';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -51,9 +52,26 @@ await writeFile(path.join(directory, 'certificates.json'), JSON.stringify([{
   id: reference, recipient: 'QR Browser Fixture', type: 'Visitor Certificate',
   status: 'Verified', isVerifiedOfficial: true, date: '2026-01-01',
 }]));
+const adminPassword = randomBytes(18).toString('hex');
+const adminSalt = randomBytes(16).toString('hex');
+const adminPasswordHash = `${adminSalt}:${scryptSync(adminPassword, adminSalt, 64).toString('hex')}`;
+const adminSessionSecret = randomBytes(48).toString('hex');
+const portalSessionSecret = randomBytes(48).toString('hex');
+
 const server = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '-p', String(port)], {
   stdio: 'inherit',
-  env: { ...process.env, GALLERY_BUCKET: '', PORTAL_DATA_DIR: directory },
+  env: {
+    ...process.env,
+    GALLERY_BUCKET: '',
+    DATABASE_URL: '',
+    PORTAL_DATA_DIR: directory,
+    ADMIN_DATA_DIR: directory,
+    MEMBERSHIP_DATA_DIR: directory,
+    ADMIN_USERNAME: 'qr-test-admin',
+    ADMIN_PASSWORD_HASH: adminPasswordHash,
+    ADMIN_SESSION_SECRET: adminSessionSecret,
+    PORTAL_SESSION_SECRET: portalSessionSecret,
+  },
 });
 
 async function waitForServer(url, timeout = 30000) {
@@ -71,43 +89,89 @@ async function waitForServer(url, timeout = 30000) {
 
 try {
   await waitForServer(base + '/member/dashboard/');
-  const res = await fetch(base + '/member/dashboard/');
-  assert.equal(res.status, 200, 'Member dashboard must return status 200');
-  const html = await res.text();
 
-  // 1. Verify Member Utility Search Bar is present
-  assert(html.includes('member-utility-strip'), 'HTML must contain member-utility-strip');
-  assert(html.includes('Quick jump (notices, referrals, phonepe, receipt, photo)...'), 'Search bar placeholder must be present');
-  assert(html.includes('Referrals ('), 'Referrals shortcut button must be present');
-  assert(html.includes('Notices ('), 'Notices shortcut button must be present');
-  assert(html.includes('Photo'), 'Photo shortcut button must be present');
-  assert(html.includes('Dark') || html.includes('Light'), 'Theme toggle must be present');
+  // 0. Unauthenticated /member/dashboard/ must gate privileged UI (never leak member shell in raw SSR HTML)
+  const unauthRes = await fetch(base + '/member/dashboard/');
+  assert.equal(unauthRes.status, 200, 'Member dashboard must return status 200');
+  const unauthHtml = await unauthRes.text();
+  assert(!unauthHtml.includes('member-utility-strip'), 'Unauthenticated SSR HTML must not leak member dashboard');
 
-  // 2. Verify search bar is placed BEFORE the member greeting/top bar (at the top of the content)
-  const searchIndex = html.indexOf('member-utility-strip');
-  const greetingIndex = html.indexOf('member-greeting');
-  assert(searchIndex !== -1, 'Search bar must exist');
-  assert(greetingIndex !== -1, 'Member greeting must exist');
-  assert(searchIndex < greetingIndex, `Search bar (index ${searchIndex}) must appear BEFORE member greeting (index ${greetingIndex}) at the top of member dashboard!`);
-  console.log(`PASS: Member search bar correctly positioned at top of dashboard (searchIndex: ${searchIndex} < greetingIndex: ${greetingIndex}).`);
-
-  // 3. Verify Bottom Quick Bar is present after content
-  const bottomNavIndex = html.indexOf('Member Quick Access');
-  assert(bottomNavIndex !== -1, 'Bottom Quick-Access nav must be present');
-  assert(bottomNavIndex > greetingIndex, 'Bottom Quick-Access bar must be placed after main greeting content');
-  console.log('PASS: Member Bottom Quick-Access bar correctly positioned.');
-
-  // 4. Verify QR codes rendered across routes
+  // 4. Verify QR codes route responds cleanly
   const resCert = await fetch(base + '/visitor-certificate/');
   assert.equal(resCert.status, 200);
   const certHtml = await resCert.text();
   assert(certHtml.includes('Visitor Certificate'), 'Visitor certificate route working');
   console.log('PASS: Visitor Certificate route verified.');
 
+  // Create and activate a real member account to verify authenticated dashboard layout & search bar
+  const memberEmail = 'qr-member@example.invalid';
+  const memberPass = `QrMember!${randomBytes(8).toString('hex')}`;
   const browser = await chromium.launch();
   try {
-    const page = await browser.newPage();
-    await page.goto(base + '/verify/?code=' + encodeURIComponent(reference));
+    const context = await browser.newContext({ baseURL: base });
+    const adminLogin = await context.request.post('/api/admin/auth/login/', {
+      headers: { Origin: base },
+      data: { username: 'qr-test-admin', password: adminPassword },
+    });
+    assert.equal(adminLogin.status(), 200, 'Admin login must succeed');
+
+    const regRes = await context.request.post('/api/public/members/', {
+      headers: { Origin: base },
+      data: {
+        name: 'QR Test Member',
+        email: memberEmail,
+        mobile: '9835011223',
+        phone: '9835011223',
+        address: 'Raniganj, Araria, Bihar',
+        category: 'General Member',
+        password: memberPass,
+      },
+    });
+    assert.equal(regRes.status(), 201, 'Member registration must succeed');
+    const createdMember = (await regRes.json()).member;
+
+    const activateRes = await context.request.patch('/api/admin/membership-suite/members/', {
+      headers: { Origin: base },
+      data: { id: createdMember.id, accountStatus: 'Active' },
+    });
+    assert.equal(activateRes.status(), 200, 'Member activation must succeed');
+
+    const memberLogin = await context.request.post('/api/member/login/', {
+      headers: { Origin: base },
+      data: { email: memberEmail, password: memberPass },
+    });
+    assert.equal(memberLogin.status(), 200, 'Member login must succeed');
+
+    const page = await context.newPage();
+    await page.goto('/member/dashboard/');
+
+    // 1. Verify Member Utility Search Bar is present once authenticated
+    const utilityStrip = page.locator('.member-utility-strip');
+    await expect(utilityStrip).toBeVisible();
+    await expect(page.getByPlaceholder('Quick jump (notices, referrals, phonepe, receipt, photo)...')).toBeVisible();
+    await expect(utilityStrip.getByText(/Referrals \(/)).toBeVisible();
+    await expect(utilityStrip.getByText(/Notices \(/)).toBeVisible();
+    await expect(utilityStrip.getByText('Photo')).toBeVisible();
+    await expect(utilityStrip.getByText(/Dark|Light/)).toBeVisible();
+
+    // 2. Verify search bar is placed ABOVE the member greeting/top bar
+    const greeting = page.locator('.member-greeting');
+    await expect(greeting).toBeVisible();
+    const searchBox = await utilityStrip.boundingBox();
+    const greetingBox = await greeting.boundingBox();
+    assert(searchBox && greetingBox, 'Both search bar and greeting must have layout boxes');
+    assert(searchBox.y < greetingBox.y, `Search bar (y=${searchBox.y}) must appear ABOVE member greeting (y=${greetingBox.y})`);
+    console.log(`PASS: Member search bar correctly positioned above greeting (y=${searchBox.y} < ${greetingBox.y}).`);
+
+    // 3. Verify Member Quick Access section is present below greeting
+    const quickAccess = page.getByRole('heading', { name: 'Member Quick Access' });
+    await expect(quickAccess).toBeVisible();
+    const quickBox = await quickAccess.boundingBox();
+    assert(quickBox && quickBox.y > greetingBox.y, 'Member Quick Access must appear below main greeting content');
+    console.log('PASS: Member Quick Access section correctly positioned.');
+
+    // 5. Verify QR verification page renders authentic QR badge
+    await page.goto('/verify/?code=' + encodeURIComponent(reference));
     await expect(page.getByText('AUTHENTIC QR', { exact: true })).toBeVisible();
     await expect(page.getByText('QR Browser Fixture', { exact: true }).first()).toBeVisible();
   } finally {
