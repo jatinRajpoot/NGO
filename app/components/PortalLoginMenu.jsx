@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
-import { ArrowDown, IdCard, Heart, Handshake, MapPin, BarChart3, Users, ShieldCheck } from 'lucide-react';
+import { ArrowDown, IdCard, Heart, Handshake, MapPin, BarChart3, Users, ShieldCheck, UserPlus } from 'lucide-react';
 import Link from 'next/link';
 
 const loginGroups = [
@@ -10,6 +10,7 @@ const loginGroups = [
     label: 'Community & Partners',
     roles: [
       { label: 'Member Login', href: '/member/login/', subtitle: 'ID card, profile & receipts', Icon: IdCard },
+      { label: 'New Member Registration', href: '/member/register/', subtitle: 'Apply for GSDD membership', Icon: UserPlus },
       { label: 'Donor Login', href: '/donor/login/', subtitle: '80G receipts & history', Icon: Heart },
       { label: 'Partner Login', href: '/partner/login/', subtitle: 'Franchise, DSA & referrals', Icon: Handshake },
     ],
@@ -31,7 +32,7 @@ function normalizeLoginPath(pathname) {
   return clean.length > 1 && clean.endsWith('/') ? clean.slice(0, -1) : clean;
 }
 
-export default function PortalLoginMenu() {
+export default function PortalLoginMenu({ label = 'Login' } = {}) {
   const [isOpen, setIsOpen] = useState(false);
   const [isDismissed, setIsDismissed] = useState(false);
   const detailsRef = useRef(null);
@@ -147,7 +148,7 @@ export default function PortalLoginMenu() {
         aria-current={isLoginActive ? 'page' : undefined}
         onKeyDown={handleSummaryKeyDown}
       >
-        Login <ArrowDown size={12} strokeWidth={2.5} aria-hidden="true" />
+        {label} <ArrowDown size={12} strokeWidth={2.5} aria-hidden="true" />
       </summary>
       <div
         ref={menuRef}

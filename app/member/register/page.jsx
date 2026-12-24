@@ -32,20 +32,20 @@ const REG_LAYOUT_CSS = `
 .reg-layout{width:100%;max-width:1180px;justify-self:stretch;margin:0 auto;display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:28px;align-items:start;box-sizing:border-box}
 .reg-layout *{box-sizing:border-box}
 .reg-sidebar{position:sticky;top:24px;display:grid;gap:16px;min-width:0}
-.reg-side-card{background:#fff;border:1px solid #E2DED5;border-radius:12px;padding:20px;box-shadow:0 6px 20px rgba(15,23,42,.05)}
-.reg-side-card h2{margin:0 0 6px;font-size:16px;line-height:1.3;color:#0f2044}
-.reg-side-sub{margin:0 0 12px;font-size:13px;line-height:1.5;color:#475569}
-.reg-benefit{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid #f1f0eb}
+.reg-side-card{background:#fff;border:1px solid #E2E6E1;border-radius:12px;padding:20px;box-shadow:0 6px 20px rgba(16,36,26,.05)}
+.reg-side-card h2{margin:0 0 6px;font-size:16px;line-height:1.3;color:#16211B}
+.reg-side-sub{margin:0 0 12px;font-size:13px;line-height:1.5;color:#5A6960}
+.reg-benefit{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid #ECEFEB}
 .reg-benefit:last-child{border-bottom:0;padding-bottom:0}
-.reg-benefit-icon{width:40px;height:40px;flex-shrink:0;border-radius:10px;display:grid;place-items:center;background:#eef3fa;color:#1e3a8a}
-.reg-benefit strong{display:block;font-size:13.5px;color:#0f172a;line-height:1.35}
-.reg-benefit p{margin:3px 0 0;font-size:13px;line-height:1.5;color:#475569}
-.reg-fee-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:8px 0;border-bottom:1px solid #f1f0eb;font-size:13px;color:#334155;line-height:1.45}
+.reg-benefit-icon{width:40px;height:40px;flex-shrink:0;border-radius:10px;display:grid;place-items:center;background:#EBF5EF;color:#135139}
+.reg-benefit strong{display:block;font-size:13.5px;color:#16211B;line-height:1.35}
+.reg-benefit p{margin:3px 0 0;font-size:13px;line-height:1.5;color:#5A6960}
+.reg-fee-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:8px 0;border-bottom:1px solid #ECEFEB;font-size:13px;color:#2C3B32;line-height:1.45}
 .reg-fee-row:last-child{border-bottom:0}
-.reg-fee-row strong{color:#0f172a;font-variant-numeric:tabular-nums;white-space:nowrap}
-.reg-help-row{display:flex;gap:10px;align-items:flex-start;padding:8px 0;font-size:13px;color:#334155;line-height:1.5}
-.reg-help-row svg{flex-shrink:0;margin-top:2px;color:#1e3a8a}
-.reg-help-row a{color:#1e3a8a;font-weight:700;text-decoration:none;word-break:break-all}
+.reg-fee-row strong{color:#16211B;font-variant-numeric:tabular-nums;white-space:nowrap}
+.reg-help-row{display:flex;gap:10px;align-items:flex-start;padding:8px 0;font-size:13px;color:#2C3B32;line-height:1.5}
+.reg-help-row svg{flex-shrink:0;margin-top:2px;color:#135139}
+.reg-help-row a{color:#135139;font-weight:700;text-decoration:none;word-break:break-all}
 .reg-form-card{min-width:0;max-width:none}
 .member-reg-card .member-form-group>label{font-size:13.5px;font-weight:600;color:#0f172a;line-height:1.4;text-align:left}
 .reg-label-hi{display:none}

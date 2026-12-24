@@ -219,7 +219,7 @@ export default function JobsPortalClient({ initialJobs = null, initialTierKey: s
     return (
       <article key={tierLabel} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, height: '100%', padding: 20, display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <span style={{ padding: '4px 10px', borderRadius: 6, background: '#eff6ff', border: '1px solid #bfdbfe', color: '#1e3a8a', fontSize: 11, fontWeight: 700, lineHeight: 1.3, whiteSpace: 'nowrap' }}>{role.level}</span>
+          <span style={{ padding: '4px 10px', borderRadius: 6, background: '#EBF5EF', border: '1px solid #C4DFCE', color: '#135139', fontSize: 11, fontWeight: 700, lineHeight: 1.3, whiteSpace: 'nowrap' }}>{role.level}</span>
           {liveCount > 0 ? (
             <span style={{ padding: '4px 10px', borderRadius: 999, background: '#ecfdf5', border: '1px solid #a7f3d0', color: '#065f46', fontSize: 11, fontWeight: 700, lineHeight: 1.3, whiteSpace: 'nowrap' }}>{liveCount} Live Opening{liveCount === 1 ? '' : 's'}</span>
           ) : (
@@ -333,7 +333,7 @@ export default function JobsPortalClient({ initialJobs = null, initialTierKey: s
               {visibleJobs.map((job) => (
                 <article key={job.id} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, height: '100%', padding: 22, display: 'flex', flexDirection: 'column', gap: 10 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8, flexWrap: 'wrap' }}>
-                    <span style={{ padding: '4px 10px', borderRadius: 999, background: '#dbeafe', color: '#1e3a8a', fontSize: 11, fontWeight: 700 }}>{job.jobType}</span>
+                    <span style={{ padding: '4px 10px', borderRadius: 999, background: '#EBF5EF', color: '#135139', fontSize: 11, fontWeight: 700 }}>{job.jobType}</span>
                     <span style={{ padding: '4px 10px', borderRadius: 999, background: '#fef3c7', color: '#92400e', fontSize: 11, fontWeight: 700 }}>{job.tier}</span>
                   </div>
                   <h3 style={{ margin: 0, fontSize: 17 }}>{job.title}</h3>

@@ -1,5 +1,6 @@
 import PortalHome from './components/PortalHome';
 import { listNews } from './lib/posts-store';
+import { listEvents } from './lib/operations-store';
 
 export const revalidate = 60;
 
@@ -11,11 +12,13 @@ export const metadata = {
 
 export default async function Home() {
   let initialNews = [];
+  let initialEvents = [];
+
   try {
     const published = await listNews({ type: 'active' });
     initialNews = (Array.isArray(published) ? published : [])
       .filter((item) => item && item.title)
-      .slice(0, 8)
+      .slice(0, 12)
       .map((item) => ({
         id: item.id || item.slug || null,
         slug: item.slug || null,
@@ -24,8 +27,27 @@ export default async function Home() {
         createdAt: item.createdAt || item.updatedAt || null,
       }));
   } catch {
-    // Homepage still renders with its welcome content when news cannot load.
+    // Homepage still renders with its foundation notices when news cannot load.
     initialNews = [];
   }
-  return <PortalHome initialNews={initialNews} />;
+
+  try {
+    const events = await listEvents({ tab: 'all', publicOnly: true });
+    initialEvents = (Array.isArray(events) ? events : [])
+      .filter((item) => item && item.title)
+      .slice(0, 12)
+      .map((item) => ({
+        id: item.id || item.slug || null,
+        slug: item.slug || null,
+        title: String(item.title),
+        date: item.date || item.eventDate || null,
+        location: item.location || item.venue || '',
+        status: item.status || 'Upcoming',
+      }));
+  } catch {
+    // Homepage still renders with scheduled foundation milestones when events cannot load.
+    initialEvents = [];
+  }
+
+  return <PortalHome initialNews={initialNews} initialEvents={initialEvents} />;
 }

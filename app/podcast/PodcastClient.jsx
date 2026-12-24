@@ -254,7 +254,7 @@ export default function PodcastClient({ initialType = 'all', initialPodcasts = n
             const takeaways = episodeTakeaways(ep);
             return (
               <article key={ep.id} style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, height: '100%', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-                <div style={{ position: 'relative', aspectRatio: '16 / 9', background: '#09152F' }}>
+                <div style={{ position: 'relative', aspectRatio: '16 / 9', background: '#0E3A28' }}>
                   {embed ? (
                     <iframe
                       src={embed}
@@ -373,7 +373,7 @@ export default function PodcastClient({ initialType = 'all', initialPodcasts = n
             </p>
 
             {selectedEmbed ? (
-              <div style={{ position: 'relative', aspectRatio: '16 / 9', borderRadius: 10, overflow: 'hidden', background: '#09152F', marginTop: 18 }}>
+              <div style={{ position: 'relative', aspectRatio: '16 / 9', borderRadius: 10, overflow: 'hidden', background: '#0E3A28', marginTop: 18 }}>
                 <iframe
                   src={selectedEmbed}
                   title={selectedEpisode.title}

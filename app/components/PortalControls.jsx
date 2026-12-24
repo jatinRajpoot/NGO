@@ -288,6 +288,115 @@ export function PortalSearch() {
   </div>;
 }
 
+export function PortalSearchInline() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const [query, setQuery] = useState('');
+  const [isOpen, setIsOpen] = useState(false);
+  const wrapRef = useRef(null);
+  const inputRef = useRef(null);
+  const liveResults = useMemo(() => searchSitePages(query).slice(0, 7), [query]);
+
+  useEffect(() => {
+    setIsOpen(false);
+    setQuery('');
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    function handlePointerDown(event) {
+      if (wrapRef.current && !wrapRef.current.contains(event.target)) {
+        setIsOpen(false);
+      }
+    }
+    document.addEventListener('pointerdown', handlePointerDown);
+    return () => document.removeEventListener('pointerdown', handlePointerDown);
+  }, [isOpen]);
+
+  function handleSubmit(event) {
+    event.preventDefault();
+    const value = query.trim();
+    if (!value) {
+      inputRef.current?.focus();
+      return;
+    }
+    const matches = searchSitePages(value);
+    if (matches.length === 1) {
+      setIsOpen(false);
+      setQuery('');
+      router.push(matches[0].href);
+      return;
+    }
+    setIsOpen(true);
+  }
+
+  return (
+    <div
+      ref={wrapRef}
+      className="gp-inline-search-wrap"
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && isOpen) {
+          event.preventDefault();
+          setIsOpen(false);
+          inputRef.current?.focus();
+        }
+      }}
+    >
+      <form className="gp-inline-search-form" role="search" onSubmit={handleSubmit}>
+        <label className="sr-only" htmlFor="gp-portal-search">
+          Search notices, programs, cards, hospital network
+        </label>
+        <span className="gp-inline-search-icon" aria-hidden="true">
+          <Search size={17} strokeWidth={2} />
+        </span>
+        <input
+          ref={inputRef}
+          id="gp-portal-search"
+          type="search"
+          value={query}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            setIsOpen(Boolean(event.target.value.trim()));
+          }}
+          onFocus={() => {
+            if (query.trim()) setIsOpen(true);
+          }}
+          placeholder="Search notices, programs, cards, hospital network..."
+          autoComplete="off"
+        />
+        <button type="submit">Search</button>
+      </form>
+      {isOpen && query.trim() && (
+        <div className="gp-inline-search-results" role="region" aria-label="Website search results">
+          <div className="gp-inline-search-results-head">
+            <span>
+              Matches for <strong>“{query.trim()}”</strong>
+            </span>
+            <button type="button" className="gp-inline-search-close" onClick={() => setIsOpen(false)}>
+              Close
+            </button>
+          </div>
+          {liveResults.length ? (
+            <ul>
+              {liveResults.map((page) => (
+                <li key={page.href}>
+                  <Link href={page.href} prefetch={false} onClick={() => { setIsOpen(false); setQuery(''); }}>
+                    <span>{page.label}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p style={{ margin: '6px 4px', fontSize: '13px', color: 'var(--gp-muted)' }}>
+              No matching pages found. Try “health card”, “hospital”, “projects”, “audit”, or “donate”.
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 // Ticker pause toggle for the header accessibility popover. It drives the
 // same manualPaused state inside PortalAnnouncements via custom events so
 // the pill button and this toggle always stay in sync.

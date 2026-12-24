@@ -4,11 +4,11 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { AlertCircle, ArrowRight, Calendar, ChevronLeft, ChevronRight, Loader2, MapPin, Users } from 'lucide-react';
 
-const NAVY = '#09152F';
-const BLUE = '#0A3D91';
-const GOLD = '#D49B27';
-const MUTED = '#475569';
-const BORDER = '#E2E8F0';
+const NAVY = '#134E36';
+const BLUE = '#135139';
+const GOLD = '#2A8A58';
+const MUTED = '#5A6960';
+const BORDER = '#E2E6E1';
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 function pad(value) {

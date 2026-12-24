@@ -120,10 +120,10 @@ export default function OurSolutionPage() {
                 <article key={pillar.number} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: 0, background: '#FFFFFF', border: '1px solid #E8E4DB', borderRadius: 12, overflow: 'hidden' }}>
                   <div style={{ position: 'relative', minHeight: 240, background: '#D9D4C8' }}>
                     <Image src={pillar.image} alt={pillar.imageAlt} fill sizes="(max-width: 800px) 100vw, 45vw" style={{ objectFit: 'cover' }} />
-                    <span style={{ position: 'absolute', top: 16, left: 16, padding: '6px 12px', borderRadius: 999, background: '#D49B27', color: '#09152F', fontSize: 11, fontWeight: 900, letterSpacing: '0.08em' }}>PILLAR {pillar.number}</span>
+                    <span style={{ position: 'absolute', top: 16, left: 16, padding: '6px 12px', borderRadius: 999, background: '#135139', color: '#FFFFFF', fontSize: 11, fontWeight: 800, letterSpacing: '0.08em' }}>PILLAR {pillar.number}</span>
                   </div>
                   <div style={{ padding: 'clamp(22px, 4vw, 36px)' }}>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 44, height: 44, borderRadius: 10, background: '#EFF6FF', color: '#0A3D91', marginBottom: 14 }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 44, height: 44, borderRadius: 10, background: '#EBF5EF', color: '#135139', marginBottom: 14 }}>
                       <Icon size={22} aria-hidden="true" />
                     </span>
                     <h2 style={{ margin: '0 0 4px', fontSize: 'clamp(22px, 2.6vw, 30px)', color: 'var(--gsdd-navy-dark)' }}>{pillar.title}</h2>
