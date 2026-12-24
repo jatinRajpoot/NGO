@@ -105,10 +105,10 @@ export default async function ImpactPage() {
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 250px), 1fr))', gap: 18, marginBottom: 16 }}>
             {metrics.map((metric) => (
-              <article key={metric.label} style={{ background: '#FFFFFF', border: '1px solid #E8E4DB', borderTop: '3px solid #D49B27', padding: 22 }}>
-                <p style={{ margin: '0 0 6px', fontSize: 11, fontWeight: 800, letterSpacing: '0.07em', textTransform: 'uppercase', color: '#475569' }}>{metric.label}</p>
-                <p style={{ margin: '0 0 6px', fontSize: 30, fontWeight: 900, lineHeight: 1.1, color: '#09152F' }}>{metric.value}</p>
-                <p style={{ margin: 0, fontSize: 12, color: '#475569' }}>{metric.note}</p>
+              <article key={metric.label} style={{ background: '#FFFFFF', border: '1px solid #E2E6E1', borderTop: '3px solid #135139', borderRadius: 12, padding: 22 }}>
+                <p style={{ margin: '0 0 6px', fontSize: 11, fontWeight: 800, letterSpacing: '0.07em', textTransform: 'uppercase', color: '#5A6960' }}>{metric.label}</p>
+                <p style={{ margin: '0 0 6px', fontSize: 30, fontWeight: 900, lineHeight: 1.1, color: '#135139' }}>{metric.value}</p>
+                <p style={{ margin: 0, fontSize: 12, color: '#5A6960' }}>{metric.note}</p>
               </article>
             ))}
           </div>
@@ -137,13 +137,13 @@ export default async function ImpactPage() {
               <article key={sector.number} style={{ border: '1px solid #EAE6DE', background: '#FCFBF9', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
                 <div style={{ position: 'relative', height: 130, background: '#D9D4C8' }}>
                   <Image src={sector.image} alt="" fill sizes="(max-width: 700px) 100vw, 33vw" style={{ objectFit: 'cover' }} />
-                  <span style={{ position: 'absolute', top: 12, left: 12, padding: '4px 10px', borderRadius: 999, background: '#09152F', color: '#F4D99A', fontSize: 11, fontWeight: 900 }}>SECTOR {sector.number}</span>
-                  <span style={{ position: 'absolute', top: 12, right: 12, padding: '4px 10px', borderRadius: 999, background: '#FFFFFF', color: '#09152F', fontSize: 11, fontWeight: 800 }}>
+                  <span style={{ position: 'absolute', top: 12, left: 12, padding: '4px 10px', borderRadius: 999, background: '#135139', color: '#FFFFFF', fontSize: 11, fontWeight: 800 }}>SECTOR {sector.number}</span>
+                  <span style={{ position: 'absolute', top: 12, right: 12, padding: '4px 10px', borderRadius: 999, background: '#FFFFFF', color: '#16211B', fontSize: 11, fontWeight: 800 }}>
                     {projectsResult.loaded ? `${sectorCounts[index]} live project${sectorCounts[index] === 1 ? '' : 's'}` : 'Tracker unavailable'}
                   </span>
                 </div>
                 <div style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 8, flex: 1 }}>
-                  <h3 style={{ margin: 0, fontSize: 17, color: '#09152F' }}>{sector.title}</h3>
+                  <h3 style={{ margin: 0, fontSize: 17, color: '#16211B' }}>{sector.title}</h3>
                   <p style={{ margin: 0, fontSize: 12, lineHeight: 1.75, color: '#475569', flex: 1 }}>{sector.description}</p>
                   <Link href="/projects/" className="text-link" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>See related projects <ArrowRight size={14} aria-hidden="true" /></Link>
                 </div>
@@ -156,20 +156,20 @@ export default async function ImpactPage() {
       <section className="section-pad">
         <div className="container" style={{ display: 'grid', gap: 22 }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: 20, alignItems: 'stretch' }}>
-            <article style={{ background: '#09152F', color: '#FFFFFF', padding: 'clamp(24px, 4vw, 36px)', borderRadius: 12 }}>
+            <article style={{ background: 'linear-gradient(155deg, #134E36 0%, #0E3A28 100%)', color: '#FFFFFF', padding: 'clamp(24px, 4vw, 36px)', borderRadius: 12 }}>
               <p className="eyebrow eyebrow-light"><span /> Accountability</p>
               <h2 style={{ margin: '0 0 10px', fontSize: 'clamp(22px, 2.6vw, 30px)', color: '#FFFFFF' }}>Impact claims should survive an audit.</h2>
-              <p style={{ margin: '0 0 18px', fontSize: 13, lineHeight: 1.8, color: '#BFDBFE' }}>
+              <p style={{ margin: '0 0 18px', fontSize: 13, lineHeight: 1.8, color: '#D7EAE0' }}>
                 {organization.legalName} (CIN {organization.cin}) publishes its statutory identifiers, verified donation ledger, and project tracker so donors, partners, and citizens can reconcile every rupee and every activity. Form 10BE guidance and annual audit filings are available on request.
               </p>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-                <Link href="/audit-report/" className="button button-gold">Audit reports <ArrowRight size={15} aria-hidden="true" /></Link>
+                <Link href="/audit-report/" className="button button-outline-light" style={{ background: '#FFFFFF', color: '#135139', borderColor: '#FFFFFF' }}>Audit reports <ArrowRight size={15} aria-hidden="true" /></Link>
                 <Link href="/donation-history/" className="button button-outline-light">Verified donations</Link>
               </div>
             </article>
-            <article style={{ background: '#FFFFFF', border: '1px solid #E8E4DB', padding: 'clamp(24px, 4vw, 36px)', borderRadius: 12, display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <article style={{ background: '#FFFFFF', border: '1px solid #E2E6E1', padding: 'clamp(24px, 4vw, 36px)', borderRadius: 12, display: 'flex', flexDirection: 'column', gap: 12 }}>
               <p className="eyebrow"><span /> Your part in the next number</p>
-              <h2 style={{ margin: 0, fontSize: 'clamp(22px, 2.6vw, 30px)', color: '#09152F' }}>Fund it. Join it. Carry it to one more panchayat.</h2>
+              <h2 style={{ margin: 0, fontSize: 'clamp(22px, 2.6vw, 30px)', color: '#16211B' }}>Fund it. Join it. Carry it to one more panchayat.</h2>
               <p style={{ margin: 0, fontSize: 13, lineHeight: 1.8, color: '#475569', flex: 1 }}>
                 A monthly contribution keeps a health camp stocked; a volunteer application puts a coordinator in the next village. Both show up on this dashboard as published projects, events, and members.
               </p>
@@ -181,7 +181,7 @@ export default async function ImpactPage() {
             </article>
           </div>
           <p style={{ margin: 0, fontSize: 11, color: '#64748B', textAlign: 'center' }}>
-            Live figures refresh every minute from portal records. Illustrative programme concepts describing the foundation&apos;s stated focus areas are labelled as concepts on the <Link href="/projects/" style={{ color: '#0A3D91', fontWeight: 700 }}>projects page</Link>.
+            Live figures refresh every minute from portal records. Illustrative programme concepts describing the foundation&apos;s stated focus areas are labelled as concepts on the <Link href="/projects/" style={{ color: '#135139', fontWeight: 700 }}>projects page</Link>.
           </p>
         </div>
       </section>

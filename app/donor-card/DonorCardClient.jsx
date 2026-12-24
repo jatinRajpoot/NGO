@@ -5,11 +5,11 @@ import Link from 'next/link';
 import { AlertCircle, ArrowRight, Loader2, Printer, ShieldCheck } from 'lucide-react';
 import QRCodeSvg from '../components/QRCodeSvg';
 
-const NAVY = '#09152F';
-const BLUE = '#0A3D91';
-const GOLD = '#D49B27';
-const MUTED = '#475569';
-const BORDER = '#E2E8F0';
+const NAVY = '#134E36';
+const BLUE = '#135139';
+const GOLD = '#2A8A58';
+const MUTED = '#5A6960';
+const BORDER = '#E2E6E1';
 
 const inputStyle = { width: '100%', padding: '11px 12px', borderRadius: 8, border: '1px solid #CBD5E1', fontSize: 14, background: '#FFFFFF' };
 const labelStyle = { display: 'grid', gap: 6, fontSize: 12, fontWeight: 700, color: NAVY };

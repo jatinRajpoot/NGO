@@ -102,14 +102,18 @@ export function useLanguage() {
   return value;
 }
 
-export function LanguageToggle() {
+export function LanguageToggle({ compact = false } = {}) {
   const { language, setLanguage } = useLanguage();
 
   return (
     <div className="site-language-toggle" role="group" aria-label="Choose language / भाषा चुनें" data-no-translate>
-      <button type="button" lang="en" aria-pressed={language === 'en'} onClick={() => setLanguage('en')}>English</button>
+      <button type="button" lang="en" aria-pressed={language === 'en'} onClick={() => setLanguage('en')}>
+        {compact ? 'EN' : 'English'}
+      </button>
       <span aria-hidden="true">/</span>
-      <button type="button" lang="hi" aria-pressed={language === 'hi'} onClick={() => setLanguage('hi')}>हिन्दी</button>
+      <button type="button" lang="hi" aria-pressed={language === 'hi'} onClick={() => setLanguage('hi')}>
+        {compact ? 'हिं' : 'हिन्दी'}
+      </button>
     </div>
   );
 }

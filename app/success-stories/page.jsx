@@ -142,15 +142,15 @@ export default async function SuccessStoriesPage() {
             <div style={{ display: 'grid', gap: 22 }}>
               {featured && (
                 <article style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', background: '#FFFFFF', border: '1px solid #E8E4DB', overflow: 'hidden' }}>
-                  <div style={{ position: 'relative', minHeight: 260, background: '#09152F' }}>
+                  <div style={{ position: 'relative', minHeight: 260, background: '#134E36' }}>
                     {featured.image ? (
                       <Image src={featured.image} alt="" fill sizes="(max-width: 800px) 100vw, 45vw" style={{ objectFit: 'cover' }} />
                     ) : (
-                      <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', color: '#F4D99A', padding: 24, textAlign: 'center' }}>
+                      <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', color: '#A7E3C3', padding: 24, textAlign: 'center' }}>
                         <Quote size={36} aria-hidden="true" />
                       </div>
                     )}
-                    <span style={{ position: 'absolute', top: 14, left: 14, padding: '5px 11px', borderRadius: 999, background: '#D49B27', color: '#09152F', fontSize: 10, fontWeight: 900, letterSpacing: '0.06em' }}>LATEST · {featured.kind.toUpperCase()}</span>
+                    <span style={{ position: 'absolute', top: 14, left: 14, padding: '5px 11px', borderRadius: 999, background: '#135139', color: '#FFFFFF', fontSize: 10, fontWeight: 800, letterSpacing: '0.06em' }}>LATEST · {featured.kind.toUpperCase()}</span>
                   </div>
                   <div style={{ padding: 'clamp(22px, 4vw, 36px)', display: 'flex', flexDirection: 'column', gap: 12 }}>
                     <p style={{ margin: 0, fontSize: 12, color: '#64748B', display: 'inline-flex', alignItems: 'center', gap: 6 }}><CalendarDays size={14} aria-hidden="true" /> {formatDate(featured.date)}</p>
@@ -165,13 +165,13 @@ export default async function SuccessStoriesPage() {
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: 20 }}>
                   {rest.map((story) => (
                     <article key={`${story.kind}-${story.id}`} style={{ background: '#FFFFFF', border: '1px solid #E8E4DB', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-                      <div style={{ position: 'relative', height: 150, background: '#EFF6FF' }}>
+                      <div style={{ position: 'relative', height: 150, background: '#EBF5EF' }}>
                         {story.image ? (
                           <Image src={story.image} alt="" fill sizes="(max-width: 700px) 100vw, 33vw" style={{ objectFit: 'cover' }} />
                         ) : (
-                          <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', color: '#0A3D91' }}><Quote size={28} aria-hidden="true" /></div>
+                          <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', color: '#135139' }}><Quote size={28} aria-hidden="true" /></div>
                         )}
-                        <span style={{ position: 'absolute', top: 12, left: 12, padding: '4px 10px', borderRadius: 999, background: '#FFFFFF', color: '#0A3D91', fontSize: 10, fontWeight: 900, letterSpacing: '0.05em' }}>{story.kind.toUpperCase()}</span>
+                        <span style={{ position: 'absolute', top: 12, left: 12, padding: '4px 10px', borderRadius: 999, background: '#FFFFFF', color: '#135139', fontSize: 10, fontWeight: 800, letterSpacing: '0.05em' }}>{story.kind.toUpperCase()}</span>
                       </div>
                       <div style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 8, flex: 1 }}>
                         <p style={{ margin: 0, fontSize: 11, color: '#64748B', display: 'inline-flex', alignItems: 'center', gap: 6 }}><CalendarDays size={13} aria-hidden="true" /> {formatDate(story.date)}</p>
@@ -225,11 +225,11 @@ export default async function SuccessStoriesPage() {
 
       <section className="section-pad">
         <div className="container">
-          <div style={{ background: '#09152F', borderRadius: 14, padding: 'clamp(26px, 5vw, 44px)', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: 22, alignItems: 'center' }}>
+          <div style={{ background: 'linear-gradient(155deg, #134E36 0%, #0E3A28 100%)', borderRadius: 14, padding: 'clamp(26px, 5vw, 44px)', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: 22, alignItems: 'center' }}>
             <div>
               <p className="eyebrow eyebrow-light"><span /> Write the next one</p>
               <h2 style={{ margin: '0 0 10px', fontSize: 'clamp(24px, 3vw, 34px)', color: '#FFFFFF' }}>Your support becomes someone&apos;s turning point.</h2>
-              <p style={{ margin: 0, fontSize: 13, lineHeight: 1.8, color: '#BFDBFE' }}>
+              <p style={{ margin: 0, fontSize: 13, lineHeight: 1.8, color: '#D7EAE0' }}>
                 Donate to keep camps stocked and classrooms running, join as a volunteer or coordinator, or bring a workshop to your panchayat. Every published story on this page began with that first step.
               </p>
             </div>

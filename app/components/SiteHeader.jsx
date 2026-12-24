@@ -40,6 +40,7 @@ import {
   Star,
   Target,
   TrendingUp,
+  UserCheck,
   UserPlus,
   Users,
   X,
@@ -48,7 +49,7 @@ import { organization } from '../data/site-data';
 import MobileNavigation, { siteNavItems } from './MobileNavigation';
 import { LanguageToggle } from './LanguageProvider';
 import PortalLoginMenu from './PortalLoginMenu';
-import { PortalAccessibilityControls, PortalSearch } from './PortalControls';
+import { PortalAccessibilityControls, PortalSearch, PortalSearchInline } from './PortalControls';
 
 // Round 3A + 6A: the Donate nav entry never renders in the desktop Row 2
 // nav or the mobile drawer accordion — Donate lives only on the dominant
@@ -88,6 +89,8 @@ const NAV_ITEM_META = {
   '/jobs/': { Icon: Briefcase, subtitle: 'Open coordinator roles' },
   '/jobs/?tier=state': { Icon: MapPin, subtitle: 'State to panchayat network' },
   '/career-guidance/': { Icon: Compass, subtitle: 'Skills & course pathways' },
+  '/transparency/': { Icon: ShieldCheck, subtitle: 'CIN, Darpan, 12A & 80G records' },
+  '/verify/': { Icon: BadgeCheck, subtitle: 'Check any certificate or receipt' },
   '/audit-report/': { Icon: FileText, subtitle: 'Reports, filings & notices' },
   '/our-certificates/': { Icon: Award, subtitle: 'Registrations & 12A/80G' },
   '/gallery/': { Icon: Images, subtitle: 'Moments from the field' },
@@ -148,33 +151,31 @@ function getActiveNavHref(pathname) {
     return '/about/';
   }
   if (
-    under('/projects') || under('/healthcard') || under('/healthcare-partners') ||
-    under('/activity-post') || under('/activities') || under('/campaigns') ||
-    under('/medical')
+    under('/projects') || under('/activity-post') || under('/activities') ||
+    under('/campaigns') || under('/events') || under('/internships') ||
+    under('/career-guidance') || under('/our-solution') || under('/get-involved')
   ) {
     return '/projects/';
   }
   if (
-    under('/membership') || under('/member') || under('/id-card') ||
-    under('/member-verification') || under('/internships') ||
-    under('/get-involved') || under('/general-members')
+    under('/healthcard') || under('/healthcare-partners') || under('/medical') ||
+    under('/id-card') || under('/member-verification') || under('/membership') ||
+    under('/member') || under('/general-members')
   ) {
-    return '/membership/';
+    return '/healthcard/';
   }
   if (
-    under('/partners') || under('/partner') || under('/jobs') ||
-    under('/careers') || under('/career-guidance')
-  ) {
-    return '/partners/';
-  }
-  if (
-    under('/audit-report') || under('/our-certificates') || under('/verify') ||
-    under('/visitor-certificate') || under('/transparency') ||
-    under('/gallery') || under('/video-gallery') || under('/podcast') ||
-    under('/news') || under('/events') || under('/our-solution') ||
+    under('/transparency') || under('/audit-report') || under('/our-certificates') ||
+    under('/verify') || under('/visitor-certificate') || under('/gallery') ||
+    under('/video-gallery') || under('/podcast') || under('/news') ||
     under('/press-release') || under('/achievements')
   ) {
-    return '/audit-report/';
+    return '/transparency/';
+  }
+  if (
+    under('/partners') || under('/partner') || under('/jobs') || under('/careers')
+  ) {
+    return '/partners/';
   }
   if (
     under('/donate') || under('/donor-card') || under('/donation-history') ||
@@ -459,47 +460,64 @@ export default function SiteHeader() {
   const isDonate = currentPath === '/donate' || currentPath.startsWith('/donate/');
 
   return (
-    <header className="site-header redesigned-site-header">
-      {/* Row 1 (desktop, 50px): white brand + compact ghost utility cluster.
-          No news ticker here — latest news lives on the homepage and /news/.
-          On mobile this collapses to ONE 60px white row (36px logo + GSDD
-          wordmark left, Donate pill + hamburger right); language, Aa,
-          search and Apply live only in the full-height drawer. */}
-      <div className="r3-topbar">
-        <div className="home-container r3-topbar-inner">
+    <header className="site-header redesigned-site-header gp-site-header">
+      {/* Tier 1: Top Utility & Accessibility Strip */}
+      <div className="gp-utility-bar">
+        <div className="gp-container gp-utility-inner">
+          <div className="gp-utility-identity">
+            <span className="gp-status-dot" aria-hidden="true" />
+            <span>Section 8 Nonprofit &middot; Raniganj, Bihar, India</span>
+          </div>
+          <div className="gp-utility-tools">
+            <LanguageToggle compact />
+            <span className="gp-utility-divider" aria-hidden="true" />
+            <div className="gp-a11y-inline">
+              <PortalAccessibilityControls />
+            </div>
+            <span className="gp-utility-divider" aria-hidden="true" />
+            <a className="gp-utility-link" href="#main">
+              Screen Reader
+            </a>
+            <Link
+              className="gp-utility-icon-link"
+              href="/member/login/"
+              prefetch={false}
+              aria-label="Member portal login"
+              title="Member Portal Login"
+            >
+              <UserCheck size={15} strokeWidth={2} aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {/* Tier 2: Main Brand, Center Global Search & Login/Donate Actions */}
+      <div className="gp-brand-bar">
+        <div className="gp-container gp-brand-inner">
           <Link className="brand" href="/" prefetch={false}>
             <span className="brand-logo-wrap">
               <Image
                 className="brand-logo"
                 src="/logo.png"
                 alt=""
-                width={38}
-                height={38}
+                width={44}
+                height={44}
               />
             </span>
             <span className="brand-copy">
-              <strong className="brand-wordmark">GSDD <span>FOUNDATION</span></strong>
+              <strong className="brand-wordmark">GSDD <span>Foundation</span></strong>
               <small>GLOBAL SKILLS &amp; DIGITAL DEVELOPMENT FOUNDATION</small>
               <small className="brand-hindi" lang="hi">ग्लोबल स्किल्स एवं डिजिटल डेवलपमेंट फाउंडेशन</small>
               <span className="sr-only"> home</span>
             </span>
           </Link>
-          <div className="r3-tools portal-header-actions">
-            <LanguageToggle />
-            <details className="r3-a11y-popover">
-              <summary className="r3-a11y-summary" aria-label="Accessibility settings" title="Accessibility settings">Aa</summary>
-              <div className="r3-a11y-panel">
-                <PortalAccessibilityControls />
-              </div>
-            </details>
-            <PortalSearch />
-            <Link
-              className="header-apply-membership"
-              href="/member/register/"
-              prefetch={false}
-            >
-              Apply for Membership
-            </Link>
+
+          <div className="gp-search-slot">
+            <PortalSearchInline />
+          </div>
+
+          <div className="gp-brand-actions portal-header-actions">
+            <PortalLoginMenu label="Login or Register" />
             <Link
               className="button button-donate header-donate"
               href="/donate/"
@@ -512,7 +530,7 @@ export default function SiteHeader() {
               <div className="mobile-drawer-head">
                 <Link className="mobile-drawer-brand" href="/" prefetch={false} onClick={closeMobileDrawer}>
                   <Image src="/logo.png" alt="" width={36} height={36} />
-                  <span>GSDD <strong>FOUNDATION</strong></span>
+                  <span>GSDD <strong>Foundation</strong></span>
                 </Link>
                 <button
                   type="button"
@@ -533,7 +551,7 @@ export default function SiteHeader() {
                 </a>
               </div>
               <NavigationLinks mobile pathname={pathname} />
-              <PortalLoginMenu />
+              <PortalLoginMenu label="Login or Register" />
               <Link
                 className="button mobile-drawer-apply"
                 href="/member/register/"
@@ -554,13 +572,12 @@ export default function SiteHeader() {
         </div>
       </div>
 
-      {/* Row 2: primary navy navigation, Login right-aligned. No Donate link. */}
-      <div className="portal-nav-row redesigned-nav-row r3-navrow">
-        <div className="home-container redesigned-nav-inner r3-nav-inner">
+      {/* Tier 3: Solid Deep Forest Green Navigation Bar */}
+      <div className="portal-nav-row redesigned-nav-row gp-nav-bar">
+        <div className="gp-container gp-nav-inner">
           <nav className="desktop-nav" aria-label="Main navigation">
             <NavigationLinks pathname={pathname} />
           </nav>
-          <PortalLoginMenu />
         </div>
       </div>
     </header>

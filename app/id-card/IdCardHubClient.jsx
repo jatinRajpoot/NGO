@@ -12,11 +12,11 @@ const TABS = [
   { id: 'apply', label: 'Apply Card', shortLabel: 'Apply' },
 ];
 
-const NAVY = '#09152F';
-const BLUE = '#0A3D91';
-const GOLD = '#D49B27';
-const MUTED = '#475569';
-const BORDER = '#E2E8F0';
+const NAVY = '#134E36';
+const BLUE = '#135139';
+const GOLD = '#2A8A58';
+const MUTED = '#5A6960';
+const BORDER = '#E2E6E1';
 
 function money(value) {
   const amount = Number(value || 0);

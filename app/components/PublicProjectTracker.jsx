@@ -108,9 +108,9 @@ export default function PublicProjectTracker({ initialProjects = [] }) {
               style={{
                 padding: '8px 14px',
                 borderRadius: 999,
-                border: isActiveTab ? '1px solid #0b1e3f' : '1px solid #cbd5e1',
-                background: isActiveTab ? '#0b1e3f' : '#fff',
-                color: isActiveTab ? '#fff' : '#334155',
+                border: isActiveTab ? '1px solid #135139' : '1px solid #CFD8D0',
+                background: isActiveTab ? '#135139' : '#fff',
+                color: isActiveTab ? '#fff' : '#2C3B32',
                 fontSize: 13,
                 fontWeight: 700,
                 cursor: 'pointer',
@@ -131,7 +131,7 @@ export default function PublicProjectTracker({ initialProjects = [] }) {
             marginBottom: 22,
             padding: 18,
             borderRadius: 14,
-            background: 'linear-gradient(135deg, #0b1e3f 0%, #123a63 100%)',
+            background: 'linear-gradient(135deg, #134E36 0%, #0E3A28 100%)',
             color: '#fff',
           }}
         >
@@ -139,7 +139,7 @@ export default function PublicProjectTracker({ initialProjects = [] }) {
             <h3 style={{ margin: 0, fontSize: 17, display: 'flex', alignItems: 'center', gap: 8 }}>
               <HeartPulse size={20} aria-hidden="true" /> Swasthya Suraksha Health Card
             </h3>
-            <p style={{ margin: 0, fontSize: 13, lineHeight: 1.6, color: '#d6dfec' }}>
+            <p style={{ margin: 0, fontSize: 13, lineHeight: 1.6, color: '#D7EAE0' }}>
               Apply for a new card, re-download your existing card, renew before expiry, or find partner hospitals and clinics near you.
             </p>
           </div>
@@ -156,8 +156,8 @@ export default function PublicProjectTracker({ initialProjects = [] }) {
                   gap: 7,
                   padding: '8px 16px',
                   borderRadius: 8,
-                  background: '#a9df92',
-                  color: '#0b1e3f',
+                  background: '#FFFFFF',
+                  color: '#135139',
                   fontSize: 13,
                   fontWeight: 800,
                   textDecoration: 'none',

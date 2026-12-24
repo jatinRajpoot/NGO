@@ -77,7 +77,7 @@ export function PrintableHealthCard({ card }) {
   };
   const headStyle = {
     display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap',
-    padding: '14px 20px', color: '#fff', background: 'var(--gsdd-navy-dark)', borderBottom: '3px solid var(--gsdd-gold-accent)',
+    padding: '14px 20px', color: '#fff', background: '#134E36', borderBottom: '3px solid #7CC5A2',
   };
   const row = (label, value) => (
     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 14, padding: '6px 0', borderBottom: '1px dashed #E2E8F0', fontSize: 13 }}>
@@ -95,7 +95,7 @@ export function PrintableHealthCard({ card }) {
             <div style={{ fontFamily: 'var(--display)', fontSize: 22, fontWeight: 800 }}>Health Card · स्वास्थ्य कार्ड</div>
             <div style={{ fontSize: 11, color: '#CBD5E1' }}>Global Skills &amp; Digital Development Foundation</div>
           </div>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 999, background: 'var(--gsdd-gold-accent)', color: '#09152F', fontSize: 12, fontWeight: 800 }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 999, background: '#FFFFFF', color: '#135139', fontSize: 12, fontWeight: 800 }}>
             <BadgeCheck size={15} aria-hidden="true" /> {plan.label}
           </span>
         </div>

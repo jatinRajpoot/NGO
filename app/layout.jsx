@@ -4,6 +4,7 @@ import './mobile-layout.css';
 import './public-pages.css';
 import './classic-portal.css';
 import './redesign.css';
+import './portal-redesign.css';
 import SiteHeader from './components/SiteHeader';
 import SiteFooter from './components/SiteFooter';
 import LanguageProvider from './components/LanguageProvider';
