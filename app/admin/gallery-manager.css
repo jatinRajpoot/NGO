@@ -2,27 +2,27 @@
 #gallery,
 .admin-gallery-manager,
 #gallery.admin-gallery-manager {
-  --gm-ink: #18243c;
-  --gm-muted: #64748b;
-  --gm-light-muted: #94a3b8;
-  --gm-line: #e2e8f0;
-  --gm-line-strong: #cbd5e1;
-  --gm-card: #ffffff;
-  --gm-bg: #f8fafc;
-  --gm-blue: #3159cb;
-  --gm-blue-hover: #2547ad;
-  --gm-blue-subtle: #eff6ff;
-  --gm-blue-border: #bfdbfe;
-  --gm-danger: #dc2626;
-  --gm-danger-hover: #b91c1c;
-  --gm-danger-subtle: #fef2f2;
-  --gm-danger-border: #fecaca;
-  --gm-success: #15803d;
-  --gm-success-subtle: #f0fdf4;
-  --gm-success-border: #bbf7d0;
-  --gm-warning: #b45309;
-  --gm-warning-subtle: #fffbeb;
-  --gm-warning-border: #fde68a;
+  --gm-ink: #161614;
+  --gm-muted: #787368;
+  --gm-light-muted: #8A8478;
+  --gm-line: #E5E0D6;
+  --gm-line-strong: #DAD4C8;
+  --gm-card: #FFFFFF;
+  --gm-bg: #FAF8F4;
+  --gm-blue: #161614;
+  --gm-blue-hover: #135139;
+  --gm-blue-subtle: #E8F0EB;
+  --gm-blue-border: #C5DDD0;
+  --gm-danger: #B84A27;
+  --gm-danger-hover: #9A3412;
+  --gm-danger-subtle: #FDECE6;
+  --gm-danger-border: #EBC3B4;
+  --gm-success: #047857;
+  --gm-success-subtle: #ECFDF5;
+  --gm-success-border: #A7F3D0;
+  --gm-warning: #B45309;
+  --gm-warning-subtle: #FEF3C7;
+  --gm-warning-border: #FDE68A;
   --gm-radius-sm: 6px;
   --gm-radius-md: 10px;
   --gm-radius-lg: 14px;

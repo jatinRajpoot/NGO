@@ -143,22 +143,22 @@ export default function DonationChooser({ compact = false }) {
       aria-labelledby={compact ? 'quick-donate-title' : 'donate-choice-title'}
     >
       <style>{`
-.donation-card .donation-amounts-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.donation-card .donation-amounts-grid>button{min-height:52px}
-.donation-card .donation-custom-tile{display:flex;align-items:center;gap:6px;min-height:52px;padding:7px 11px;background:#fff;border:1px solid #DDE2E9;border-radius:6px;color:var(--gsdd-navy-dark);box-sizing:border-box;cursor:text}
-.donation-card .donation-custom-tile:focus-within{border:2px solid #047857;background:#ecfdf5;color:#065f46}
-.donation-card .donation-custom-tile.is-active{border:2px solid #047857;background:#ecfdf5;color:#065f46}
-.donation-card .donation-custom-tile.is-invalid{border:2px solid #dc2626;background:#fef2f2}
+.donation-card .donation-amounts-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.donation-card .donation-amounts-grid>button{min-height:50px;border-radius:4px;border-color:#D8D0C2}
+.donation-card .donation-custom-tile{display:flex;align-items:center;gap:6px;min-height:50px;padding:7px 11px;background:#fff;border:1px solid #D8D0C2;border-radius:4px;color:#141413;box-sizing:border-box;cursor:text}
+.donation-card .donation-custom-tile:focus-within{border:2px solid #135139;background:#E8F0EB;color:#135139}
+.donation-card .donation-custom-tile.is-active{border:2px solid #135139;background:#E8F0EB;color:#135139}
+.donation-card .donation-custom-tile.is-invalid{border:2px solid #B84A27;background:#F9EDE8}
 .donation-card .donation-custom-tile .donation-custom-prefix{font-size:14px;font-weight:700;flex-shrink:0}
-.donation-card .donation-custom-tile input{width:100%;min-width:0;height:36px;padding:0;color:var(--gsdd-navy-dark);background:transparent;border:0;outline:0;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
-.donation-card .donation-custom-tile input::placeholder{color:#475569;font-weight:400}
+.donation-card .donation-custom-tile input{width:100%;min-width:0;height:36px;padding:0;color:#141413;background:transparent;border:0;outline:0;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+.donation-card .donation-custom-tile input::placeholder{color:#6B665C;font-weight:400}
 .donation-card-compact .donation-custom-tile{min-height:36px;padding:4px 8px}
 .donation-card-compact .donation-custom-tile input{height:28px;font-size:12px}
 @media(max-width:560px){.donation-card .donation-amounts-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .donation-payment-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 8px}
-.donation-payment-modes button{min-height:44px;padding:8px 6px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font-size:12.5px;font-weight:700;cursor:pointer}
-.donation-payment-modes button.is-selected{border:2px solid #0f2044;background:#eef3fa;color:#0f2044}
-@media(max-width:560px){.donation-payment-modes button{font-size:11.5px}}
+.donation-payment-modes button{min-height:42px;padding:8px 6px;border-radius:999px;border:1px solid #C5BBA8;background:#FAF8F4;color:#141413;font-size:12px;font-weight:600;cursor:pointer}
+.donation-payment-modes button.is-selected{border:1.5px solid #141413;background:#141413;color:#F3EFE7}
+@media(max-width:560px){.donation-payment-modes button{font-size:11px}}
 `}</style>
       <div className="donation-card-top">
         <span className="donation-mark">
@@ -200,7 +200,7 @@ export default function DonationChooser({ compact = false }) {
             type="button"
             key={value}
             className={amount === value && !isCustomSelected ? 'is-selected' : ''}
-            style={amount === value && !isCustomSelected ? { background: '#ecfdf5', border: '2px solid #047857', borderColor: '#047857', color: '#065f46', fontWeight: 700 } : undefined}
+            style={amount === value && !isCustomSelected ? { background: '#E8F0EB', border: '2px solid #135139', borderColor: '#135139', color: '#135139', fontWeight: 700 } : undefined}
             onClick={() => {
               setAmount(value);
               setCustom('');
@@ -319,7 +319,7 @@ export default function DonationChooser({ compact = false }) {
       <button
         type="button"
         className="button button-donate donation-submit"
-        style={{ marginBottom: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', background: '#15803d', borderColor: '#15803d', color: '#ffffff' }}
+        style={{ marginBottom: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', background: '#135139', borderColor: '#135139', color: '#ffffff' }}
         onClick={() => {
           const check = validateDonation();
           if (!check.valid) {

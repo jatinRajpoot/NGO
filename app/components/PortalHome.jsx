@@ -16,35 +16,42 @@ import {
 } from 'lucide-react';
 import { coreAreas, organization } from '../data/site-data';
 import PortalHomeHero from './PortalHomeHero';
+import EditorialPillarIndex from './EditorialPillarIndex';
+import EditorialGiveBand from './EditorialGiveBand';
 import HomePortalBoard from './HomePortalBoard';
 import FoundationDetailsCard from './FoundationDetailsCard';
 
 const spotlightCards = [
   {
+    num: '01',
     label: 'Swasthya Suraksha Health Card',
     href: '/healthcard/',
     description: 'Apply, download or renew your family Health Card with instant QR verification.',
     Icon: HeartPulse,
   },
   {
+    num: '02',
     label: 'Healthcare Partner Network',
     href: '/healthcare-partners/',
     description: 'Browse empanelled partner hospitals, clinics, diagnostic labs, pharmacies and doctors.',
     Icon: Network,
   },
   {
+    num: '03',
     label: 'Our Partners & Franchise',
     href: '/partners/',
     description: 'Collaborate across 10 partner categories including NGOs, schools, hospitals, CSR and DSA.',
     Icon: UsersRound,
   },
   {
+    num: '04',
     label: 'Audit Reports & Filings',
     href: '/audit-report/',
     description: 'Review annual statutory filings, financial disclosures, approvals and official letters.',
     Icon: FileText,
   },
   {
+    num: '05',
     label: 'Podcast & Community Radio',
     href: '/podcast/',
     description: 'Listen to awareness episodes, field voices and educational programmes from the foundation.',
@@ -53,112 +60,98 @@ const spotlightCards = [
 ];
 
 const gallery = [
-  { image: '/media/community-learning.jpg', alt: 'Learners gathered in a classroom setting', label: 'Learning together' },
-  { image: '/media/community-health.jpg', alt: 'A community health awareness visit', label: 'Health and well-being' },
-  { image: '/media/skills-activity.jpg', alt: 'Community participants engaged in a skills development activity', label: 'Skills and opportunity' },
-  { image: '/media/women-workshop.jpg', alt: 'Women attending a community livelihood workshop', label: 'Women and livelihoods' },
-  { image: '/images/computer-lab.jpg', alt: 'Students learning computer skills in an educational lab', label: 'Digital inclusion' },
-  { image: '/media/community-gathering.jpg', alt: 'Community members gathered together for a local meeting', label: 'Stronger communities' },
+  { fig: 'FIG 01', image: '/media/community-learning.jpg', alt: 'Learners gathered in a classroom setting', label: 'Learning together' },
+  { fig: 'FIG 02', image: '/media/community-health.jpg', alt: 'A community health awareness visit', label: 'Health and well-being' },
+  { fig: 'FIG 03', image: '/media/skills-activity.jpg', alt: 'Community participants engaged in a skills development activity', label: 'Skills and opportunity' },
+  { fig: 'FIG 04', image: '/media/women-workshop.jpg', alt: 'Women attending a community livelihood workshop', label: 'Women and livelihoods' },
+  { fig: 'FIG 05', image: '/images/computer-lab.jpg', alt: 'Students learning computer skills in an educational lab', label: 'Digital inclusion' },
+  { fig: 'FIG 06', image: '/media/community-gathering.jpg', alt: 'Community members gathered together for a local meeting', label: 'Stronger communities' },
 ];
 
 export default function PortalHome({ initialNews = [], initialEvents = [] }) {
   return (
-    <div className="gp-home">
-      {/* 1. Edge-to-Edge Community Hero Banner */}
+    <div className="gp-home em-home">
+      {/* 1. Editorial Manifesto Split Hero */}
       <PortalHomeHero />
 
-      {/* 2. Deep Forest Green Official Helpline & CIN Strip */}
-      <section className="gp-helpline-bar" aria-label="Official helpline and statutory identification">
+      {/* 2. Data-as-Art Hairline Metric Band */}
+      <section className="em-metrics-band" aria-label="Foundation overview metrics">
+        <div className="gp-container em-metrics-grid">
+          <div className="em-metric">
+            <strong>05</strong>
+            <span className="em-mono">Core Pillars</span>
+          </div>
+          <div className="em-metric">
+            <strong>12</strong>
+            <span className="em-mono">Work Sectors</span>
+          </div>
+          <div className="em-metric">
+            <strong>80G</strong>
+            <span className="em-mono">Tax-Exempt</span>
+          </div>
+          <div className="em-metric">
+            <strong>100%</strong>
+            <span className="em-mono">Open Audits</span>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. Refined Editorial Helpline & Statutory Hairline Strip */}
+      <section className="gp-helpline-bar em-helpline-bar" aria-label="Official helpline and statutory identification">
         <div className="gp-container gp-helpline-inner">
-          <a className="gp-helpline-item" href={`tel:${organization.phoneHref}`}>
-            <Phone size={14} aria-hidden="true" />
-            <span>Helpline: {organization.phone}</span>
+          <a className="gp-helpline-item em-mono" href={`tel:${organization.phoneHref}`}>
+            <Phone size={13} aria-hidden="true" />
+            <span>HELPLINE: {organization.phone}</span>
           </a>
-          <a className="gp-helpline-item" href={`mailto:${organization.email}`}>
-            <Mail size={14} aria-hidden="true" />
+          <a className="gp-helpline-item em-mono" href={`mailto:${organization.email}`}>
+            <Mail size={13} aria-hidden="true" />
             <span>{organization.email}</span>
           </a>
-          <span className="gp-helpline-item">
-            <Clock size={14} aria-hidden="true" />
-            <span>Mon–Sat, 10 AM–6 PM</span>
+          <span className="gp-helpline-item em-mono">
+            <Clock size={13} aria-hidden="true" />
+            <span>MON–SAT, 10 AM–6 PM</span>
           </span>
-          <Link className="gp-helpline-item" href="/transparency/" prefetch={false}>
-            <ShieldCheck size={14} aria-hidden="true" />
+          <Link className="gp-helpline-item em-mono" href="/transparency/" prefetch={false}>
+            <ShieldCheck size={13} aria-hidden="true" />
             <span>CIN: {organization.cin}</span>
           </Link>
         </div>
       </section>
 
-      {/* 3. Primary Institutional Portal Hub: Notice Board + Quick Links + GSDD Calendar */}
+      {/* 4. Asymmetric Editorial Pillar Index (Interactive Preview of 5 Core Areas) */}
+      <EditorialPillarIndex areas={coreAreas} />
+
+      {/* 5. Institutional Portal Hub: Notice Board + Quick Links + GSDD Calendar */}
       <HomePortalBoard initialNews={initialNews} initialEvents={initialEvents} />
 
-      {/* 4. Core Focus Areas & Programmes */}
-      <section className="gp-section gp-section-alt" aria-label="Foundation focus areas">
+      {/* 6. Healthcare, Partners & Transparency Directory */}
+      <section className="em-section em-section-paper" aria-label="Healthcare and partner ecosystem">
         <div className="gp-container">
-          <div className="gp-section-head">
+          <div className="em-section-head">
             <div>
-              <p className="gp-eyebrow">What matters to us</p>
-              <h2>Our Focus Areas &amp; Programmes</h2>
-              <p className="gp-section-desc">
-                Practical initiatives spanning preventive healthcare, education, digital empowerment, women&rsquo;s livelihoods and grassroots community welfare.
-              </p>
-            </div>
-            <Link className="gp-card-view-all" href="/core-areas/" prefetch={false}>
-              Explore all focus areas <ArrowRight size={15} aria-hidden="true" />
-            </Link>
-          </div>
-          <div className="gp-programs-grid">
-            {coreAreas.map((area) => (
-              <article className="gp-program-card" key={area.slug}>
-                <Link className="gp-program-media" href={`/core-areas/#${area.slug}`} prefetch={false}>
-                  <Image
-                    src={area.image}
-                    alt={area.alt}
-                    fill
-                    sizes="(max-width: 680px) 100vw, (max-width: 1120px) 33vw, 260px"
-                    loading="lazy"
-                  />
-                  <span className="gp-program-num" aria-hidden="true">{area.number}</span>
-                  <span className="sr-only">Explore {area.title}</span>
-                </Link>
-                <div className="gp-program-body">
-                  <h3>{area.title}</h3>
-                  <p>{area.description}</p>
-                  <Link className="gp-program-link" href={`/core-areas/#${area.slug}`} prefetch={false}>
-                    Explore area <ArrowRight size={14} aria-hidden="true" />
-                  </Link>
-                </div>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 5. Healthcare & Partner Ecosystem */}
-      <section className="gp-section" aria-label="Healthcare and partner ecosystem">
-        <div className="gp-container">
-          <div className="gp-section-head">
-            <div>
-              <p className="gp-eyebrow">Public Services &amp; Network</p>
+              <p className="em-mono-kicker">PUBLIC SERVICES &amp; NETWORK</p>
               <h2>Healthcare, Partners &amp; Transparency Hub</h2>
-              <p className="gp-section-desc">
+              <p className="em-section-desc">
                 Direct digital access to Swasthya Suraksha Health Cards, empanelled care providers, statutory reports and community broadcasts.
               </p>
             </div>
-            <Link className="gp-card-view-all" href="/healthcare-partners/" prefetch={false}>
-              Explore partner network <ArrowRight size={15} aria-hidden="true" />
+            <Link className="em-link-arrow" href="/healthcare-partners/" prefetch={false}>
+              Explore partner network <ArrowUpRight size={15} aria-hidden="true" />
             </Link>
           </div>
-          <div className="gp-services-grid">
-            {spotlightCards.map(({ label, href, description, Icon }) => (
-              <Link key={href} href={href} prefetch={false} className="gp-service-card">
-                <span className="gp-service-icon" aria-hidden="true">
-                  <Icon size={20} strokeWidth={2} />
-                </span>
+          <div className="gp-services-grid em-services-grid">
+            {spotlightCards.map(({ num, label, href, description, Icon }) => (
+              <Link key={href} href={href} prefetch={false} className="gp-service-card em-service-cell">
+                <div className="em-service-top">
+                  <span className="em-mono em-service-num">{num}</span>
+                  <span className="gp-service-icon" aria-hidden="true">
+                    <Icon size={17} strokeWidth={1.8} />
+                  </span>
+                </div>
                 <strong>{label}</strong>
                 <span className="gp-service-desc">{description}</span>
                 <span className="gp-service-more">
-                  Open portal <ArrowRight size={14} aria-hidden="true" />
+                  Open portal <ArrowUpRight size={14} aria-hidden="true" />
                 </span>
               </Link>
             ))}
@@ -166,82 +159,83 @@ export default function PortalHome({ initialNews = [], initialEvents = [] }) {
         </div>
       </section>
 
-      {/* 6. About GSDD Foundation & Founding Leadership */}
-      <section className="gp-section gp-section-alt" aria-label="About GSDD Foundation and leadership">
-        <div className="gp-container gp-about-grid">
-          <div className="gp-about-photo">
+      {/* 7. About GSDD Foundation & Founding Leadership */}
+      <section className="em-section" aria-label="About GSDD Foundation and leadership">
+        <div className="gp-container gp-about-grid em-about-grid">
+          <div className="gp-about-photo em-about-photo">
             <Image
               src="/media/community-gathering.jpg"
               alt="Community members gathered for a local discussion in Raniganj, Bihar"
               fill
-              sizes="(max-width: 980px) 100vw, 420px"
+              sizes="(max-width: 980px) 100vw, 440px"
               loading="lazy"
             />
-            <span className="gp-about-photo-badge" aria-hidden="true">
-              <strong>GSDD Foundation</strong>
-              <small>Raniganj, Araria, Bihar</small>
+            <span className="em-photo-cap em-mono">
+              RANIGANJ HQ &middot; ARARIA, BIHAR
             </span>
           </div>
 
-          <div className="gp-about-copy">
-            <p className="gp-eyebrow" style={{ alignSelf: 'start' }}>About the Foundation</p>
+          <div className="gp-about-copy em-about-copy">
+            <p className="em-mono-kicker">ABOUT THE FOUNDATION</p>
             <h2>Building access, confidence and community opportunity.</h2>
             <p>
               {organization.legalName} is a Section 8 nonprofit organisation headquartered in Raniganj, Araria, Bihar. We work across education, vocational skills, digital literacy, preventive health awareness, women&rsquo;s empowerment and inclusive community welfare.
             </p>
-            <div className="gp-pillar-chips">
+            <div className="gp-pillar-chips em-pillar-chips">
               <span>Learning</span>
               <span>Digital Inclusion</span>
               <span>Healthcare Access</span>
               <span>Community Welfare</span>
             </div>
-            <div style={{ marginTop: '6px' }}>
-              <Link className="button button-blue" href="/about/" prefetch={false}>
-                Read about our foundation <ArrowRight size={16} aria-hidden="true" />
+            <div className="em-about-cta-wrap">
+              <Link className="em-btn-forest" href="/about/" prefetch={false}>
+                Read about our foundation <ArrowRight size={15} aria-hidden="true" />
               </Link>
             </div>
           </div>
 
-          <aside className="gp-leadership-card" aria-labelledby="gp-leadership-title">
-            <p className="gp-eyebrow" style={{ alignSelf: 'start', margin: 0 }}>Leadership</p>
+          <aside className="gp-leadership-card em-leadership-card" aria-labelledby="gp-leadership-title">
+            <p className="em-mono-kicker">GOVERNANCE &amp; LEADERSHIP</p>
             <h3 id="gp-leadership-title">Management Team</h3>
-            <div className="gp-leader-row">
-              <span className="gp-leader-avatar" aria-hidden="true">MB</span>
-              <div>
-                <strong>Manoj Kumar Bishwas</strong>
-                <small>Founder / CEO</small>
+            <div className="em-leader-list">
+              <div className="gp-leader-row">
+                <span className="gp-leader-avatar" aria-hidden="true">MB</span>
+                <div>
+                  <strong>Manoj Kumar Bishwas</strong>
+                  <small className="em-mono">FOUNDER / CEO</small>
+                </div>
+              </div>
+              <div className="gp-leader-row">
+                <span className="gp-leader-avatar" aria-hidden="true">AK</span>
+                <div>
+                  <strong>Arvind Kumar</strong>
+                  <small className="em-mono">FOUNDER / MD</small>
+                </div>
               </div>
             </div>
-            <div className="gp-leader-row">
-              <span className="gp-leader-avatar" aria-hidden="true">AK</span>
-              <div>
-                <strong>Arvind Kumar</strong>
-                <small>Founder / MD</small>
-              </div>
-            </div>
-            <Link className="gp-card-view-all" href="/team/" prefetch={false} style={{ marginTop: 'auto' }}>
-              Meet the full team <ArrowRight size={15} aria-hidden="true" />
+            <Link className="em-link-arrow" href="/team/" prefetch={false} style={{ marginTop: 'auto' }}>
+              Meet the full team <ArrowUpRight size={15} aria-hidden="true" />
             </Link>
           </aside>
         </div>
       </section>
 
-      {/* 7. Statutory Disclosures & Verification Directory */}
+      {/* 8. Statutory Disclosures & Verification Directory */}
       <FoundationDetailsCard />
 
-      {/* 8. Photo Gallery Preview */}
-      <section className="gp-section gp-section-alt" aria-label="Community photo gallery preview">
+      {/* 9. Photo Gallery Preview */}
+      <section className="em-section em-section-paper" aria-label="Community photo gallery preview">
         <div className="gp-container">
-          <div className="gp-section-head">
+          <div className="em-section-head">
             <div>
-              <p className="gp-eyebrow">Field Moments</p>
+              <p className="em-mono-kicker">FIELD ARCHIVE &middot; DOCUMENTARY MOMENTS</p>
               <h2>Community Photo Gallery</h2>
-              <p className="gp-section-desc">
+              <p className="em-section-desc">
                 Snapshots from classrooms, awareness visits, livelihood trainings and grassroots community meetings.
               </p>
             </div>
-            <Link className="gp-card-view-all" href="/gallery/" prefetch={false}>
-              View full gallery <ArrowRight size={15} aria-hidden="true" />
+            <Link className="em-link-arrow" href="/gallery/" prefetch={false}>
+              View full gallery <ArrowUpRight size={15} aria-hidden="true" />
             </Link>
           </div>
           <div className="gp-gallery-grid">
@@ -258,8 +252,11 @@ export default function PortalHome({ initialNews = [], initialEvents = [] }) {
                     />
                   </div>
                   <figcaption>
-                    <span>{item.label}</span>
-                    <ArrowUpRight size={16} aria-hidden="true" />
+                    <span className="em-gallery-cap-text">
+                      <small className="em-mono">{item.fig}</small>
+                      <strong>{item.label}</strong>
+                    </span>
+                    <ArrowUpRight size={15} aria-hidden="true" />
                   </figcaption>
                 </Link>
               </figure>
@@ -268,56 +265,53 @@ export default function PortalHome({ initialNews = [], initialEvents = [] }) {
         </div>
       </section>
 
-      {/* 9. Registered Office & Regional Coverage */}
-      <section className="gp-section" aria-label="Foundation registered office location">
+      {/* 10. Obsidian Donation & Statutory Strip */}
+      <EditorialGiveBand />
+
+      {/* 11. Registered Office & Regional Coverage */}
+      <section className="em-section" aria-label="Foundation registered office location">
         <div className="gp-container">
-          <div className="gp-section-head">
+          <div className="em-section-head">
             <div>
-              <p className="gp-eyebrow">Find Us</p>
+              <p className="em-mono-kicker">FIND US &middot; ARARIA HEADQUARTERS</p>
               <h2>Registered Office &amp; Regional Desk</h2>
-              <p className="gp-section-desc">
+              <p className="em-section-desc">
                 Visit our registered office in Raniganj, Araria, Bihar or connect with our helpline during office hours.
               </p>
             </div>
           </div>
           <div className="gp-location-grid">
-            <div className="gp-card" style={{ display: 'grid', gap: '18px', alignContent: 'start' }}>
+            <div className="gp-card em-office-card">
               <div>
-                <p className="gp-eyebrow">Registered Office</p>
-                <h3 style={{ margin: '6px 0 8px', fontSize: '20px', color: 'var(--gp-ink)' }}>
-                  Visit us in Raniganj
-                </h3>
-                <address style={{ fontStyle: 'normal', fontSize: '14px', lineHeight: 1.7, color: 'var(--gp-muted)' }}>
-                  <MapPin size={16} aria-hidden="true" style={{ verticalAlign: '-3px', marginRight: '6px', color: 'var(--gp-green)' }} />
-                  {organization.address}
+                <p className="em-mono-kicker">REGISTERED OFFICE</p>
+                <h3 className="em-office-title">Visit us in Raniganj</h3>
+                <address className="em-office-address">
+                  <MapPin size={15} aria-hidden="true" />
+                  <span>{organization.address}</span>
                 </address>
               </div>
-              <div>
-                <p style={{ display: 'flex', alignItems: 'center', gap: '8px', margin: '0 0 4px', fontSize: '13.5px', fontWeight: 700, color: 'var(--gp-ink)' }}>
-                  <Clock size={16} aria-hidden="true" style={{ color: 'var(--gp-green)' }} /> Visiting Hours
+              <div className="em-office-hours">
+                <p className="em-office-hours-label">
+                  <Clock size={15} aria-hidden="true" /> Visiting Hours
                 </p>
-                <p style={{ margin: 0, fontSize: '14px', color: 'var(--gp-muted)' }}>
-                  Monday – Saturday, 10:00 AM – 6:00 PM
-                </p>
-                <p style={{ margin: '2px 0 0', fontSize: '12.5px', color: 'var(--gp-subtle)' }}>
-                  Closed on Sundays and government holidays.
-                </p>
+                <p className="em-office-hours-time">Monday – Saturday, 10:00 AM – 6:00 PM</p>
+                <p className="em-office-hours-note">Closed on Sundays and government holidays.</p>
               </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
-                <a href={`tel:${organization.phoneHref}`} className="button button-blue" style={{ textDecoration: 'none' }}>
-                  <Phone size={15} aria-hidden="true" /> {organization.phone}
+              <div className="em-office-actions">
+                <a href={`tel:${organization.phoneHref}`} className="em-btn-forest">
+                  <Phone size={14} aria-hidden="true" /> {organization.phone}
                 </a>
-                <a href={`mailto:${organization.email}`} className="button button-outline-blue" style={{ textDecoration: 'none' }}>
-                  <Mail size={15} aria-hidden="true" /> {organization.email}
+                <a href={`mailto:${organization.email}`} className="em-btn-line">
+                  <Mail size={14} aria-hidden="true" /> {organization.email}
                 </a>
               </div>
-              <Link className="gp-card-view-all" href="/contact/" prefetch={false}>
-                Contact &amp; enquiry form <ArrowRight size={15} aria-hidden="true" />
+              <Link className="em-link-arrow" href="/contact/" prefetch={false}>
+                Contact &amp; enquiry form <ArrowUpRight size={15} aria-hidden="true" />
               </Link>
             </div>
 
-            <aside className="gp-location-dark" aria-label="Registered office location and regional coverage">
-              <p className="eyebrow eyebrow-light" style={{ justifySelf: 'start', margin: 0 }}>Where We Work</p>
+            <aside className="gp-location-dark em-location-obsidian" aria-label="Registered office location and regional coverage">
+              <p className="em-obsidian-kicker em-mono">WHERE WE WORK</p>
               <h3>Raniganj, Araria — serving Bihar &amp; beyond</h3>
               <p>
                 Community programmes are rooted in Araria district, Bihar, with partner centres, healthcare providers and digital verification services reaching households across India.
@@ -328,11 +322,10 @@ export default function PortalHome({ initialNews = [], initialEvents = [] }) {
                 <span>Section 8 Nonprofit</span>
               </div>
               <a
-                className="button button-outline-light"
+                className="em-obsidian-map-btn"
                 href={`https://maps.google.com/?q=${encodeURIComponent(organization.address)}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                style={{ justifySelf: 'start', textDecoration: 'none', background: '#FFFFFF', color: 'var(--gp-green)', borderColor: '#FFFFFF' }}
               >
                 Open in Google Maps <ArrowUpRight size={15} aria-hidden="true" />
                 <span className="sr-only"> (opens in a new tab)</span>

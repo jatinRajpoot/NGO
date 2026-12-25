@@ -3,42 +3,50 @@
 import { useState, useRef, useCallback } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
 
 const slides = [
   {
     eyebrow: 'Digital Skills & Youth Learning',
-    title: 'Empowering people. Developing skills.',
-    description: 'Practical digital literacy, health access, and community development across Raniganj, Araria, Bihar and beyond.',
+    titleLead: 'Empowering people.',
+    titleEmphasis: 'Developing skills.',
+    description: 'Global Skills & Digital Development Foundation delivers preventive healthcare cards, village computer labs, and women’s livelihood training across Raniganj, Araria, Bihar — backed by open statutory filings.',
     image: '/images/computer-lab.jpg',
     imageAlt: 'Students learning digital skills at computers in a classroom lab',
+    caption: 'FIG 01 — VILLAGE DIGITAL LITERACY LAB, BIHAR',
     href: '/core-areas/',
     action: 'Explore programmes',
   },
   {
     eyebrow: 'Community Learning Drives',
-    title: 'Stronger communities start together.',
-    description: 'Financial literacy, cyber safety, and public service awareness sessions led with local learners and mentors.',
+    titleLead: 'Stronger communities',
+    titleEmphasis: 'start together.',
+    description: 'Financial literacy, cyber safety, and public service awareness sessions led hand-in-hand with local learners, families, and village mentors.',
     image: '/media/community-classroom.jpg',
     imageAlt: 'Learners participating in a financial and digital literacy camp',
+    caption: 'FIG 02 — COMMUNITY LITERACY CIRCLE, ARARIA',
     href: '/about/',
     action: 'About the foundation',
   },
   {
     eyebrow: 'Grassroots Participation',
-    title: 'Creating space. Opening doors.',
-    description: 'Supporting women’s livelihoods, preventive healthcare awareness, and self-reliant village networks.',
+    titleLead: 'Creating space.',
+    titleEmphasis: 'Opening doors.',
+    description: 'Supporting women’s livelihoods, preventive healthcare awareness, and self-reliant village networks across Araria district and beyond.',
     image: '/media/community-gathering.jpg',
     imageAlt: 'Community members gathered together for a local foundation meeting',
+    caption: 'FIG 03 — GRASSROOTS COMMUNITY ASSEMBLY, RANIGANJ',
     href: '/get-involved/',
     action: 'Get involved',
   },
   {
     eyebrow: 'Women’s Livelihoods',
-    title: 'Skills for dignity and independence.',
-    description: 'Vocational workshops, self-help mentoring, and family health security through the Swasthya Suraksha network.',
+    titleLead: 'Skills for dignity',
+    titleEmphasis: '& independence.',
+    description: 'Vocational workshops, self-help mentoring, and family health security through the QR-verified Swasthya Suraksha Health Card network.',
     image: '/media/women-workshop.jpg',
     imageAlt: 'Women participating in a community livelihood and skills workshop',
+    caption: 'FIG 04 — WOMEN’S LIVELIHOOD WORKSHOP, BIHAR',
     href: '/healthcard/',
     action: 'Apply Health Card',
   },
@@ -100,10 +108,11 @@ export default function PortalHomeHero() {
   };
 
   const slide = slides[activeSlide];
+  const slideIndexLabel = `${String(activeSlide + 1).padStart(2, '0')} / ${String(slides.length).padStart(2, '0')}`;
 
   return (
     <section
-      className="gp-hero-banner"
+      className="em-hero"
       aria-roledescription="carousel"
       aria-label="Featured community programmes from GSDD Foundation"
       tabIndex={0}
@@ -111,79 +120,112 @@ export default function PortalHomeHero() {
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
     >
-      {slides.map((item, index) => {
-        if (!loadedSlides.has(index)) return null;
-        return (
-          <Image
-            key={item.image}
-            className="gp-hero-photo"
-            src={item.image}
-            alt={index === activeSlide ? item.imageAlt : ''}
-            fill
-            priority={index === 0}
-            fetchPriority={index === 0 ? 'high' : undefined}
-            quality={80}
-            sizes="100vw"
-            aria-hidden={index !== activeSlide}
-            style={{
-              opacity: index === activeSlide ? 1 : 0,
-              transition: 'opacity 0.55s ease-in-out',
-              pointerEvents: 'none',
-            }}
-          />
-        );
-      })}
-      <div className="gp-hero-scrim" aria-hidden="true" />
-      <div className="gp-hero-overlay-bar">
-        <div className="gp-container gp-hero-overlay-inner">
-          <div
-            id={`portal-hero-slide-${activeSlide}`}
-            className="gp-hero-caption"
-            role="group"
-            aria-roledescription="slide"
-            aria-label={`Slide ${activeSlide + 1} of ${slides.length}: ${slide.eyebrow}`}
-            aria-live="polite"
-            aria-atomic="true"
-          >
-            <p className="gp-hero-caption-eyebrow">{slide.eyebrow}</p>
-            <h1>{slide.title}</h1>
-            <p className="gp-hero-caption-sub">{slide.description}</p>
-            <div className="redesign-hero-actions gp-hero-caption-actions">
-              <Link className="gp-hero-caption-link" href={slide.href} prefetch={false}>
-                {slide.action} <ArrowRight size={14} aria-hidden="true" />
-              </Link>
+      <div className="gp-container em-hero-container">
+        <div className="em-kicker em-mono">
+          <span>SECTION 8 NONPROFIT &middot; ARARIA, BIHAR</span>
+          <span className="em-kicker-right">
+            <span>80G / 12A CERTIFIED</span>
+            <span className="em-kicker-sep" aria-hidden="true">&middot;</span>
+            <span aria-hidden="true">{slideIndexLabel}</span>
+          </span>
+        </div>
+
+        <div
+          id={`portal-hero-slide-${activeSlide}`}
+          role="group"
+          aria-roledescription="slide"
+          aria-label={`Slide ${activeSlide + 1} of ${slides.length}: ${slide.eyebrow}`}
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          <h1 className="em-headline">
+            {slide.titleLead}{' '}
+            <em>{slide.titleEmphasis}</em>
+          </h1>
+
+          <div className="em-hero-split">
+            <div className="em-lead-copy">
+              <p className="em-slide-eyebrow em-mono">{slide.eyebrow}</p>
+              <p className="em-lead-text">{slide.description}</p>
+
+              <div className="redesign-hero-actions em-action-row">
+                <Link className="em-btn-forest" href={slide.href} prefetch={false}>
+                  {slide.action} <ArrowUpRight size={15} aria-hidden="true" />
+                </Link>
+                <Link className="em-btn-line" href="/verify/" prefetch={false}>
+                  Verify ID
+                </Link>
+              </div>
+
+              <div className="em-coord em-mono">
+                26.07° N, 87.21° E &middot; RANIGANJ, NH 327E
+              </div>
             </div>
-          </div>
-          <div className="gp-hero-nav" role="group" aria-label="Banner slide controls">
-            <button
-              type="button"
-              className="gp-hero-arrow"
-              aria-label="Previous story slide"
-              onClick={() => moveSlide(-1)}
-            >
-              <ArrowLeft size={14} aria-hidden="true" />
-            </button>
-            <div className="gp-hero-dots" role="group" aria-label="Select banner slide">
-              {slides.map((item, index) => (
-                <button
-                  key={item.eyebrow}
-                  type="button"
-                  id={`portal-dot-${index}`}
-                  className={index === activeSlide ? 'is-active' : ''}
-                  aria-label={`Slide ${index + 1} of ${slides.length}: ${item.eyebrow}`}
-                  aria-pressed={index === activeSlide}
-                  onClick={() => selectSlide(index)}
-                />
-              ))}
+
+            <div className="em-hero-media-col">
+              <div className="em-hero-photo">
+                {slides.map((item, index) => {
+                  if (!loadedSlides.has(index)) return null;
+                  return (
+                    <Image
+                      key={item.image}
+                      className="gp-hero-photo"
+                      src={item.image}
+                      alt={index === activeSlide ? item.imageAlt : ''}
+                      fill
+                      priority={index === 0}
+                      fetchPriority={index === 0 ? 'high' : undefined}
+                      quality={82}
+                      sizes="(max-width: 900px) 100vw, 56vw"
+                      aria-hidden={index !== activeSlide}
+                      style={{
+                        opacity: index === activeSlide ? 1 : 0,
+                        transition: 'opacity 0.45s ease-in-out',
+                        pointerEvents: 'none',
+                      }}
+                    />
+                  );
+                })}
+                <span className="em-photo-cap em-mono">{slide.caption}</span>
+              </div>
+
+              <div className="em-hero-controls-bar">
+                <span className="em-hero-slide-label em-mono">
+                  STORY {slideIndexLabel}
+                </span>
+                <div className="em-hero-nav" role="group" aria-label="Banner slide controls">
+                  <button
+                    type="button"
+                    className="em-hero-arrow"
+                    aria-label="Previous story slide"
+                    onClick={() => moveSlide(-1)}
+                  >
+                    <ArrowLeft size={14} aria-hidden="true" />
+                  </button>
+                  <div className="em-hero-dots" role="group" aria-label="Select banner slide">
+                    {slides.map((item, index) => (
+                      <button
+                        key={item.eyebrow}
+                        type="button"
+                        id={`portal-dot-${index}`}
+                        className={index === activeSlide ? 'is-active' : ''}
+                        aria-label={`Slide ${index + 1} of ${slides.length}: ${item.eyebrow}`}
+                        aria-pressed={index === activeSlide}
+                        onClick={() => selectSlide(index)}
+                      />
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    className="em-hero-arrow"
+                    aria-label="Next story slide"
+                    onClick={() => moveSlide(1)}
+                  >
+                    <ArrowRight size={14} aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
             </div>
-            <button
-              type="button"
-              className="gp-hero-arrow"
-              aria-label="Next story slide"
-              onClick={() => moveSlide(1)}
-            >
-              <ArrowRight size={14} aria-hidden="true" />
-            </button>
           </div>
         </div>
       </div>

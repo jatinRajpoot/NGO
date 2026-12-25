@@ -10,19 +10,20 @@ import {
   HeartPulse,
   Handshake,
   Wallet,
+  Building2,
   RefreshCw,
   AlertCircle,
   CheckCircle2,
   Share2,
+  Plus,
+  ArrowUpRight,
 } from 'lucide-react';
 import './admin-system.css';
 
 function formatRs(val) {
-  return `Rs. ${Number(val || 0).toLocaleString('en-IN')}`;
+  return `₹${Number(val || 0).toLocaleString('en-IN')}`;
 }
 
-// Compact currency for one-line KPI sublabels that always fit the card,
-// e.g. ₹32.4k, ₹84k, ₹1.5L — never a long `Rs. 32,400 this month` string.
 function formatCompactRs(val) {
   const n = Number(val || 0);
   if (!Number.isFinite(n) || n === 0) return '₹0';
@@ -48,7 +49,13 @@ export default function AdminOverviewSection({ onNavigate, notify }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
-  const [summaryCounts, setSummaryCounts] = useState({ healthCards: null, partners: null });
+  const [summaryCounts, setSummaryCounts] = useState({
+    healthCards: null,
+    partners: null,
+    hospitals: null,
+    activeHospitals: null,
+    hospitalServers: null,
+  });
 
   const loadOverview = useCallback(async () => {
     setLoading(true);
@@ -62,13 +69,12 @@ export default function AdminOverviewSection({ onNavigate, notify }) {
       }
       setData(json.overview);
 
-      // Health Card & Partner totals for Band 1. The core overview payload
-      // carries them in demo preview mode; otherwise fetch counts
-      // defensively — any failure simply shows an em dash on those cards.
-      const [healthResult, partnersResult] = await Promise.allSettled([
+      const [healthResult, partnersResult, hospitalsResult] = await Promise.allSettled([
         fetch('/api/admin/healthcare/', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)),
         fetch('/api/admin/partners/', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)),
+        fetch('/api/admin/hospitals/?pageSize=1', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)),
       ]);
+      const hospStats = hospitalsResult.status === 'fulfilled' ? hospitalsResult.value?.stats : null;
       setSummaryCounts({
         healthCards:
           healthResult.status === 'fulfilled' && Array.isArray(healthResult.value?.cards)
@@ -77,6 +83,18 @@ export default function AdminOverviewSection({ onNavigate, notify }) {
         partners:
           partnersResult.status === 'fulfilled' && Array.isArray(partnersResult.value?.partners)
             ? partnersResult.value.partners.length
+            : null,
+        hospitals:
+          hospStats && typeof hospStats.totalHospitals === 'number'
+            ? hospStats.totalHospitals
+            : null,
+        activeHospitals:
+          hospStats && typeof hospStats.activeHospitals === 'number'
+            ? hospStats.activeHospitals
+            : null,
+        hospitalServers:
+          hospStats && typeof hospStats.totalServers === 'number'
+            ? hospStats.totalServers
             : null,
       });
     } catch {
@@ -102,18 +120,14 @@ export default function AdminOverviewSection({ onNavigate, notify }) {
 
   if (loading) {
     return (
-      <div aria-busy="true">
+      <div aria-busy="true" className="mc-overview">
         <span className="overview-sr-only" role="status">
           Loading foundation KPIs and analytics…
         </span>
-        <div className="overview-kpi-grid overview-band-grid">
-          {[0, 1, 2, 3].map((i) => (
+        <div className="overview-skel" style={{ height: 136, marginBottom: 16 }} />
+        <div className="mc-kpi-row-3" style={{ marginBottom: 16 }}>
+          {[0, 1, 2].map((i) => (
             <div key={i} className="overview-skel overview-skel-kpi" />
-          ))}
-        </div>
-        <div className="overview-revenue-grid overview-band-grid">
-          {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="overview-skel overview-skel-revenue" />
           ))}
         </div>
         <div className="overview-analytics-grid">
@@ -158,8 +172,8 @@ export default function AdminOverviewSection({ onNavigate, notify }) {
   const greetingHour = new Date().getHours();
   const greetingWord = greetingHour < 12 ? 'Morning' : greetingHour < 17 ? 'Afternoon' : 'Evening';
 
-  // --- Derived one-line sublabels (short enough to never truncate) ---
   const totalDonationsAmount = Number(kpis.totalDonations?.amount || 0);
+  const monthlyDonationsTotal = Number(kpis.totalDonations?.monthlyTotal || 0);
   const expenseThisMonth =
     kpis.expenses?.thisMonth ?? kpis.expenses?.amount ?? quickStats.expenseThisMonth ?? 0;
   const expenseOfDonationsPct =
@@ -170,11 +184,11 @@ export default function AdminOverviewSection({ onNavigate, notify }) {
 
   let memberSub;
   if (typeof kpis.totalMembers?.joinedThisMonth === 'number') {
-    memberSub = kpis.totalMembers.joinedThisMonth > 0 ? `+${kpis.totalMembers.joinedThisMonth} this month` : '0 this month';
+    memberSub = kpis.totalMembers.joinedThisMonth > 0 ? `+${kpis.totalMembers.joinedThisMonth} this month` : '0 joined this month';
   } else if (typeof kpis.totalMembers?.monthlyGrowth === 'string' && kpis.totalMembers.monthlyGrowth.includes('this month')) {
     memberSub = kpis.totalMembers.monthlyGrowth;
   } else if (kpis.totalMembers?.monthlyGrowth === 'No prior month') {
-    memberSub = Number(kpis.totalMembers?.count || 0) > 0 ? `${kpis.totalMembers.count} total` : '0 this month';
+    memberSub = Number(kpis.totalMembers?.count || 0) > 0 ? `${kpis.totalMembers.count} verified total` : '0 this month';
   } else {
     memberSub = `${kpis.totalMembers?.monthlyGrowth || '0'} this month`;
   }
@@ -183,94 +197,125 @@ export default function AdminOverviewSection({ onNavigate, notify }) {
   const healthCardsActive = kpis.healthCards?.activeCount;
   const partnersCount = kpis.partners?.count ?? summaryCounts.partners;
   const partnersActive = kpis.partners?.activeCount;
+  const hospitalsCount = summaryCounts.hospitals;
   const eventsThisMonth = kpis.upcomingEvents?.thisMonthCount;
 
-  // Band 1 — Primary Overview (one unified navy top accent on every KPI card).
   const primaryKpis = [
     {
-      label: 'Total Members',
-      value: kpis.totalMembers?.count ?? 0,
-      sub: memberSub,
-      icon: Users,
-      iconCls: 'navy',
-      target: 'membership',
-    },
-    {
-      label: 'Total Donations',
-      value: formatRs(totalDonationsAmount),
-      sub: `${formatCompactRs(kpis.totalDonations?.monthlyTotal)} this month`,
-      icon: HandHeart,
-      iconCls: 'emerald',
-      target: 'donations',
-    },
-    {
-      label: 'Health Cards',
+      label: 'Active Health Cards',
       value: healthCardsCount ?? '—',
-      sub: typeof healthCardsActive === 'number' ? `${healthCardsActive} active` : 'Verified network',
+      sub: typeof healthCardsActive === 'number'
+        ? `${healthCardsActive} active cards`
+        : hospitalsCount !== null
+          ? `${hospitalsCount} empanelled hospital${hospitalsCount === 1 ? '' : 's'}`
+          : 'Swasthya Suraksha network',
       icon: HeartPulse,
-      iconCls: 'navy',
       target: 'healthcare',
     },
     {
-      label: 'Partner Network',
-      value: partnersCount ?? '—',
-      sub: typeof partnersActive === 'number' ? `${partnersActive} verified` : 'Partner network',
-      icon: Handshake,
-      iconCls: 'navy',
-      target: 'partners-guidance',
+      label: 'Verified Members',
+      value: kpis.totalMembers?.count ?? 0,
+      sub: memberSub,
+      icon: Users,
+      target: 'membership',
+    },
+    {
+      label: 'Empanelled Hospitals',
+      value: hospitalsCount ?? '—',
+      sub:
+        summaryCounts.activeHospitals !== null
+          ? `${summaryCounts.activeHospitals} active · ${summaryCounts.hospitalServers ?? 0} servers`
+          : 'Hospital directory',
+      icon: Building2,
+      target: 'hospitals',
     },
   ];
 
-  // Band 2 — Operations & Finance (flat secondary cards, no top accent).
   const secondaryKpis = [
     {
-      label: 'Crowdfunding Campaigns',
+      label: 'Partner Network',
+      value: partnersCount ?? '—',
+      sub: typeof partnersActive === 'number' ? `${partnersActive} verified` : 'Institutional partners',
+      icon: Handshake,
+      target: 'partners-guidance',
+    },
+    {
+      label: 'Active Campaigns',
       value: kpis.activeCampaigns?.count ?? 0,
       sub: `${formatCompactRs(kpis.activeCampaigns?.totalRaised)} raised`,
       icon: Megaphone,
       target: 'donations',
     },
     {
-      label: 'Events & Workshops',
+      label: 'Events & Camps',
       value: kpis.upcomingEvents?.count ?? 0,
-      sub: typeof eventsThisMonth === 'number' ? `${eventsThisMonth} this month` : `${kpis.upcomingEvents?.count ?? 0} upcoming`,
+      sub: typeof eventsThisMonth === 'number' ? `${eventsThisMonth} this month` : `${kpis.upcomingEvents?.count ?? 0} scheduled`,
       icon: Calendar,
       target: 'website',
     },
     {
-      label: 'Internships & Certs',
-      value: kpis.activeInterns?.count ?? 0,
-      sub: `${kpis.activeInterns?.certificatesIssued ?? 0} certified`,
-      icon: GraduationCap,
-      target: 'certificates',
-    },
-    {
-      label: 'Expenses & Net Balance',
+      label: 'Interns & Expenses',
       value: formatRs(expenseThisMonth),
-      sub: totalDonationsAmount > 0 ? `${expenseOfDonationsPct}% of donations` : 'No donations yet',
+      sub: `${kpis.activeInterns?.count ?? 0} interns · ${expenseOfDonationsPct}% spend`,
       icon: Wallet,
       target: 'operations',
-      ariaDetail: `Net balance ${formatRs(netBalance)}`,
     },
   ];
 
-  const pendingApprovals =
-    quickStats.pendingReconciliations ??
-    (quickStats.pendingIds || 0) + (quickStats.pendingEnquiries || 0) + (quickStats.pendingComplaints || 0);
+  const pendingIds = Number(quickStats.pendingIds || 0);
+  const pendingReconciliations = Number(quickStats.pendingReconciliations || 0);
+  const pendingComplaints = Number(quickStats.pendingComplaints || 0);
+  const pendingEnquiries = Number(quickStats.pendingEnquiries || 0);
+  const totalPendingActions = pendingIds + pendingReconciliations + pendingComplaints + pendingEnquiries;
+
+  const actionQueueItems = [
+    {
+      id: 'queue-members',
+      title: `${pendingIds} Member ID Approval${pendingIds === 1 ? '' : 's'}`,
+      detail: `${quickStats.approvedIds || 0} approved IDs · ${quickStats.activeMembersLast30Days || 0} active members in last 30 days`,
+      cta: 'Review Members',
+      target: 'membership',
+      urgent: pendingIds > 0,
+    },
+    {
+      id: 'queue-hospitals',
+      title: `Hospital & Healthcare Network (${hospitalsCount ?? 0} hospitals)`,
+      detail: `${healthCardsCount ?? 0} issued health cards · manage empanelled hospitals, servers & users`,
+      cta: 'Manage Hospitals',
+      target: 'hospitals',
+      urgent: false,
+    },
+    {
+      id: 'queue-donations',
+      title: `${pendingReconciliations} Donation Reconciliation${pendingReconciliations === 1 ? '' : 's'}`,
+      detail: `${formatCompactRs(monthlyDonationsTotal)} received this month · verify UPI/bank UTR & issue 80G receipts`,
+      cta: 'Reconcile Ledger',
+      target: 'donations',
+      urgent: pendingReconciliations > 0,
+    },
+    {
+      id: 'queue-support',
+      title: `${pendingComplaints} Open Complaint${pendingComplaints === 1 ? '' : 's'} & ${pendingEnquiries} Enquir${pendingEnquiries === 1 ? 'y' : 'ies'}`,
+      detail: 'Beneficiary applications, public grievances & support desk messages awaiting response',
+      cta: 'Open Support',
+      target: 'support',
+      urgent: pendingComplaints + pendingEnquiries > 0,
+    },
+  ];
 
   const quickStatRows = [
     {
       label: 'Active Members',
-      sub: `Last 30 days • ${quickStats.approvedIds} approved IDs`,
+      sub: `Last 30 days · ${quickStats.approvedIds} approved IDs`,
       value: quickStats.activeMembersLast30Days,
       target: 'membership',
     },
     {
       label: 'Pending Approvals',
-      sub: `${pendingApprovals} item${pendingApprovals === 1 ? '' : 's'} awaiting review`,
-      value: pendingApprovals,
+      sub: `${totalPendingActions} item${totalPendingActions === 1 ? '' : 's'} awaiting review`,
+      value: totalPendingActions,
       target: 'donations',
-      danger: pendingApprovals > 0,
+      danger: totalPendingActions > 0,
     },
     {
       label: 'Active Projects',
@@ -296,11 +341,10 @@ export default function AdminOverviewSection({ onNavigate, notify }) {
       target: 'donations',
     },
     {
-      label: 'Open Complaints',
-      sub: `${quickStats.pendingEnquiries} enquiries pending`,
-      value: quickStats.pendingComplaints,
-      target: 'support',
-      danger: quickStats.pendingComplaints > 0,
+      label: 'Certificates Issued',
+      sub: `${kpis.activeInterns?.count ?? 0} active interns`,
+      value: kpis.activeInterns?.certificatesIssued ?? 0,
+      target: 'certificates',
     },
   ];
 
@@ -308,55 +352,26 @@ export default function AdminOverviewSection({ onNavigate, notify }) {
     1,
     ...(monthlyDonations || []).map((m) => monthlyTotalOf(m))
   );
-  // Clean rounded ceiling so axis ticks read 0k/10k/20k/30k/40k (never 9k/17k/26k).
   const niceMax = Math.max(10000, Math.ceil(rawMaxMonthlyTotal / 10000) * 10000);
   const hasNoDonations =
     !monthlyDonations?.length ||
     monthlyDonations.every((m) => monthlyTotalOf(m) === 0);
 
-  function renderKpiCard(card, bandClass) {
-    const Icon = card.icon;
-    const className = `overview-kpi-card ${bandClass}`;
-    const content = (
-      <>
-        <span className="overview-kpi-top">
-          <span className="overview-kpi-top-main">
-            <span className={`overview-kpi-icon ${card.iconCls || 'muted'}`}>
-              <Icon size={17} aria-hidden="true" />
-            </span>
-            <span className="overview-kpi-label">{card.label}</span>
-          </span>
-        </span>
-        <span className="overview-kpi-value">{card.value}</span>
-        <span className="overview-kpi-sub">{card.sub}</span>
-      </>
-    );
-    const ariaLabel = `${card.label}: ${card.value}. ${card.sub}.${card.ariaDetail ? ` ${card.ariaDetail}.` : ''}`;
-    return card.target && onNavigate ? (
-      <button
-        key={card.label}
-        type="button"
-        className={className}
-        onClick={() => onNavigate(card.target)}
-        aria-label={`${ariaLabel} Open module`}
-      >
-        {content}
-      </button>
-    ) : (
-      <div key={card.label} className={className} aria-label={ariaLabel}>
-        {content}
-      </div>
-    );
-  }
+  // Sparkline bars for Mercury Verdict Card (use live monthlyDonations or calm baseline)
+  const sparkPoints = (monthlyDonations?.length ? monthlyDonations : []).slice(-7);
+  const sparkMax = Math.max(1, ...sparkPoints.map((m) => monthlyTotalOf(m)));
 
   return (
-    <div>
+    <div className="mc-overview">
+      {/* Mercury Calm Header */}
       <div className="admin-section-header overview-unified-header">
         <div>
           <div className="overview-header-title-row">
-            <h1>Good {greetingWord}, Super Admin</h1>
+            <h1>Foundation Overview</h1>
           </div>
-          <p>Here is what is happening across GSDD Foundation today.</p>
+          <p>
+            Good {greetingWord}, Super Admin &middot; Financial calm, healthcare operations &amp; pending approvals
+          </p>
         </div>
         <div className="admin-header-actions">
           <button
@@ -367,20 +382,139 @@ export default function AdminOverviewSection({ onNavigate, notify }) {
               notify?.('Overview metrics refreshed.');
             }}
           >
-            <RefreshCw size={15} /> Refresh Data
+            <RefreshCw size={14} /> Refresh Data
           </button>
+          {onNavigate && (
+            <button
+              type="button"
+              className="admin-btn-primary"
+              onClick={() => onNavigate('donations')}
+            >
+              <Plus size={14} /> Record Receipt
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Band 1 — Primary Overview */}
-      <div className="overview-kpi-grid overview-band-grid overview-band-primary">
-        {primaryKpis.map((card) => renderKpiCard(card, 'overview-kpi-band-1'))}
-      </div>
+      {/* Mercury Hero Verdict Card */}
+      <section className="mc-verdict-card" aria-label="Total verified donations overview">
+        <div className="mc-verdict-main">
+          <div className="mc-verdict-label">Total Verified Donations</div>
+          <div className="mc-verdict-num">{formatRs(totalDonationsAmount)}</div>
+          <div className="mc-verdict-delta">
+            <b>{formatCompactRs(monthlyDonationsTotal)} this month</b>
+            <span>&middot; Net balance {formatRs(netBalance)} &middot; Live synced</span>
+          </div>
+        </div>
 
-      {/* Band 2 — Operations & Finance */}
-      <div className="overview-revenue-grid overview-band-grid overview-band-secondary">
-        {secondaryKpis.map((card) => renderKpiCard(card, 'overview-kpi-band-2'))}
-      </div>
+        <div className="mc-spark-wrap">
+          {hasNoDonations ? (
+            <div className="mc-spark-empty">
+              <span>No monthly inflow trend yet</span>
+              <button type="button" className="mc-q-act" onClick={handleShareDonationLink}>
+                <Share2 size={12} /> Copy Donate Link
+              </button>
+            </div>
+          ) : (
+            <div className="mc-spark" role="img" aria-label="Monthly donation trend">
+              {sparkPoints.map((pt, idx) => {
+                const total = monthlyTotalOf(pt);
+                const pct = Math.max(16, Math.round((total / sparkMax) * 100));
+                const isLast = idx === sparkPoints.length - 1;
+                const isPrev = idx === sparkPoints.length - 2;
+                return (
+                  <div
+                    key={pt.month}
+                    className={`mc-spark-bar${isLast ? ' is-latest' : isPrev ? ' is-prev' : ''}`}
+                    title={`${pt.month}: ${formatRs(total)}`}
+                  >
+                    <i style={{ height: `${pct}%` }} />
+                    <span>{pt.month}</span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Primary 3 Calm KPI Cards */}
+      <section className="mc-kpi-row-3" aria-label="Core foundation metrics">
+        {primaryKpis.map((card) => {
+          const Icon = card.icon;
+          return (
+            <button
+              key={card.label}
+              type="button"
+              className="mc-kpi-card"
+              onClick={() => onNavigate?.(card.target)}
+              aria-label={`${card.label}: ${card.value}. ${card.sub}. Open module`}
+            >
+              <span className="mc-kpi-top">
+                <small>{card.label}</small>
+                <Icon size={15} className="mc-kpi-ico" aria-hidden="true" />
+              </span>
+              <strong>{card.value}</strong>
+              <span className="mc-kpi-sub">{card.sub}</span>
+            </button>
+          );
+        })}
+      </section>
+
+      {/* Secondary 4 Operations Metrics */}
+      <section className="mc-kpi-row-4" aria-label="Operations metrics">
+        {secondaryKpis.map((card) => {
+          const Icon = card.icon;
+          return (
+            <button
+              key={card.label}
+              type="button"
+              className="mc-kpi-mini"
+              onClick={() => onNavigate?.(card.target)}
+              aria-label={`${card.label}: ${card.value}. ${card.sub}. Open module`}
+            >
+              <span className="mc-kpi-mini-head">
+                <Icon size={14} aria-hidden="true" />
+                <small>{card.label}</small>
+              </span>
+              <strong>{card.value}</strong>
+              <span>{card.sub}</span>
+            </button>
+          );
+        })}
+      </section>
+
+      {/* Ramp-Style "Needs Your Action" Approval Queue */}
+      <section className="mc-queue-card" aria-labelledby="mc-queue-heading">
+        <div className="mc-queue-head">
+          <strong id="mc-queue-heading">Needs Your Action</strong>
+          <span className={`mc-queue-pill${totalPendingActions > 0 ? ' is-pending' : ' is-clear'}`}>
+            {totalPendingActions > 0
+              ? `${totalPendingActions} ITEM${totalPendingActions === 1 ? '' : 'S'} PENDING`
+              : 'ALL QUEUES CLEAR'}
+          </span>
+        </div>
+        <div className="mc-queue-list">
+          {actionQueueItems.map((item) => (
+            <div key={item.id} className="mc-queue-row">
+              <div className="mc-queue-copy">
+                <b>
+                  {item.urgent && <span className="mc-urgent-dot" aria-hidden="true" />}
+                  {item.title}
+                </b>
+                <small>{item.detail}</small>
+              </div>
+              <button
+                type="button"
+                className="mc-q-act"
+                onClick={() => onNavigate?.(item.target)}
+              >
+                {item.cta} <ArrowUpRight size={12} aria-hidden="true" />
+              </button>
+            </div>
+          ))}
+        </div>
+      </section>
 
       {/* Charts & Quick Stats Row */}
       <div className="overview-analytics-grid">
@@ -408,11 +542,11 @@ export default function AdminOverviewSection({ onNavigate, notify }) {
           {hasNoDonations ? (
             <div className="overview-empty-state">
               <span className="overview-empty-icon" aria-hidden="true">
-                <HandHeart size={22} />
+                <HandHeart size={20} />
               </span>
               <h3 className="overview-empty-title">No donations recorded yet</h3>
               <p className="overview-empty-text">
-                Record the first donation to see monthly trends here.
+                Record the first donation or share the public giving link to see monthly inflow trends here.
               </p>
               <div className="overview-empty-actions">
                 <button type="button" className="admin-btn-primary" onClick={handleShareDonationLink}>
@@ -458,7 +592,7 @@ export default function AdminOverviewSection({ onNavigate, notify }) {
                         width="24"
                         height={onlineH}
                         rx="4"
-                        fill="#2563eb"
+                        fill="#135139"
                       >
                         <title>{`${row.month} Online: ${formatRs(row.online)}`}</title>
                       </rect>
@@ -468,7 +602,7 @@ export default function AdminOverviewSection({ onNavigate, notify }) {
                         width="24"
                         height={cashH}
                         rx="4"
-                        fill="#f59e0b"
+                        fill="#B84A27"
                       >
                         <title>{`${row.month} Cash/UPI: ${formatRs(row.cash)}`}</title>
                       </rect>
@@ -502,7 +636,7 @@ export default function AdminOverviewSection({ onNavigate, notify }) {
                     ({formatRs(paymentBreakdown.onlineAmount)})
                   </span>
                   <span>
-                    <strong className="cash">{paymentBreakdown.cashPercent}% Cash</strong> ({formatRs(paymentBreakdown.cashAmount)})
+                    <strong className="cash">{paymentBreakdown.cashPercent}% Cash / UPI</strong> ({formatRs(paymentBreakdown.cashAmount)})
                   </span>
                 </div>
               </div>
@@ -511,7 +645,10 @@ export default function AdminOverviewSection({ onNavigate, notify }) {
         </div>
 
         <div className="overview-panel overview-quick-panel">
-          <h2 className="overview-panel-title">Quick Stats</h2>
+          <div className="overview-panel-head">
+            <h2 className="overview-panel-title" style={{ margin: 0 }}>Operational Ledger</h2>
+            <span className="mc-ledger-tag">SNAPSHOT</span>
+          </div>
           {quickStatRows.map((row) => {
             const content = (
               <>
@@ -541,30 +678,32 @@ export default function AdminOverviewSection({ onNavigate, notify }) {
         </div>
       </div>
 
-      {/* Live Feeds Row */}
+      {/* Stripe-Style Tabular Ledgers Row */}
       <div className="overview-feeds-grid">
-        <div className="overview-panel">
-          <div className="overview-panel-head">
-            <h2 className="overview-panel-title" style={{ margin: 0 }}>
-              Recent Members
-            </h2>
-            {onNavigate && (
-              <button
-                type="button"
-                className="admin-btn-ghost"
-                style={{ padding: '6px 10px', fontSize: 12 }}
-                onClick={() => onNavigate('membership')}
-              >
-                Manage All
-              </button>
-            )}
+        <div className="overview-panel mc-ledger-panel">
+          <div className="mc-ledger-head">
+            <div>
+              <h2 className="overview-panel-title" style={{ margin: 0 }}>Recent Members</h2>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <span className="mc-ledger-tag">LIVE LEDGER</span>
+              {onNavigate && (
+                <button
+                  type="button"
+                  className="mc-q-act"
+                  onClick={() => onNavigate('membership')}
+                >
+                  Manage All
+                </button>
+              )}
+            </div>
           </div>
           {recentMembers?.length ? (
             <div className="admin-table-wrap">
               <table className="admin-table">
                 <thead>
                   <tr>
-                    <th>Name</th>
+                    <th>Member</th>
                     <th>District</th>
                     <th>Joined</th>
                     <th>Status</th>
@@ -579,7 +718,7 @@ export default function AdminOverviewSection({ onNavigate, notify }) {
                         {m.designation && <span className="overview-table-sub">{m.designation}</span>}
                       </td>
                       <td>{m.district}</td>
-                      <td>{formatJoinedDate(m.joinedAt)}</td>
+                      <td className="mc-mono-cell">{formatJoinedDate(m.joinedAt)}</td>
                       <td>
                         <span
                           className={`admin-badge ${
@@ -592,8 +731,7 @@ export default function AdminOverviewSection({ onNavigate, notify }) {
                       <td>
                         <button
                           type="button"
-                          className="admin-btn-ghost"
-                          style={{ padding: '4px 9px', fontSize: 12 }}
+                          className="mc-q-act"
                           onClick={() => onNavigate?.('membership')}
                         >
                           View
@@ -607,11 +745,11 @@ export default function AdminOverviewSection({ onNavigate, notify }) {
           ) : (
             <div className="overview-empty-state overview-empty-members">
               <span className="overview-empty-icon" aria-hidden="true">
-                <Users size={22} />
+                <Users size={20} />
               </span>
               <h3 className="overview-empty-title">No members yet</h3>
               <p className="overview-empty-text">
-                New member enrolments will appear here.
+                New member enrolments will appear in this live ledger automatically.
               </p>
               {onNavigate && (
                 <div className="overview-empty-actions">
@@ -629,12 +767,15 @@ export default function AdminOverviewSection({ onNavigate, notify }) {
         </div>
 
         <div className="overview-panel">
-          <h2 className="overview-panel-title">Recent Activity Feed</h2>
+          <div className="overview-panel-head">
+            <h2 className="overview-panel-title" style={{ margin: 0 }}>Recent Activity</h2>
+            <span className="mc-ledger-tag">AUDIT LOG</span>
+          </div>
           <div className="overview-activity-list">
             {(recentActivity || []).map((act) => (
               <div key={act.id} className="overview-activity-row">
                 <span className={`overview-activity-icon ${act.kind || 'other'}`} aria-hidden="true">
-                  <CheckCircle2 size={15} />
+                  <CheckCircle2 size={14} />
                 </span>
                 <div className="overview-activity-text">
                   <div className="overview-activity-title">{act.title}</div>
