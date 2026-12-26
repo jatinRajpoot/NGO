@@ -1,14 +1,9 @@
-import { DM_Sans, Playfair_Display } from 'next/font/google';
+import { Playfair_Display } from 'next/font/google';
 import './admin-dashboard.css';
 import '../portal-responsive.css';
 
-const dmSans = DM_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  display: 'swap',
-  variable: '--font-dm-sans',
-});
-
+// DM_Sans (--font-dm-sans) is loaded once in RootLayout (app/layout.jsx) and
+// inherited here so next/font does not fetch duplicate Google Font bundles.
 const playfairDisplay = Playfair_Display({
   subsets: ['latin'],
   weight: ['600', '700'],
@@ -18,7 +13,7 @@ const playfairDisplay = Playfair_Display({
 
 export default function AdminLayout({ children }) {
   return (
-    <div className={`${dmSans.variable} ${playfairDisplay.variable}`}>
+    <div className={playfairDisplay.variable}>
       {children}
     </div>
   );

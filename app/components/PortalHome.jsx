@@ -3,6 +3,7 @@ import Link from 'next/link';
 import {
   ArrowRight,
   ArrowUpRight,
+  Check,
   Clock,
   FileText,
   HeartPulse,
@@ -20,6 +21,57 @@ import EditorialPillarIndex from './EditorialPillarIndex';
 import EditorialGiveBand from './EditorialGiveBand';
 import HomePortalBoard from './HomePortalBoard';
 import FoundationDetailsCard from './FoundationDetailsCard';
+
+const storyCards = [
+  {
+    num: '1',
+    title: 'Preventive Health Access',
+    description:
+      'Enrol families in the Swasthya Suraksha Health Card and access empanelled hospitals, labs, and diagnostic clinics.',
+    image: '/images/health-check.jpg',
+    alt: 'A doctor checking an older patient’s blood pressure during a health check',
+    badgeTitle: 'Swasthya Card active',
+    badgeMeta: '₹201 single · ₹499 family · QR verified',
+    lightOverlay: false,
+    href: '/healthcard/',
+  },
+  {
+    num: '2',
+    title: 'Digital Literacy & Youth',
+    description:
+      'Hands-on computer labs, e-governance guidance, and career skill training bridging the rural digital divide.',
+    image: '/images/computer-lab.jpg',
+    alt: 'Students learning digital skills at computers in a village classroom lab',
+    badgeTitle: 'Raniganj Digital Lab',
+    badgeMeta: 'Youth computer literacy & cyber safety',
+    lightOverlay: true,
+    href: '/core-areas/#digital-empowerment',
+  },
+  {
+    num: '3',
+    title: 'Women’s Livelihoods',
+    description:
+      'Vocational workshops, financial literacy, and community self-help networks enabling long-term dignity and independence.',
+    image: '/media/women-workshop.jpg',
+    alt: 'Women participating in a community livelihood workshop',
+    badgeTitle: 'Livelihood Batch Q2',
+    badgeMeta: 'Self-help mentoring · Araria district',
+    lightOverlay: false,
+    href: '/core-areas/#women-empowerment',
+  },
+  {
+    num: '4',
+    title: 'Transparent Governance',
+    description:
+      'Every donation receipt, member ID, and statutory filing is publicly verifiable online in seconds.',
+    image: '/images/rural-community.jpg',
+    alt: 'Community members gathered in a rural village in Bihar',
+    badgeTitle: '100% Open Audits',
+    badgeMeta: '12A · 80G · Instant QR certificate check',
+    lightOverlay: true,
+    href: '/transparency/',
+  },
+];
 
 const spotlightCards = [
   {
@@ -60,72 +112,68 @@ const spotlightCards = [
 ];
 
 const gallery = [
-  { fig: 'FIG 01', image: '/media/community-learning.jpg', alt: 'Learners gathered in a classroom setting', label: 'Learning together' },
-  { fig: 'FIG 02', image: '/media/community-health.jpg', alt: 'A community health awareness visit', label: 'Health and well-being' },
-  { fig: 'FIG 03', image: '/media/skills-activity.jpg', alt: 'Community participants engaged in a skills development activity', label: 'Skills and opportunity' },
-  { fig: 'FIG 04', image: '/media/women-workshop.jpg', alt: 'Women attending a community livelihood workshop', label: 'Women and livelihoods' },
-  { fig: 'FIG 05', image: '/images/computer-lab.jpg', alt: 'Students learning computer skills in an educational lab', label: 'Digital inclusion' },
-  { fig: 'FIG 06', image: '/media/community-gathering.jpg', alt: 'Community members gathered together for a local meeting', label: 'Stronger communities' },
+  { fig: '01', image: '/media/community-learning.jpg', alt: 'Learners gathered in a classroom setting', label: 'Learning together' },
+  { fig: '02', image: '/media/community-health.jpg', alt: 'A community health awareness visit', label: 'Health and well-being' },
+  { fig: '03', image: '/media/skills-activity.jpg', alt: 'Community participants engaged in a skills development activity', label: 'Skills and opportunity' },
+  { fig: '04', image: '/media/women-workshop.jpg', alt: 'Women attending a community livelihood workshop', label: 'Women and livelihoods' },
+  { fig: '05', image: '/images/computer-lab.jpg', alt: 'Students learning computer skills in an educational lab', label: 'Digital inclusion' },
+  { fig: '06', image: '/media/community-gathering.jpg', alt: 'Community members gathered together for a local meeting', label: 'Stronger communities' },
 ];
 
 export default function PortalHome({ initialNews = [], initialEvents = [] }) {
   return (
-    <div className="gp-home em-home">
-      {/* 1. Editorial Manifesto Split Hero */}
+    <div className="gp-home em-home fr-home">
+      {/* 1. Cinematic Full-Bleed Frontify Hero */}
       <PortalHomeHero />
 
-      {/* 2. Data-as-Art Hairline Metric Band */}
-      <section className="em-metrics-band" aria-label="Foundation overview metrics">
-        <div className="gp-container em-metrics-grid">
-          <div className="em-metric">
-            <strong>05</strong>
-            <span className="em-mono">Core Pillars</span>
+      {/* 2. Superpower-Style 4-Card Household Impact Row */}
+      <section className="fr-section fr-story-section" aria-label="How GSDD serves every household">
+        <div className="gp-container">
+          <div className="fr-center-head">
+            <h2>How GSDD serves every household</h2>
+            <p>
+              Direct grassroots programmes across health, digital inclusion, women&rsquo;s livelihoods, and open civic trust.
+            </p>
           </div>
-          <div className="em-metric">
-            <strong>12</strong>
-            <span className="em-mono">Work Sectors</span>
-          </div>
-          <div className="em-metric">
-            <strong>80G</strong>
-            <span className="em-mono">Tax-Exempt</span>
-          </div>
-          <div className="em-metric">
-            <strong>100%</strong>
-            <span className="em-mono">Open Audits</span>
+
+          <div className="fr-story-grid">
+            {storyCards.map((card) => (
+              <Link key={card.num} href={card.href} prefetch={false} className="fr-story-card">
+                <div className="fr-story-media">
+                  <Image
+                    src={card.image}
+                    alt={card.alt}
+                    fill
+                    sizes="(max-width: 680px) 100vw, (max-width: 1080px) 50vw, 25vw"
+                    loading="lazy"
+                  />
+                  <span className="fr-story-num" aria-hidden="true">{card.num}</span>
+                  <div className={`fr-glass-badge${card.lightOverlay ? ' fr-glass-badge--light' : ''}`}>
+                    <div className="fr-glass-copy">
+                      <strong>{card.badgeTitle}</strong>
+                      <span>{card.badgeMeta}</span>
+                    </div>
+                    <span className="fr-glass-check" aria-hidden="true">
+                      <Check size={11} strokeWidth={3} />
+                    </span>
+                  </div>
+                </div>
+                <h3>{card.title}</h3>
+                <p>{card.description}</p>
+              </Link>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* 3. Refined Editorial Helpline & Statutory Hairline Strip */}
-      <section className="gp-helpline-bar em-helpline-bar" aria-label="Official helpline and statutory identification">
-        <div className="gp-container gp-helpline-inner">
-          <a className="gp-helpline-item em-mono" href={`tel:${organization.phoneHref}`}>
-            <Phone size={13} aria-hidden="true" />
-            <span>HELPLINE: {organization.phone}</span>
-          </a>
-          <a className="gp-helpline-item em-mono" href={`mailto:${organization.email}`}>
-            <Mail size={13} aria-hidden="true" />
-            <span>{organization.email}</span>
-          </a>
-          <span className="gp-helpline-item em-mono">
-            <Clock size={13} aria-hidden="true" />
-            <span>MON–SAT, 10 AM–6 PM</span>
-          </span>
-          <Link className="gp-helpline-item em-mono" href="/transparency/" prefetch={false}>
-            <ShieldCheck size={13} aria-hidden="true" />
-            <span>CIN: {organization.cin}</span>
-          </Link>
-        </div>
-      </section>
-
-      {/* 4. Asymmetric Editorial Pillar Index (Interactive Preview of 5 Core Areas) */}
-      <EditorialPillarIndex areas={coreAreas} />
-
-      {/* 5. Institutional Portal Hub: Notice Board + Quick Links + GSDD Calendar */}
+      {/* 3. Institutional Portal Hub: Official Notice Board + Direct Citizen Services + GSDD Calendar */}
       <HomePortalBoard initialNews={initialNews} initialEvents={initialEvents} />
 
-      {/* 6. Healthcare, Partners & Transparency Directory */}
-      <section className="em-section em-section-paper" aria-label="Healthcare and partner ecosystem">
+      {/* 4. Interactive Focus Pillars Preview */}
+      <EditorialPillarIndex areas={coreAreas} />
+
+      {/* 5. Healthcare, Partners & Transparency Hub */}
+      <section className="fr-section fr-section-soft" aria-label="Healthcare and partner ecosystem">
         <div className="gp-container">
           <div className="em-section-head">
             <div>
@@ -159,8 +207,8 @@ export default function PortalHome({ initialNews = [], initialEvents = [] }) {
         </div>
       </section>
 
-      {/* 7. About GSDD Foundation & Founding Leadership */}
-      <section className="em-section" aria-label="About GSDD Foundation and leadership">
+      {/* 6. About GSDD Foundation & Founding Leadership */}
+      <section className="fr-section" aria-label="About GSDD Foundation and leadership">
         <div className="gp-container gp-about-grid em-about-grid">
           <div className="gp-about-photo em-about-photo">
             <Image
@@ -220,11 +268,11 @@ export default function PortalHome({ initialNews = [], initialEvents = [] }) {
         </div>
       </section>
 
-      {/* 8. Statutory Disclosures & Verification Directory */}
+      {/* 7. Statutory Disclosures & Verification Directory */}
       <FoundationDetailsCard />
 
-      {/* 9. Photo Gallery Preview */}
-      <section className="em-section em-section-paper" aria-label="Community photo gallery preview">
+      {/* 8. Photo Gallery Preview */}
+      <section className="fr-section fr-section-soft" aria-label="Community photo gallery preview">
         <div className="gp-container">
           <div className="em-section-head">
             <div>
@@ -253,7 +301,7 @@ export default function PortalHome({ initialNews = [], initialEvents = [] }) {
                   </div>
                   <figcaption>
                     <span className="em-gallery-cap-text">
-                      <small className="em-mono">{item.fig}</small>
+                      <small className="em-mono">FIG {item.fig}</small>
                       <strong>{item.label}</strong>
                     </span>
                     <ArrowUpRight size={15} aria-hidden="true" />
@@ -265,11 +313,11 @@ export default function PortalHome({ initialNews = [], initialEvents = [] }) {
         </div>
       </section>
 
-      {/* 10. Obsidian Donation & Statutory Strip */}
+      {/* 9. Obsidian Donation & Statutory Strip */}
       <EditorialGiveBand />
 
-      {/* 11. Registered Office & Regional Coverage */}
-      <section className="em-section" aria-label="Foundation registered office location">
+      {/* 10. Registered Office & Regional Coverage */}
+      <section className="fr-section" aria-label="Foundation registered office location">
         <div className="gp-container">
           <div className="em-section-head">
             <div>
@@ -320,6 +368,14 @@ export default function PortalHome({ initialNews = [], initialEvents = [] }) {
                 <span>Bihar &middot; Araria HQ</span>
                 <span>Pan-India Partner Network</span>
                 <span>Section 8 Nonprofit</span>
+              </div>
+              <div className="fr-helpline-inline">
+                <a href={`tel:${organization.phoneHref}`}>
+                  <Phone size={13} aria-hidden="true" /> {organization.phone}
+                </a>
+                <Link href="/transparency/" prefetch={false}>
+                  <ShieldCheck size={13} aria-hidden="true" /> CIN {organization.cin}
+                </Link>
               </div>
               <a
                 className="em-obsidian-map-btn"

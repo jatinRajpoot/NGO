@@ -40,7 +40,6 @@ import {
   Star,
   Target,
   TrendingUp,
-  UserCheck,
   UserPlus,
   Users,
   X,
@@ -49,17 +48,14 @@ import { organization } from '../data/site-data';
 import MobileNavigation, { siteNavItems } from './MobileNavigation';
 import { LanguageToggle } from './LanguageProvider';
 import PortalLoginMenu from './PortalLoginMenu';
-import { PortalAccessibilityControls, PortalSearch, PortalSearchInline } from './PortalControls';
+import { PortalAccessibilityControls, PortalSearch } from './PortalControls';
 
-// Round 3A + 6A: the Donate nav entry never renders in the desktop Row 2
-// nav or the mobile drawer accordion — Donate lives only on the dominant
-// emerald button in Row 1 (mobile header pill + the drawer's full-width
-// "Donate Now" CTA; the footer keeps its own Donate links untouched).
-const DESKTOP_HIDDEN_HREFS = new Set(['/donate/']);
+// Desktop floating nav keeps the top island crisp and uncluttered:
+// Home lives on the brand wordmark, Donate lives on the right obsidian CTA pill,
+// and Contact stays in the footer + mobile drawer (while remaining routable).
+const DESKTOP_HIDDEN_HREFS = new Set(['/', '/donate/', '/contact/']);
+const MOBILE_HIDDEN_HREFS = new Set(['/donate/']);
 
-// Round 6A: rich desktop dropdown items, rebuilt from the PortalLoginMenu
-// pattern — tinted 28px icon tile + bold title + one-line subtitle, keyed
-// by the exact child href so query/hash variants keep distinct copy.
 const NAV_ITEM_META = {
   '/about/#mission': { Icon: Target, subtitle: 'Why the foundation exists' },
   '/about/#vision': { Icon: Eye, subtitle: 'Where our work leads' },
@@ -122,8 +118,6 @@ function closeMobileDrawer(event) {
   details.querySelector('summary')?.focus({ preventScroll: true });
 }
 
-// Desktop dropdowns and the mobile drawer render this exact tree
-// (defined in MobileNavigation.jsx) so both navigations always mirror.
 const navItems = siteNavItems;
 
 function normalizePath(pathname) {
@@ -136,12 +130,9 @@ function getActiveNavHref(pathname) {
   const current = normalizePath(pathname);
   if (current === '/') return '/';
 
-  // 1. Exact top-level match takes highest precedence
   const directMatch = navItems.find((item) => item.href !== '/' && normalizePath(item.href) === current);
   if (directMatch) return directMatch.href;
 
-  // 2. Canonical child ownership mapping (disambiguates shared routes).
-  // Every new client route highlights the top item that owns it in the tree.
   const under = (base) => current === base || current.startsWith(`${base}/`);
   if (
     under('/about') || under('/impact') || under('/success-stories') ||
@@ -190,11 +181,9 @@ function getActiveNavHref(pathname) {
     return '/contact/';
   }
 
-  // 3. Prefix match on top-level href
   const prefixMatch = navItems.find((item) => item.href !== '/' && current.startsWith(normalizePath(item.href) + '/'));
   if (prefixMatch) return prefixMatch.href;
 
-  // 4. Any remaining child routes
   const childMatch = navItems.find((item) =>
     (item.children || []).some(([, href]) => {
       const childNorm = normalizePath(href);
@@ -226,6 +215,8 @@ function DesktopNavItem({ item, activeHref, currentPath, alignRight = false }) {
     return () => document.removeEventListener('pointerdown', handleClickOutside);
   }, [isOpen]);
 
+  const shortLabel = item.label === 'About Us' ? 'About' : item.label === 'Programs' ? 'Programmes' : item.label;
+
   if (!item.children) {
     return (
       <div className="nav-item" key={item.href}>
@@ -235,7 +226,7 @@ function DesktopNavItem({ item, activeHref, currentPath, alignRight = false }) {
           prefetch={false}
           aria-current={isActive ? 'page' : undefined}
         >
-          {item.label}
+          {shortLabel}
         </Link>
       </div>
     );
@@ -310,8 +301,8 @@ function DesktopNavItem({ item, activeHref, currentPath, alignRight = false }) {
         aria-controls={menuId}
         onKeyDown={handleTriggerKeyDown}
       >
-        {item.label}
-        <ArrowDown size={12} strokeWidth={2.5} aria-hidden="true" />
+        {shortLabel}
+        <ArrowDown size={11} strokeWidth={2.3} aria-hidden="true" />
       </Link>
       <div
         id={menuId}
@@ -320,7 +311,7 @@ function DesktopNavItem({ item, activeHref, currentPath, alignRight = false }) {
         style={{
           display: isOpen && !isDismissed ? 'grid' : 'none',
           ...(isWide
-            ? { minWidth: '560px', gridTemplateColumns: '1fr 1fr', gap: '2px 8px', padding: '10px' }
+            ? { minWidth: '540px', gridTemplateColumns: '1fr 1fr', gap: '2px 8px', padding: '10px' }
             : { minWidth: '300px', maxWidth: '360px' }),
           ...(alignRight ? { left: 'auto', right: 0 } : {}),
         }}
@@ -332,8 +323,6 @@ function DesktopNavItem({ item, activeHref, currentPath, alignRight = false }) {
           const childPath = normalizePath(href);
           const isChildActive = currentPath === childPath;
           const { Icon, subtitle } = navItemMeta(href);
-          // Odd counts in the 2-column wide menu: the last card spans both
-          // columns so the grid never ends in a blank empty rectangle.
           const spansFullRow =
             isWide && index === item.children.length - 1 && item.children.length % 2 === 1;
           return (
@@ -427,19 +416,16 @@ function NavigationLinks({ mobile = false, pathname = '/' }) {
   const activeHref = getActiveNavHref(pathname);
 
   if (mobile) {
-    // No duplicate Donate accordion entry: the drawer already ends with the
-    // dominant full-width emerald "Donate Now" CTA (and the mobile header
-    // carries the emerald Donate pill).
     return navItems
-      .filter((item) => !DESKTOP_HIDDEN_HREFS.has(item.href))
+      .filter((item) => !MOBILE_HIDDEN_HREFS.has(item.href))
       .map((item) => (
-      <MobileNavItem
-        key={item.href}
-        item={item}
-        activeHref={activeHref}
-        currentPath={currentPath}
-      />
-    ));
+        <MobileNavItem
+          key={item.href}
+          item={item}
+          activeHref={activeHref}
+          currentPath={currentPath}
+        />
+      ));
   }
 
   const desktopItems = navItems.filter((item) => !DESKTOP_HIDDEN_HREFS.has(item.href));
@@ -457,127 +443,108 @@ function NavigationLinks({ mobile = false, pathname = '/' }) {
 export default function SiteHeader() {
   const pathname = usePathname() || '/';
   const currentPath = normalizePath(pathname);
+  const isHome = currentPath === '/';
   const isDonate = currentPath === '/donate' || currentPath.startsWith('/donate/');
+  const isVerify = currentPath === '/verify' || currentPath.startsWith('/verify/');
 
   return (
-    <header className="site-header redesigned-site-header gp-site-header">
-      {/* Tier 1: Top Utility & Accessibility Strip */}
-      <div className="gp-utility-bar">
-        <div className="gp-container gp-utility-inner">
-          <div className="gp-utility-identity">
-            <span className="gp-status-dot" aria-hidden="true" />
-            <span>Section 8 Nonprofit &middot; Raniganj, Bihar, India</span>
-          </div>
-          <div className="gp-utility-tools">
-            <LanguageToggle compact />
-            <span className="gp-utility-divider" aria-hidden="true" />
-            <div className="gp-a11y-inline">
-              <PortalAccessibilityControls />
-            </div>
-            <span className="gp-utility-divider" aria-hidden="true" />
-            <a className="gp-utility-link" href="#main">
-              Screen Reader
-            </a>
-            <Link
-              className="gp-utility-icon-link"
-              href="/member/login/"
-              prefetch={false}
-              aria-label="Member portal login"
-              title="Member Portal Login"
-            >
-              <UserCheck size={15} strokeWidth={2} aria-hidden="true" />
-            </Link>
-          </div>
-        </div>
-      </div>
-
-      {/* Tier 2: Main Brand, Center Global Search & Login/Donate Actions */}
-      <div className="gp-brand-bar">
-        <div className="gp-container gp-brand-inner">
-          <Link className="brand" href="/" prefetch={false}>
-            <span className="brand-logo-wrap">
+    <header
+      className={`site-header redesigned-site-header gp-site-header fr-header${isHome ? ' fr-header--overlay' : ' fr-header--solid'}`}
+    >
+      <div className="fr-header-inner">
+        {/* Left Floating White Island: Brand + Primary Navigation */}
+        <div className="fr-nav-island fr-nav-island--left">
+          <Link className="brand fr-brand" href="/" prefetch={false}>
+            <span className="fr-brand-logo-wrap">
               <Image
                 className="brand-logo"
                 src="/logo.png"
                 alt=""
-                width={44}
-                height={44}
+                width={30}
+                height={30}
               />
             </span>
-            <span className="brand-copy">
+            <span className="fr-brand-text">
               <strong className="brand-wordmark">GSDD <span>Foundation</span></strong>
-              <small>GLOBAL SKILLS &amp; DIGITAL DEVELOPMENT FOUNDATION</small>
-              <small className="brand-hindi" lang="hi">ग्लोबल स्किल्स एवं डिजिटल डेवलपमेंट फाउंडेशन</small>
               <span className="sr-only"> home</span>
             </span>
           </Link>
 
-          <div className="gp-search-slot">
-            <PortalSearchInline />
-          </div>
+          <nav className="desktop-nav fr-desktop-nav" aria-label="Main navigation">
+            <NavigationLinks pathname={pathname} />
+          </nav>
+        </div>
 
-          <div className="gp-brand-actions portal-header-actions">
+        {/* Right Floating White Island: Verify ID + Language + Search + Login + Donate */}
+        <div className="fr-nav-island fr-nav-island--right portal-header-actions">
+          <Link
+            className="fr-meta-link"
+            href="/verify/"
+            prefetch={false}
+            aria-current={isVerify ? 'page' : undefined}
+          >
+            Verify ID
+          </Link>
+          <div className="fr-lang-wrap">
+            <LanguageToggle compact />
+          </div>
+          <div className="fr-search-wrap">
+            <PortalSearch />
+          </div>
+          <div className="fr-login-wrap">
+            <PortalLoginMenu label="Login" />
+          </div>
+          <Link
+            className="button button-donate header-donate fr-donate-pill"
+            href="/donate/"
+            prefetch={false}
+            aria-current={isDonate ? 'page' : undefined}
+          >
+            Donate Now
+          </Link>
+
+          <MobileNavigation>
+            <div className="mobile-drawer-head">
+              <Link className="mobile-drawer-brand" href="/" prefetch={false} onClick={closeMobileDrawer}>
+                <Image src="/logo.png" alt="" width={34} height={34} />
+                <span>GSDD <strong>Foundation</strong></span>
+              </Link>
+              <button
+                type="button"
+                className="mobile-drawer-close"
+                aria-label="Close navigation menu"
+                onClick={closeMobileDrawer}
+              >
+                <X size={20} aria-hidden="true" />
+              </button>
+            </div>
+            <div className="mobile-drawer-tools">
+              <LanguageToggle />
+              <PortalAccessibilityControls />
+              <PortalSearch />
+              <a className="redesign-phone mobile-drawer-phone" href={`tel:${organization.phoneHref}`}>
+                <Phone size={15} aria-hidden="true" />
+                <span>{organization.phone}</span>
+              </a>
+            </div>
+            <NavigationLinks mobile pathname={pathname} />
             <PortalLoginMenu label="Login or Register" />
             <Link
-              className="button button-donate header-donate"
+              className="button mobile-drawer-apply"
+              href="/member/register/"
+              prefetch={false}
+            >
+              Apply for Membership
+            </Link>
+            <Link
+              className="button mobile-drawer-donate"
               href="/donate/"
               prefetch={false}
               aria-current={isDonate ? 'page' : undefined}
             >
-              <Heart size={15} fill="currentColor" aria-hidden="true" /> Donate
+              <Heart size={15} fill="currentColor" aria-hidden="true" /> Donate Now
             </Link>
-            <MobileNavigation>
-              <div className="mobile-drawer-head">
-                <Link className="mobile-drawer-brand" href="/" prefetch={false} onClick={closeMobileDrawer}>
-                  <Image src="/logo.png" alt="" width={36} height={36} />
-                  <span>GSDD <strong>Foundation</strong></span>
-                </Link>
-                <button
-                  type="button"
-                  className="mobile-drawer-close"
-                  aria-label="Close navigation menu"
-                  onClick={closeMobileDrawer}
-                >
-                  <X size={20} aria-hidden="true" />
-                </button>
-              </div>
-              <div className="mobile-drawer-tools">
-                <LanguageToggle />
-                <PortalAccessibilityControls />
-                <PortalSearch />
-                <a className="redesign-phone mobile-drawer-phone" href={`tel:${organization.phoneHref}`}>
-                  <Phone size={15} aria-hidden="true" />
-                  <span>{organization.phone}</span>
-                </a>
-              </div>
-              <NavigationLinks mobile pathname={pathname} />
-              <PortalLoginMenu label="Login or Register" />
-              <Link
-                className="button mobile-drawer-apply"
-                href="/member/register/"
-                prefetch={false}
-              >
-                Apply for Membership
-              </Link>
-              <Link
-                className="button mobile-drawer-donate"
-                href="/donate/"
-                prefetch={false}
-                aria-current={isDonate ? 'page' : undefined}
-              >
-                <Heart size={15} fill="currentColor" aria-hidden="true" /> Donate Now
-              </Link>
-            </MobileNavigation>
-          </div>
-        </div>
-      </div>
-
-      {/* Tier 3: Solid Deep Forest Green Navigation Bar */}
-      <div className="portal-nav-row redesigned-nav-row gp-nav-bar">
-        <div className="gp-container gp-nav-inner">
-          <nav className="desktop-nav" aria-label="Main navigation">
-            <NavigationLinks pathname={pathname} />
-          </nav>
+          </MobileNavigation>
         </div>
       </div>
     </header>
