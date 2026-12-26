@@ -36,17 +36,19 @@ export default async function SoftwareSectionPage({ params }) {
     section === 'reset-website' ? { lastResetAt: allSettings.lastResetAt } : allSettings[section];
 
   return (
-    <div style={{ maxWidth: 1120, margin: '0 auto', padding: '28px 20px' }}>
-      <div style={{ marginBottom: 16 }}>
-        <Link href="/admin/" style={{ color: '#2563eb', fontWeight: 600, fontSize: 13 }}>
-          &larr; Back to Admin Dashboard
-        </Link>
+    <div className="admin-root admin-software-standalone">
+      <div style={{ maxWidth: 1120, margin: '0 auto', padding: '28px 20px' }}>
+        <div style={{ marginBottom: 16 }}>
+          <Link href="/admin/" style={{ color: '#135139', fontWeight: 600, fontSize: 13, textDecoration: 'none' }}>
+            &larr; Back to Admin Dashboard
+          </Link>
+        </div>
+        <SoftwareUpdateSection
+          initialSection={section}
+          initialUnlocked={true}
+          initialData={initialData}
+        />
       </div>
-      <SoftwareUpdateSection
-        initialSection={section}
-        initialUnlocked={true}
-        initialData={initialData}
-      />
     </div>
   );
 }

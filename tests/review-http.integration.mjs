@@ -192,13 +192,13 @@ try {
       await expect(page.getByRole('button', { name: 'Unavailable', exact: true })).toBeDisabled();
 
       for (const [section, endpoint] of [
-        ['Team Management', '/api/admin/membership-suite/members/'],
+        ['Team Directory', '/api/admin/membership-suite/members/'],
         ['Appointments', '/api/admin/healthcare/'],
-        ['Hospital Management', '/api/admin/hospitals/'],
-        ['Membership Management', '/api/admin/membership-suite/members/'],
-        ['Certificate Management', '/api/admin/membership-suite/certificates/'],
-        ['Messages & Notifications', '/api/admin/membership-suite/notices/'],
-        ['Reports & Analytics', '/api/admin/overview/'],
+        ['Hospitals', '/api/admin/hospitals/'],
+        ['Members & IDs', '/api/admin/membership-suite/members/'],
+        ['Certificates', '/api/admin/membership-suite/certificates/'],
+        ['Messages & Notices', '/api/admin/membership-suite/notices/'],
+        ['Reports & 80G', '/api/admin/overview/'],
       ]) {
         const [response] = await Promise.all([
           page.waitForResponse(r => new URL(r.url()).pathname === endpoint && r.request().method() === 'GET'),
@@ -206,7 +206,7 @@ try {
         ]);
         assert.equal(response.status(), 200, `${section} must use the durable API`);
       }
-      await page.getByRole('button', { name: 'Membership Management', exact: true }).click();
+      await page.getByRole('button', { name: 'Members & IDs', exact: true }).click();
       await page.getByRole('button', { name: 'Fee Payments', exact: true }).click();
       page.once('dialog', dialog => dialog.accept());
       await page.getByRole('row', { name: /REVIEW-FEE-123456/ }).getByRole('button', { name: 'Verify payment' }).click();
@@ -220,7 +220,7 @@ try {
       assert.equal(rejected.data.payment.receiptNo, null);
       assert.equal((await req('/api/member/me/', undefined, newLogin.cookie)).data.member.feeStatus, 'Pending');
 
-      await page.getByRole('button', { name: 'Certificate Management', exact: true }).click();
+      await page.getByRole('button', { name: 'Certificates', exact: true }).click();
       await page.getByRole('button', { name: 'Visitor Requests', exact: true }).click();
       await page.getByRole('row', { name: /Review Visitor Request/ }).getByRole('button', { name: 'Issue certificate' }).click();
       await expect(page.getByText('No pending records.', { exact: true })).toBeVisible();

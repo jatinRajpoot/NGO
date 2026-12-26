@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import {
   LayoutGrid, Globe, Users, UserCog, Award, HandHeart, CalendarClock,
@@ -110,11 +110,25 @@ export default function AdminDashboard() {
   const [toast, setToast] = useState('');
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState('');
+  const toastTimerRef = useRef(null);
+  const notificationWrapRef = useRef(null);
 
-  const notify = (msg) => {
+  const notify = useCallback((msg) => {
     setToast(msg);
-    window.setTimeout(() => setToast(''), 3000);
-  };
+    if (toastTimerRef.current) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      toastTimerRef.current = null;
+      setToast('');
+    }, 3000);
+  }, []);
+
+  useEffect(() => () => {
+    if (toastTimerRef.current) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+  }, []);
 
   useEffect(() => {
     try {
@@ -123,6 +137,27 @@ export default function AdminDashboard() {
       }
     } catch {}
   }, []);
+
+  useEffect(() => {
+    if (!notificationsOpen && !menuOpen) return undefined;
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setNotificationsOpen(false);
+        setMenuOpen(false);
+      }
+    };
+    const onPointerDown = (event) => {
+      if (notificationsOpen && notificationWrapRef.current && !notificationWrapRef.current.contains(event.target)) {
+        setNotificationsOpen(false);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('pointerdown', onPointerDown);
+    };
+  }, [notificationsOpen, menuOpen]);
 
   const toggleRail = () => {
     setRailCollapsed((prev) => {
@@ -135,6 +170,7 @@ export default function AdminDashboard() {
   };
 
   const focusQuickJump = () => {
+    setMenuOpen(false);
     const input = document.querySelector('.admin-global-search-input');
     if (input instanceof HTMLElement) {
       input.focus();
@@ -143,13 +179,18 @@ export default function AdminDashboard() {
 
   // Support hash routing e.g. #membership, #gallery, #hospitals, #security, #website
   useEffect(() => {
-    const fromHash = window.location.hash.replace('#', '');
-    if (fromHash === 'gallery') {
-      setActiveKey('website');
-      setWebsiteSubTab('gallery');
-    } else if (itemByKey[fromHash]) {
-      setActiveKey(fromHash);
-    }
+    const syncFromHash = () => {
+      const fromHash = window.location.hash.replace('#', '');
+      if (fromHash === 'gallery') {
+        setActiveKey('website');
+        setWebsiteSubTab('gallery');
+      } else if (itemByKey[fromHash]) {
+        setActiveKey(fromHash);
+      }
+    };
+    syncFromHash();
+    window.addEventListener('hashchange', syncFromHash);
+    return () => window.removeEventListener('hashchange', syncFromHash);
   }, []);
 
   const selectSection = (key) => {
@@ -225,6 +266,7 @@ export default function AdminDashboard() {
               type="button"
               className="admin-rail-toggle"
               onClick={toggleRail}
+              aria-expanded={!railCollapsed}
               aria-label={railCollapsed ? 'Expand navigation rail' : 'Collapse navigation rail'}
               title={railCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             >
@@ -243,7 +285,7 @@ export default function AdminDashboard() {
                 <Search size={13} aria-hidden="true" />
                 <span>Quick jump…</span>
               </span>
-              <kbd>⌘K</kbd>
+              <kbd>Ctrl+K</kbd>
             </button>
           )}
 
@@ -334,7 +376,7 @@ export default function AdminDashboard() {
           </div>
 
           <div className="admin-topbar-actions">
-            <div className="admin-notification-wrap">
+            <div className="admin-notification-wrap" ref={notificationWrapRef}>
               <button
                 className="admin-icon-button admin-bell"
                 type="button"

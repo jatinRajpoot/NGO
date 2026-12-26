@@ -35,8 +35,10 @@ export default function EditorialGiveBand() {
               </button>
             ))}
           </div>
-          <Link className="em-obsidian-cta" href="/donate/" prefetch={false}>
-            Donate ₹{selected.toLocaleString('en-IN')} <ArrowUpRight size={15} aria-hidden="true" />
+          <Link className="em-obsidian-cta" href={`/donate/?amount=${selected}`} prefetch={false}>
+            <span>Donate</span>{' '}
+            <span>₹{selected.toLocaleString('en-IN')}</span>{' '}
+            <ArrowUpRight size={15} aria-hidden="true" />
           </Link>
         </div>
       </div>

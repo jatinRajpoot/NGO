@@ -191,7 +191,7 @@ export default function PortalHomeHero() {
 
               <div className="em-hero-controls-bar">
                 <span className="em-hero-slide-label em-mono">
-                  STORY {slideIndexLabel}
+                  <span>STORY</span> <span>{slideIndexLabel}</span>
                 </span>
                 <div className="em-hero-nav" role="group" aria-label="Banner slide controls">
                   <button

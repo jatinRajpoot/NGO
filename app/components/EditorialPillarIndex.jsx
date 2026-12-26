@@ -1,16 +1,43 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 
 export default function EditorialPillarIndex({ areas = [] }) {
   const [activeIndex, setActiveIndex] = useState(0);
+  const tabRefs = useRef([]);
   const safeAreas = Array.isArray(areas) ? areas : [];
   const active = safeAreas[activeIndex] || safeAreas[0];
 
+  const activateAndFocus = useCallback((nextIndex) => {
+    if (!safeAreas.length) return;
+    const wrapped = ((nextIndex % safeAreas.length) + safeAreas.length) % safeAreas.length;
+    setActiveIndex(wrapped);
+    tabRefs.current[wrapped]?.focus();
+  }, [safeAreas.length]);
+
+  const handleTabKeyDown = useCallback((event, index) => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
+      event.preventDefault();
+      activateAndFocus(index + 1);
+    } else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
+      event.preventDefault();
+      activateAndFocus(index - 1);
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      activateAndFocus(0);
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      activateAndFocus(safeAreas.length - 1);
+    }
+  }, [activateAndFocus, safeAreas.length]);
+
   if (!active) return null;
+
+  const activeTabId = `editorial-pillar-tab-${active.slug}`;
+  const panelId = 'editorial-pillar-panel';
 
   return (
     <section className="em-section em-editorial-section" aria-label="Foundation focus areas">
@@ -26,7 +53,12 @@ export default function EditorialPillarIndex({ areas = [] }) {
         </div>
 
         <div className="em-editorial-grid">
-          <div className="em-feature-col">
+          <div
+            id={panelId}
+            role="tabpanel"
+            aria-labelledby={activeTabId}
+            className="em-feature-col"
+          >
             <div className="em-feature-img">
               {safeAreas.map((area, index) => (
                 <Image
@@ -41,12 +73,14 @@ export default function EditorialPillarIndex({ areas = [] }) {
                 />
               ))}
               <span className="em-photo-cap em-mono">
-                PILLAR {active.number} — {active.slug.replace(/-/g, ' ').toUpperCase()}
+                <span>PILLAR</span> {active.number} — <span>{active.title}</span>
               </span>
             </div>
 
             <div className="em-feature-meta em-mono">
-              <span>PILLAR {active.number} · {active.subtitle}</span>
+              <span>
+                <span>PILLAR</span> {active.number} · <span>{active.subtitle}</span>
+              </span>
               <span>ARARIA DISTRICT</span>
             </div>
 
@@ -65,21 +99,33 @@ export default function EditorialPillarIndex({ areas = [] }) {
           <div className="em-index-col">
             <div className="em-index-head em-mono">
               <span>SELECT A PILLAR TO PREVIEW</span>
-              <span>0{safeAreas.length} PROGRAMMES</span>
+              <span>
+                {String(safeAreas.length).padStart(2, '0')} <span>PROGRAMMES</span>
+              </span>
             </div>
 
-            <div className="em-index-list" role="tablist" aria-label="Select a core focus pillar">
+            <div
+              className="em-index-list"
+              role="tablist"
+              aria-orientation="vertical"
+              aria-label="Select a core focus pillar"
+            >
               {safeAreas.map((area, index) => {
                 const isActive = index === activeIndex;
+                const tabId = `editorial-pillar-tab-${area.slug}`;
                 return (
                   <button
                     key={area.slug}
+                    ref={(el) => { tabRefs.current[index] = el; }}
+                    id={tabId}
                     type="button"
                     role="tab"
                     aria-selected={isActive}
+                    aria-controls={panelId}
+                    tabIndex={isActive ? 0 : -1}
                     className={`em-index-row${isActive ? ' is-active' : ''}`}
                     onClick={() => setActiveIndex(index)}
-                    onMouseEnter={() => setActiveIndex(index)}
+                    onKeyDown={(event) => handleTabKeyDown(event, index)}
                   >
                     <span className="em-row-num em-mono">{area.number}</span>
                     <span className="em-row-body">

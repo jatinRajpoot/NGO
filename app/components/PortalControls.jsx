@@ -85,6 +85,8 @@ function writeStorage(key, value) {
 }
 
 export function PortalAccessibilityControls() {
+  const pathname = usePathname() || '/';
+  const isAdminRoute = pathname === '/admin' || pathname.startsWith('/admin/');
   const [fontSize, setFontSize] = useState(defaultFontSize);
   const [highContrast, setHighContrast] = useState(false);
 
@@ -94,31 +96,44 @@ export function PortalAccessibilityControls() {
     const nextFont = fontSizes.includes(savedFont) ? savedFont : defaultFontSize;
     setFontSize(nextFont);
     setHighContrast(savedContrast);
+
+    if (isAdminRoute) {
+      document.body.classList.remove('high-contrast');
+      document.documentElement.style.removeProperty('--base-font-size');
+      return;
+    }
+
     if (nextFont !== defaultFontSize) {
       document.documentElement.style.setProperty('--base-font-size', `${nextFont}px`);
+    } else {
+      document.documentElement.style.removeProperty('--base-font-size');
     }
-    if (savedContrast) {
-      document.body.classList.add('high-contrast');
-    }
-  }, []);
+    document.body.classList.toggle('high-contrast', savedContrast);
+  }, [isAdminRoute]);
 
   function changeFont(delta) {
     const nextFont = Math.max(12, Math.min(16, fontSize + delta));
     setFontSize(nextFont);
-    document.documentElement.style.setProperty('--base-font-size', `${nextFont}px`);
+    if (!isAdminRoute) {
+      document.documentElement.style.setProperty('--base-font-size', `${nextFont}px`);
+    }
     writeStorage('gsdd-portal-font-size', String(nextFont));
   }
 
   function resetFont() {
     setFontSize(defaultFontSize);
-    document.documentElement.style.setProperty('--base-font-size', `${defaultFontSize}px`);
+    if (!isAdminRoute) {
+      document.documentElement.style.removeProperty('--base-font-size');
+    }
     writeStorage('gsdd-portal-font-size', String(defaultFontSize));
   }
 
   function toggleContrast() {
     const next = !highContrast;
     setHighContrast(next);
-    document.body.classList.toggle('high-contrast', next);
+    if (!isAdminRoute) {
+      document.body.classList.toggle('high-contrast', next);
+    }
     writeStorage('gsdd-portal-high-contrast', String(next));
   }
 

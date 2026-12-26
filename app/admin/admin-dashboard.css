@@ -7,7 +7,8 @@
    ============================================================================ */
 
 body:has(.admin-root) {
-  background: #F6F4EF;
+  background: #F6F4EF !important;
+  color: #161614 !important;
 }
 
 body:has(.admin-root) .portal-wrapper {
@@ -15,7 +16,18 @@ body:has(.admin-root) .portal-wrapper {
   max-width: none;
   margin: 0;
   overflow: clip;
-  background: #F6F4EF;
+  background: #F6F4EF !important;
+  color: #161614 !important;
+}
+
+body:has(.admin-root.adm-dark),
+body:has(.admin-root[data-admin-theme="dark"]),
+body:has(.admin-root[data-theme="dark"]),
+body:has(.admin-root.adm-dark) .portal-wrapper,
+body:has(.admin-root[data-admin-theme="dark"]) .portal-wrapper,
+body:has(.admin-root[data-theme="dark"]) .portal-wrapper {
+  background: #111110 !important;
+  color: #EAE6DE !important;
 }
 
 body:has(.admin-root) .site-header,
@@ -44,8 +56,8 @@ body:has(.admin-root) #main {
   --mc-ink: #161614;
   --mc-body: #2B2A26;
   --mc-nav: #46433D;
-  --mc-muted: #787368;
-  --mc-subtle: #8A8478;
+  --mc-muted: #5E5950;
+  --mc-subtle: #666158;
   --mc-forest: #135139;
   --mc-forest-hover: #0E3D2A;
   --mc-forest-soft: #ECFDF5;
@@ -57,8 +69,8 @@ body:has(.admin-root) #main {
   --mc-mono: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --admin-ink: #161614;
-  --admin-muted: #787368;
-  --admin-light-muted: #8A8478;
+  --admin-muted: #5E5950;
+  --admin-light-muted: #666158;
   --admin-blue: #135139;
   --admin-blue-dark: #0E3D2A;
   --admin-line: #E5E0D6;
@@ -80,11 +92,18 @@ body:has(.admin-root) #main {
   grid-template-columns: 72px minmax(0, 1fr);
 }
 
+.admin-root.admin-software-standalone {
+  display: block;
+}
+
 .admin-root * { box-sizing: border-box; }
 .admin-root button, .admin-root input, .admin-root select, .admin-root textarea { font: inherit; }
 .admin-root button, .admin-root a { -webkit-tap-highlight-color: transparent; }
 :where(.admin-root button) { color: inherit; }
 .admin-root :focus-visible { outline: 2px solid var(--mc-forest); outline-offset: 2px; }
+.admin-root.adm-dark :focus-visible,
+.admin-root[data-admin-theme="dark"] :focus-visible,
+.admin-root[data-theme="dark"] :focus-visible { outline: 2px solid #7CC5A2; outline-offset: 2px; }
 
 /* ---------------------------------------------------- */
 /* MERCURY CALM COLLAPSIBLE STONE RAIL                  */

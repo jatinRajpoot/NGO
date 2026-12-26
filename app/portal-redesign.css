@@ -21,8 +21,8 @@
   --em-line-strong: #C5BBA8;
   --em-ink: #141413;
   --em-body: #3E3C37;
-  --em-muted: #6B665C;
-  --em-subtle: #787268;
+  --em-muted: #5F5A51;
+  --em-subtle: #615C53;
   --em-obsidian: #141413;
   --em-obsidian-2: #1C1B19;
   --em-obsidian-line: rgba(243, 239, 231, 0.14);
@@ -59,8 +59,8 @@
   --gp-border-strong: #C5BBA8;
   --gp-ink: #141413;
   --gp-text: #3E3C37;
-  --gp-muted: #6B665C;
-  --gp-subtle: #787268;
+  --gp-muted: #5F5A51;
+  --gp-subtle: #615C53;
   --gp-shadow-sm: none;
   --gp-shadow-card: 0 1px 2px rgba(20, 20, 19, 0.03);
   --gp-shadow-hover: 0 8px 24px rgba(20, 20, 19, 0.06);
@@ -101,8 +101,8 @@
   --editorial-border: #D8D0C2;
   --editorial-border-strong: #C5BBA8;
   --editorial-ink: #141413;
-  --editorial-muted: #6B665C;
-  --editorial-subtle: #787268;
+  --editorial-muted: #5F5A51;
+  --editorial-subtle: #615C53;
   --editorial-forest: #135139;
   --editorial-forest-hover: #0E3D2A;
   --editorial-sage: #E8F0EB;
@@ -138,16 +138,52 @@ body:not(:has(.admin-root)):not(:has(.admin-login-root)) h4 {
 
 /* Graceful Devanagari line-height and weight when switched to Hindi */
 html[lang="hi"] body:not(:has(.admin-root)):not(:has(.admin-login-root)) h1,
-html[lang="hi"] body:not(:has(.admin-root)):not(:has(.admin-login-root)) h2 {
+html[lang="hi"] body:not(:has(.admin-root)):not(:has(.admin-login-root)) h2,
+html[lang="hi"] body:not(:has(.admin-root)):not(:has(.admin-login-root)) .em-feature-title,
+html[lang="hi"] body:not(:has(.admin-root)):not(:has(.admin-login-root)) .em-row-name,
+html[lang="hi"] body:not(:has(.admin-root)):not(:has(.admin-login-root)) .em-service-cell strong,
+html[lang="hi"] body:not(:has(.admin-root)):not(:has(.admin-login-root)) .em-leadership-card h3,
+html[lang="hi"] body:not(:has(.admin-root)):not(:has(.admin-login-root)) .em-office-title,
+html[lang="hi"] body:not(:has(.admin-root)):not(:has(.admin-login-root)) .em-location-obsidian h3,
+html[lang="hi"] body:not(:has(.admin-root)):not(:has(.admin-login-root)) .em-metric strong {
   font-family: var(--font-devanagari), var(--em-serif) !important;
   font-weight: 700 !important;
-  line-height: 1.24 !important;
+  line-height: 1.28 !important;
   letter-spacing: 0 !important;
+  font-style: normal !important;
+}
+
+html[lang="hi"] body:not(:has(.admin-root)):not(:has(.admin-login-root)) .em-headline em,
+html[lang="hi"] body:not(:has(.admin-root)):not(:has(.admin-login-root)) .em-obsidian-band h2 em,
+html[lang="hi"] body:not(:has(.admin-root)):not(:has(.admin-login-root)) .em-index-row.is-active .em-row-name {
+  font-style: normal !important;
 }
 
 body:not(:has(.admin-root)):not(:has(.admin-login-root)) :focus-visible {
   outline: 2px solid var(--gp-green) !important;
   outline-offset: 2px !important;
+}
+
+/* High-visibility mint focus rings on obsidian/dark public surfaces (12.15:1 on #141413) */
+body:not(:has(.admin-root)):not(:has(.admin-login-root)) .em-obsidian-band :focus-visible,
+body:not(:has(.admin-root)):not(:has(.admin-login-root)) .em-location-obsidian :focus-visible,
+body:not(:has(.admin-root)):not(:has(.admin-login-root)) .site-footer.redesigned-site-footer :focus-visible,
+body:not(:has(.admin-root)):not(:has(.admin-login-root)) .vision-pillar-panel :focus-visible,
+body:not(:has(.admin-root)):not(:has(.admin-login-root)) .governance-docs-section :focus-visible,
+body:not(:has(.admin-root)):not(:has(.admin-login-root)) .purpose-section :focus-visible,
+body:not(:has(.admin-root)):not(:has(.admin-login-root)) .home-last-cta :focus-visible,
+body:not(:has(.admin-root)):not(:has(.admin-login-root)) .partnership-section :focus-visible,
+body:not(:has(.admin-root)):not(:has(.admin-login-root)) .member-sidebar :focus-visible,
+body:not(:has(.admin-root)):not(:has(.admin-login-root)) .donor-sidebar :focus-visible {
+  outline: 2px solid #9EE0BC !important;
+  outline-offset: 2px !important;
+}
+
+body:not(:has(.admin-root)):not(:has(.admin-login-root)) .em-btn-forest:focus-visible,
+body:not(:has(.admin-root)):not(:has(.admin-login-root)) .button-blue:focus-visible,
+body:not(:has(.admin-root)):not(:has(.admin-login-root)) .button-donate:focus-visible,
+body:not(:has(.admin-root)):not(:has(.admin-login-root)) .gp-quick-cta:focus-visible {
+  outline-offset: 3px !important;
 }
 
 body:not(:has(.admin-root)):not(:has(.admin-login-root)) ::selection {
@@ -255,7 +291,7 @@ body:not(:has(.admin-root)):not(:has(.admin-login-root)) ::selection {
   border-radius: 999px;
   border: 0;
   background: transparent;
-  color: var(--em-muted);
+  color: var(--em-body);
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
@@ -697,7 +733,7 @@ body:not(:has(.admin-root)):not(:has(.admin-login-root)) ::selection {
   background: transparent !important;
   border-radius: 0 !important;
   box-shadow: none !important;
-  font-size: 13px !important;
+  font-size: 1rem !important;
   font-weight: 500 !important;
   letter-spacing: -0.005em !important;
   text-decoration: none;
@@ -937,7 +973,7 @@ body:not(:has(.admin-root)):not(:has(.admin-login-root)) ::selection {
 
 .em-lead-text {
   margin: 0 0 26px;
-  font-size: clamp(14.5px, 1.25vw, 16.5px);
+  font-size: clamp(1.115rem, 1.25vw, 1.269rem);
   line-height: 1.72;
   color: var(--em-body);
   max-width: 46ch;
@@ -1091,22 +1127,38 @@ body:not(:has(.admin-root)):not(:has(.admin-login-root)) ::selection {
 .em-hero-dots {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding-inline: 4px;
+  gap: 2px;
+  padding-inline: 2px;
 }
 
 .em-hero-dots button {
-  width: 7px;
-  height: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  min-height: 24px;
   padding: 0;
   border: 0;
   border-radius: 999px;
-  background: #C6BEB0;
+  background: transparent;
   cursor: pointer;
+}
+
+.em-hero-dots button::after {
+  content: "";
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #A9A192;
   transition: width 0.2s ease, background-color 0.2s ease;
 }
 
 .em-hero-dots button.is-active {
+  min-width: 30px;
+}
+
+.em-hero-dots button.is-active::after {
   width: 22px;
   background: var(--gp-green);
 }
@@ -1239,7 +1291,7 @@ a.gp-helpline-item:hover {
 .em-section-desc {
   margin: 10px 0 0;
   max-width: 60ch;
-  font-size: 14.5px;
+  font-size: 1.115rem;
   color: var(--em-muted);
   line-height: 1.65;
 }
@@ -1323,7 +1375,7 @@ a.gp-helpline-item:hover {
 
 .em-feature-desc {
   margin: 0 0 16px;
-  font-size: 14px;
+  font-size: 1.077rem;
   line-height: 1.68;
   color: var(--em-body);
 }
@@ -1427,7 +1479,7 @@ a.gp-helpline-item:hover {
 }
 
 .em-row-sub {
-  font-size: 12px;
+  font-size: 0.923rem;
   color: var(--em-muted);
   line-height: 1.4;
 }
@@ -1586,7 +1638,7 @@ a.gp-helpline-item:hover {
 }
 
 .gp-notice-title {
-  font-size: 14px;
+  font-size: 1.077rem;
   font-weight: 500;
   color: var(--em-ink);
   line-height: 1.45;
@@ -1676,7 +1728,7 @@ a.gp-helpline-item:hover {
   border: 1px solid var(--em-line);
   background: #FFFFFF;
   color: var(--em-ink);
-  font-size: 13px;
+  font-size: 1rem;
   font-weight: 600;
   text-decoration: none;
   transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
@@ -1841,7 +1893,7 @@ a.gp-helpline-item:hover {
 }
 
 .gp-timeline-link {
-  font-size: 13.5px;
+  font-size: 1.038rem;
   font-weight: 600;
   color: var(--em-ink);
   text-decoration: none;
@@ -1927,7 +1979,7 @@ a.gp-helpline-item:hover {
 }
 
 .gp-service-card span.gp-service-desc {
-  font-size: 13px;
+  font-size: 1rem;
   color: var(--em-muted);
   line-height: 1.58;
   flex: 1;
@@ -1986,7 +2038,7 @@ a.gp-helpline-item:hover {
 
 .em-about-copy p {
   margin: 0;
-  font-size: 14px;
+  font-size: 1.077rem;
   line-height: 1.72;
   color: var(--em-body);
 }
@@ -2277,7 +2329,7 @@ a.gp-helpline-item:hover {
   align-items: flex-start;
   gap: 8px;
   font-style: normal;
-  font-size: 14px;
+  font-size: 1.077rem;
   line-height: 1.7;
   color: var(--em-body);
 }
@@ -2309,7 +2361,7 @@ a.gp-helpline-item:hover {
 
 .em-office-hours-time {
   margin: 0;
-  font-size: 14px;
+  font-size: 1.077rem;
   color: var(--em-body);
 }
 
@@ -2347,7 +2399,7 @@ a.gp-helpline-item:hover {
 
 .em-location-obsidian p {
   margin: 0;
-  font-size: 14px;
+  font-size: 1.077rem;
   line-height: 1.68;
   color: #C7C2B7;
 }
@@ -2510,7 +2562,7 @@ a.gp-helpline-item:hover {
 
 .page-hero-description {
   color: var(--em-body) !important;
-  font-size: 15px !important;
+  font-size: 1.154rem !important;
   line-height: 1.7 !important;
 }
 
@@ -2627,8 +2679,8 @@ body:not(:has(.admin-root)):not(:has(.admin-login-root)) .donation-steps-grid ar
   color: var(--gp-green) !important;
 }
 
-.eyebrow,
-.home-eyebrow {
+body:not(:has(.admin-root)):not(:has(.admin-login-root)) .eyebrow,
+body:not(:has(.admin-root)):not(:has(.admin-login-root)) .home-eyebrow {
   background: transparent !important;
   border: 0 !important;
   color: var(--gp-green) !important;
@@ -2640,86 +2692,86 @@ body:not(:has(.admin-root)):not(:has(.admin-login-root)) .donation-steps-grid ar
   letter-spacing: 0.12em !important;
 }
 
-.eyebrow > span,
-.home-eyebrow > span {
+body:not(:has(.admin-root)):not(:has(.admin-login-root)) .eyebrow > span,
+body:not(:has(.admin-root)):not(:has(.admin-login-root)) .home-eyebrow > span {
   display: none !important;
 }
 
-.eyebrow-light {
+body:not(:has(.admin-root)):not(:has(.admin-login-root)) .eyebrow-light {
   color: #9EE0BC !important;
 }
 
-.button-blue,
-.button-donate {
+body:not(:has(.admin-root)):not(:has(.admin-login-root)) .button-blue,
+body:not(:has(.admin-root)):not(:has(.admin-login-root)) .button-donate {
   background: var(--gp-green) !important;
   border-color: var(--gp-green) !important;
   color: #FFFFFF !important;
   border-radius: 999px !important;
 }
 
-.button-blue:hover,
-.button-donate:hover {
+body:not(:has(.admin-root)):not(:has(.admin-login-root)) .button-blue:hover,
+body:not(:has(.admin-root)):not(:has(.admin-login-root)) .button-donate:hover {
   background: var(--gp-green-hover) !important;
   border-color: var(--gp-green-hover) !important;
   color: #FFFFFF !important;
 }
 
-.button-outline-blue {
+body:not(:has(.admin-root)):not(:has(.admin-login-root)) .button-outline-blue {
   background: transparent !important;
   border-color: var(--em-ink) !important;
   color: var(--em-ink) !important;
   border-radius: 999px !important;
 }
 
-.button-outline-blue:hover {
+body:not(:has(.admin-root)):not(:has(.admin-login-root)) .button-outline-blue:hover {
   background: var(--em-ink) !important;
   border-color: var(--em-ink) !important;
   color: var(--em-ivory) !important;
 }
 
-.text-link,
-.home-text-link {
+body:not(:has(.admin-root)):not(:has(.admin-login-root)) .text-link,
+body:not(:has(.admin-root)):not(:has(.admin-login-root)) .home-text-link {
   color: var(--gp-green) !important;
 }
 
-.text-link:hover,
-.home-text-link:hover {
+body:not(:has(.admin-root)):not(:has(.admin-login-root)) .text-link:hover,
+body:not(:has(.admin-root)):not(:has(.admin-login-root)) .home-text-link:hover {
   color: var(--gp-green-hover) !important;
 }
 
 /* Archival Paper Surface Cards Across Inner Pages */
-.card-surface,
-.foundation-details-card,
-.social-media-bar,
-.contact-form,
-.verification-panel,
-.project-detail-facts,
-.policy-content,
-.empty-state,
-.team-profile,
-.team-card-expanded,
-.leader-card,
-.aim-card,
-.core-card,
-.project-card,
-.credential-card,
-.post-feed-card,
-.membership-tier-card,
-.donation-card,
-.member-auth-card,
-.donor-auth-card,
-.member-dashboard-card,
-.member-stat-card,
-.form-panel {
+body:not(:has(.admin-root)):not(:has(.admin-login-root)) :is(
+  .card-surface,
+  .foundation-details-card,
+  .social-media-bar,
+  .contact-form,
+  .verification-panel,
+  .project-detail-facts,
+  .policy-content,
+  .empty-state,
+  .team-profile,
+  .team-card-expanded,
+  .leader-card,
+  .aim-card,
+  .core-card,
+  .project-card,
+  .credential-card,
+  .post-feed-card,
+  .membership-tier-card,
+  .donation-card,
+  .member-auth-card,
+  .donor-auth-card,
+  .member-dashboard-card,
+  .member-stat-card,
+  .form-panel
+) {
   background: var(--em-paper) !important;
   border: 1px solid var(--em-line) !important;
   border-radius: 6px !important;
   box-shadow: none !important;
 }
 
-.donation-card,
-.member-auth-card,
-.donor-auth-card {
+body:not(:has(.admin-root)):not(:has(.admin-login-root)) :is(.donation-card, .member-auth-card, .donor-auth-card) {
   background: #FFFFFF !important;
 }
 
@@ -2840,53 +2892,66 @@ body:not(:has(.admin-root)):not(:has(.admin-login-root)) .donation-steps-grid ar
 }
 
 /* Filter Tabs, Chips, Inputs, Pagination Across All Directories */
-.about-tab-btn,
-.team-tab-btn,
-.posts-filter-btn,
-.dir-chip,
-.subtab-btn,
-.pm-tab,
-.membership-view-tabs .tab-btn,
-.gallery-filters button {
+body:not(:has(.admin-root)):not(:has(.admin-login-root)) :is(
+  .about-tab-btn,
+  .team-tab-btn,
+  .posts-filter-btn,
+  .dir-chip,
+  .subtab-btn,
+  .pm-tab,
+  .membership-view-tabs .tab-btn,
+  .gallery-filters button
+) {
   border-radius: 999px !important;
   border: 1px solid var(--em-line-strong) !important;
   background: var(--em-paper) !important;
   color: var(--em-ink) !important;
 }
 
-.about-tab-btn:hover,
-.team-tab-btn:hover,
-.posts-filter-btn:hover,
-.dir-chip:hover,
-.subtab-btn:hover,
-.pm-tab:hover,
-.membership-view-tabs .tab-btn:hover,
-.gallery-filters button:hover {
+body:not(:has(.admin-root)):not(:has(.admin-login-root)) :is(
+  .about-tab-btn:hover,
+  .team-tab-btn:hover,
+  .posts-filter-btn:hover,
+  .dir-chip:hover,
+  .subtab-btn:hover,
+  .pm-tab:hover,
+  .membership-view-tabs .tab-btn:hover,
+  .gallery-filters button:hover
+) {
   background: var(--gp-green-soft) !important;
   border-color: var(--gp-green) !important;
   color: var(--gp-green) !important;
 }
 
-.about-tab-btn.active,
-.team-tab-btn.active,
-.posts-filter-btn.is-active,
-.dir-chip.is-active,
-.subtab-btn.active,
-.pm-tab.active,
-.membership-view-tabs .tab-btn.active,
-.gallery-filters button.is-active,
-.gallery-pagination-page.is-active {
+body:not(:has(.admin-root)):not(:has(.admin-login-root)) :is(
+  .about-tab-btn.active,
+  .team-tab-btn.active,
+  .posts-filter-btn.is-active,
+  .dir-chip.is-active,
+  .subtab-btn.active,
+  .pm-tab.active,
+  .membership-view-tabs .tab-btn.active,
+  .gallery-filters button.is-active,
+  .gallery-pagination-page.is-active
+) {
   background: var(--em-ink) !important;
   border-color: var(--em-ink) !important;
   color: var(--em-ivory) !important;
 }
 
-body:not(:has(.admin-root)):not(:has(.admin-login-root)) input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
-body:not(:has(.admin-root)):not(:has(.admin-login-root)) select,
-body:not(:has(.admin-root)):not(:has(.admin-login-root)) textarea {
-  border-radius: 5px !important;
+:where(body:not(:has(.admin-root)):not(:has(.admin-login-root)) input:not([type="checkbox"]):not([type="radio"]):not([type="file"])),
+:where(body:not(:has(.admin-root)):not(:has(.admin-login-root)) select),
+:where(body:not(:has(.admin-root)):not(:has(.admin-login-root)) textarea) {
+  border-radius: 5px;
   border-color: var(--em-line-strong);
   background: #FFFFFF;
+}
+
+body:not(:has(.admin-root)):not(:has(.admin-login-root)) .gp-inline-search-form input,
+body:not(:has(.admin-root)):not(:has(.admin-login-root)) .donation-custom-tile input {
+  background: transparent;
+  border: 0 !important;
+  border-radius: 0 !important;
 }
 
 body:not(:has(.admin-root)):not(:has(.admin-login-root)) input:focus,
@@ -3047,37 +3112,221 @@ body:not(:has(.admin-root)):not(:has(.admin-login-root)) textarea:focus {
 }
 
 /* ============================================================================
-   5. HIGH CONTRAST ACCESSIBILITY OVERRIDES
+   5. HIGH CONTRAST ACCESSIBILITY OVERRIDES (PUBLIC ONLY)
    ============================================================================ */
 body.high-contrast:not(:has(.admin-root)):not(:has(.admin-login-root)),
-body.high-contrast:not(:has(.admin-root)):not(:has(.admin-login-root)) .gp-site-header,
-body.high-contrast:not(:has(.admin-root)):not(:has(.admin-login-root)) .gp-utility-bar,
-body.high-contrast:not(:has(.admin-root)):not(:has(.admin-login-root)) .gp-brand-bar,
-body.high-contrast:not(:has(.admin-root)):not(:has(.admin-login-root)) .gp-nav-bar,
-body.high-contrast:not(:has(.admin-root)):not(:has(.admin-login-root)) .gp-helpline-bar,
-body.high-contrast:not(:has(.admin-root)):not(:has(.admin-login-root)) .gp-home,
-body.high-contrast:not(:has(.admin-root)):not(:has(.admin-login-root)) .em-hero,
-body.high-contrast:not(:has(.admin-root)):not(:has(.admin-login-root)) .em-metrics-band,
-body.high-contrast:not(:has(.admin-root)):not(:has(.admin-login-root)) .em-section,
-body.high-contrast:not(:has(.admin-root)):not(:has(.admin-login-root)) .em-section-paper,
-body.high-contrast:not(:has(.admin-root)):not(:has(.admin-login-root)) .em-obsidian-band,
-body.high-contrast:not(:has(.admin-root)):not(:has(.admin-login-root)) .gp-card,
-body.high-contrast:not(:has(.admin-root)):not(:has(.admin-login-root)) .gp-notice-row,
-body.high-contrast:not(:has(.admin-root)):not(:has(.admin-login-root)) .gp-quick-tile,
-body.high-contrast:not(:has(.admin-root)):not(:has(.admin-login-root)) .em-service-cell,
-body.high-contrast:not(:has(.admin-root)):not(:has(.admin-login-root)) .em-about-copy,
-body.high-contrast:not(:has(.admin-root)):not(:has(.admin-login-root)) .em-leadership-card {
+body.high-contrast:not(:has(.admin-root)):not(:has(.admin-login-root)) .portal-wrapper,
+body.high-contrast:not(:has(.admin-root)):not(:has(.admin-login-root)) :is(
+  .gp-site-header,
+  .gp-utility-bar,
+  .gp-brand-bar,
+  .gp-nav-bar,
+  .gp-helpline-bar,
+  .gp-home,
+  .em-hero,
+  .em-metrics-band,
+  .em-section,
+  .em-section-paper,
+  .em-obsidian-band,
+  .em-location-obsidian,
+  .gp-card,
+  .gp-notice-row,
+  .gp-quick-tile,
+  .gp-gallery-card,
+  .em-service-cell,
+  .em-about-copy,
+  .em-leadership-card,
+  .em-index-row,
+  .em-pillar-chips span,
+  .gp-location-pills span,
+  .page-hero,
+  .page-hero-stats,
+  .page-hero-proof li,
+  .section-pad,
+  .donate-trust-band,
+  .donation-steps-section,
+  .donation-steps-grid article,
+  .foundation-details-section,
+  .foundation-details-card,
+  .detail-item,
+  .card-surface,
+  .card-surface [style*="background"],
+  [role="tablist"] > button,
+  .donation-card,
+  .donation-amounts-grid button,
+  .donation-custom-tile,
+  .donation-payment-modes button,
+  .donation-modal-window,
+  .donation-modal-header,
+  .upi-qr-card,
+  .bank-details-box,
+  .donate-checkout-section [style*="background"],
+  .social-media-bar,
+  .site-footer.redesigned-site-footer,
+  .redesigned-site-footer .redesign-footer-contact,
+  .redesigned-site-footer .redesign-footer-bottom,
+  .gp-inline-search-form,
+  .gp-inline-search-results,
+  .gp-site-header .gp-nav-bar .nav-dropdown-menu,
+  .gp-brand-actions .portal-login-options,
+  .gp-utility-bar .site-language-toggle,
+  .gp-calendar-switcher,
+  .gp-notice-badge,
+  .gp-service-icon,
+  .gp-leader-avatar
+) {
   background: #000000 !important;
+  background-image: none !important;
   color: #FFFF00 !important;
   border-color: #FFFF00 !important;
 }
 
-body.high-contrast:not(:has(.admin-root)):not(:has(.admin-login-root)) .gp-site-header a,
-body.high-contrast:not(:has(.admin-root)):not(:has(.admin-login-root)) .gp-notice-title,
-body.high-contrast:not(:has(.admin-root)):not(:has(.admin-login-root)) .gp-quick-tile,
-body.high-contrast:not(:has(.admin-root)):not(:has(.admin-login-root)) .gp-timeline-link,
-body.high-contrast:not(:has(.admin-root)):not(:has(.admin-login-root)) .em-row-name,
-body.high-contrast:not(:has(.admin-root)):not(:has(.admin-login-root)) .em-headline,
-body.high-contrast:not(:has(.admin-root)):not(:has(.admin-login-root)) .em-headline em {
+body.high-contrast:not(:has(.admin-root)):not(:has(.admin-login-root)) :is(
+  h1, h2, h3, h4, p, span, small, strong, li, address,
+  .em-headline,
+  .em-section-head h2,
+  .em-feature-title,
+  .em-feature-desc,
+  .em-lead-text,
+  .em-section-desc,
+  .em-kicker,
+  .em-mono-kicker,
+  .em-slide-eyebrow,
+  .em-coord,
+  .em-metric strong,
+  .em-metric span,
+  .em-row-num,
+  .em-row-sub,
+  .em-service-cell strong,
+  .gp-service-desc,
+  .gp-card-head h2,
+  .gp-calendar-head h2,
+  .gp-notice-count,
+  .gp-timeline-date,
+  .gp-timeline-meta,
+  .em-about-copy h2,
+  .em-about-copy p,
+  .em-leadership-card h3,
+  .gp-leader-row strong,
+  .gp-leader-row small,
+  .em-gallery-cap-text strong,
+  .em-gallery-cap-text small,
+  .em-office-title,
+  .em-office-address,
+  .em-office-hours-label,
+  .em-office-hours-time,
+  .em-office-hours-note,
+  .em-obsidian-kicker,
+  .em-obsidian-band h2,
+  .em-obsidian-ledger,
+  .em-location-obsidian h3,
+  .em-location-obsidian p,
+  .page-hero-copy .eyebrow,
+  .page-hero-copy h1,
+  .page-hero-description,
+  .page-hero-stats strong,
+  .page-hero-stats span,
+  .foundation-details-header h2,
+  .detail-item .label,
+  .detail-item .value,
+  .gp-site-header .brand-wordmark,
+  .gp-site-header .brand-copy small,
+  .redesigned-site-footer .redesign-footer-contact strong,
+  .redesigned-site-footer .redesign-footer-contact small,
+  .redesigned-site-footer .redesign-footer-links h2,
+  .redesigned-site-footer .redesign-footer-follow h2,
+  .redesigned-site-footer .footer-brand strong,
+  .redesigned-site-footer .footer-brand small,
+  .redesigned-site-footer .redesign-footer-about p,
+  .redesigned-site-footer .redesign-footer-bottom
+) {
+  color: #FFFF00 !important;
+}
+
+body.high-contrast:not(:has(.admin-root)):not(:has(.admin-login-root)) :is(
+  a,
+  .gp-site-header a,
+  .gp-site-header .brand-wordmark span,
+  .gp-site-header .gp-nav-bar .desktop-nav .nav-link,
+  .gp-site-header .gp-nav-bar .desktop-nav .nav-link[aria-current="page"],
+  .gp-notice-title,
+  .gp-quick-tile,
+  .gp-timeline-link,
+  .em-row-name,
+  .em-index-row.is-active .em-row-name,
+  .em-headline em,
+  .em-obsidian-band h2 em,
+  .em-link-arrow,
+  .em-inline-explore,
+  .gp-card-view-all,
+  .gp-service-more,
+  .text-link,
+  .home-text-link,
+  .redesigned-site-footer .redesign-footer-links a,
+  .redesigned-site-footer .redesign-footer-contact a,
+  .redesigned-site-footer .redesign-footer-bottom a
+) {
   color: #00FFFF !important;
+}
+
+body.high-contrast:not(:has(.admin-root)):not(:has(.admin-login-root)) :is(
+  .em-btn-forest,
+  .em-btn-line,
+  .em-obsidian-cta,
+  .em-obsidian-map-btn,
+  .em-amt-pill,
+  .gp-quick-cta,
+  .gp-page-btn,
+  .em-hero-arrow,
+  .copy-pill,
+  .gp-site-header .button-donate.header-donate,
+  .button-blue,
+  .button-donate,
+  .button-outline-blue,
+  .gp-brand-actions .portal-login-menu > summary.nav-link,
+  .gp-inline-search-form button[type="submit"],
+  .redesigned-site-footer .redesign-footer-join,
+  .redesigned-site-footer .footer-socials a,
+  .gp-utility-bar .site-language-toggle button
+) {
+  background: #111111 !important;
+  color: #00FFFF !important;
+  border: 1.5px solid #FFFF00 !important;
+}
+
+body.high-contrast:not(:has(.admin-root)):not(:has(.admin-login-root)) :is(
+  .em-amt-pill.is-active,
+  .gp-page-btn.is-active,
+  .gp-utility-bar .site-language-toggle button[aria-pressed="true"],
+  .gp-a11y-inline .portal-accessibility button[aria-pressed="true"],
+  [role="tablist"]:not(.em-index-list) > [role="tab"][aria-selected="true"],
+  .card-surface button[aria-pressed="true"],
+  .donation-amounts-grid button.is-selected,
+  .donation-payment-modes button.is-selected
+) {
+  background: #FFFF00 !important;
+  color: #000000 !important;
+  border-color: #FFFF00 !important;
+}
+
+body.high-contrast:not(:has(.admin-root)):not(:has(.admin-login-root)) :is(
+  [role="tablist"]:not(.em-index-list) > [role="tab"][aria-selected="true"],
+  .card-surface button[aria-pressed="true"],
+  .donation-amounts-grid button.is-selected,
+  .donation-payment-modes button.is-selected
+) :is(span, strong) {
+  color: #000000 !important;
+}
+
+body.high-contrast:not(:has(.admin-root)):not(:has(.admin-login-root)) .em-hero-dots button::after {
+  background: #FFFF00 !important;
+}
+
+body.high-contrast:not(:has(.admin-root)):not(:has(.admin-login-root)) .em-hero-dots button.is-active::after {
+  background: #00FFFF !important;
+}
+
+body.high-contrast:not(:has(.admin-root)):not(:has(.admin-login-root)) :focus-visible {
+  outline: 3px solid #FFFF00 !important;
+  outline-offset: 2px !important;
 }

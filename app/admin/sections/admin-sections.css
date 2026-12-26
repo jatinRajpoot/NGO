@@ -33,7 +33,7 @@
 
 .adm-sec-title-wrap p {
   margin: 0;
-  color: #787368;
+  color: #5E5950;
   font-size: 12.5px;
   line-height: 1.5;
 }
@@ -96,7 +96,7 @@
 .adm-stat-label {
   font-size: 11.5px;
   font-weight: 600;
-  color: #787368;
+  color: #5E5950;
   margin-top: 2px;
 }
 
@@ -117,7 +117,7 @@
   padding: 8px 14px;
   font-size: 12.5px;
   font-weight: 600;
-  color: #787368;
+  color: #5E5950;
   background: transparent;
   border: 0;
   border-bottom: 2px solid transparent;
@@ -266,7 +266,7 @@
   font-family: var(--font-mono), ui-monospace, monospace;
   font-size: 10px;
   font-weight: 600;
-  color: #8A8478;
+  color: #666158;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   background: #FAF9F6;
@@ -808,7 +808,176 @@ textarea.adm-form-control {
   font-family: var(--font-mono), monospace;
   font-size: 0.82rem;
 }
-.admin-root .healthcare-subtext { color: #787368; font-size: 12px; }
+.admin-root .healthcare-subtext { color: #5E5950; font-size: 12px; }
+
+/* Admin Profile Section (Mercury Calm Light + Dark Compatible) */
+.adm-profile-subtabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid #E5E0D6;
+  padding-bottom: 12px;
+}
+
+.adm-profile-layout {
+  display: grid;
+  grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+  gap: 20px;
+}
+
+@media (max-width: 900px) {
+  .adm-profile-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.adm-profile-avatar-card,
+.adm-profile-details-card {
+  padding: 26px;
+}
+
+.adm-profile-avatar-card {
+  text-align: center;
+}
+
+.adm-profile-avatar-circle {
+  width: 92px;
+  height: 92px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  background: #135139;
+  color: #F6F4EF;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display), 'Plus Jakarta Sans', sans-serif;
+  font-size: 30px;
+  font-weight: 800;
+  overflow: hidden;
+  border: 3px solid #EFECE5;
+}
+
+.adm-profile-display-name {
+  margin: 0 0 6px;
+  font-size: 17px;
+  font-weight: 700;
+  color: #161614;
+}
+
+.adm-profile-meta-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12px;
+  color: #5E5950;
+  text-align: left;
+  background: #FAF8F4;
+  border: 1px solid #EFECE5;
+  padding: 14px;
+  border-radius: 10px;
+}
+
+.adm-profile-meta-box strong,
+.adm-profile-meta-val {
+  color: #161614;
+}
+
+.adm-profile-status-active {
+  color: #047857 !important;
+}
+
+.adm-profile-meta-accent {
+  color: #135139;
+  font-weight: 600;
+}
+
+.adm-profile-details-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #EFECE5;
+  padding-bottom: 12px;
+  margin-bottom: 18px;
+}
+
+.adm-profile-details-head h3 {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 700;
+  color: #161614;
+}
+
+.adm-profile-details-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 18px;
+  font-size: 13px;
+}
+
+.adm-profile-field-label {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 10.5px;
+  color: #666158;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  display: block;
+  margin-bottom: 3px;
+}
+
+.adm-profile-field-val {
+  color: #161614;
+}
+
+.adm-profile-field-mono {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  color: #135139;
+}
+
+.adm-profile-field-address {
+  color: #2B2A26;
+}
+
+.adm-profile-details-foot {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid #EFECE5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.adm-profile-session-note {
+  font-size: 12px;
+  color: #5E5950;
+}
+
+.adm-profile-access-card {
+  padding: 26px;
+  max-width: 720px;
+}
+
+.adm-profile-access-heading {
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #161614;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.adm-profile-access-heading svg {
+  color: #135139;
+}
+
+.adm-profile-access-copy {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: #5E5950;
+  line-height: 1.6;
+}
 
 /* ============================================================================
    MERCURY CALM OVERVIEW COMPONENTS (Verdict Card, KPIs, Ramp Action Queue)
@@ -834,7 +1003,7 @@ textarea.adm-form-control {
 .mc-verdict-label {
   font-size: 11.5px;
   font-weight: 600;
-  color: #787368;
+  color: #5E5950;
   margin-bottom: 5px;
 }
 
@@ -864,7 +1033,7 @@ textarea.adm-form-control {
 }
 
 .mc-verdict-delta span {
-  color: #787368;
+  color: #5E5950;
   font-weight: 500;
 }
 
@@ -909,7 +1078,7 @@ textarea.adm-form-control {
 .mc-spark-bar span {
   font-family: var(--font-mono), monospace;
   font-size: 9.5px;
-  color: #8A8478;
+  color: #666158;
   text-transform: uppercase;
 }
 
@@ -920,7 +1089,7 @@ textarea.adm-form-control {
   justify-content: center;
   gap: 8px;
   font-size: 12px;
-  color: #787368;
+  color: #5E5950;
 }
 
 /* Primary 3-Card Row */
@@ -961,7 +1130,7 @@ textarea.adm-form-control {
 .mc-kpi-top small {
   font-size: 11px;
   font-weight: 600;
-  color: #787368;
+  color: #5E5950;
 }
 
 .mc-kpi-ico {
@@ -982,7 +1151,7 @@ textarea.adm-form-control {
 
 .mc-kpi-sub {
   font-size: 11px;
-  color: #6B665C;
+  color: #5E5950;
 }
 
 /* Secondary 4-Card Operations Strip */
@@ -1015,7 +1184,7 @@ textarea.adm-form-control {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: #787368;
+  color: #5E5950;
   margin-bottom: 5px;
 }
 
@@ -1035,7 +1204,7 @@ textarea.adm-form-control {
 
 .mc-kpi-mini > span:last-child {
   font-size: 10.5px;
-  color: #787368;
+  color: #5E5950;
 }
 
 /* Ramp-Style "Needs Your Action" Queue */
@@ -1118,7 +1287,7 @@ textarea.adm-form-control {
   display: block;
   margin-top: 2px;
   font-size: 11px;
-  color: #787368;
+  color: #5E5950;
 }
 
 .mc-q-act {
@@ -1163,7 +1332,7 @@ textarea.adm-form-control {
   font-family: var(--font-mono), monospace;
   font-size: 10px;
   letter-spacing: 0.06em;
-  color: #8A8478;
+  color: #666158;
 }
 
 .mc-mono-cell {
@@ -1252,7 +1421,7 @@ textarea.adm-form-control {
 .admin-root .overview-legend-dot.cash { background: #B84A27; }
 .admin-root .overview-chart { width: 100%; height: auto; display: block; }
 .admin-root .overview-chart-gridline { stroke: #ECE7DC; }
-.admin-root .overview-chart-axis-text { fill: #8A8478; font-family: var(--font-mono), monospace; }
+.admin-root .overview-chart-axis-text { fill: #666158; font-family: var(--font-mono), monospace; }
 .admin-root .overview-chart-month-text { fill: #57534A; }
 
 .admin-root .overview-payment { margin-top: 12px; }
@@ -1297,7 +1466,7 @@ textarea.adm-form-control {
 .admin-root .overview-quick-stat-row:last-child { border-bottom: 0; }
 .admin-root .overview-quick-stat-main { display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0; }
 .admin-root .overview-quick-stat-label { font-size: 12.5px; font-weight: 600; color: #161614; }
-.admin-root .overview-quick-stat-sub { font-size: 11px; color: #787368; }
+.admin-root .overview-quick-stat-sub { font-size: 11px; color: #5E5950; }
 .admin-root .overview-quick-stat-value { font-size: 13.5px; font-weight: 700; color: #161614; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .admin-root .overview-quick-stat-value.danger { color: #B84A27; }
 
@@ -1324,8 +1493,8 @@ textarea.adm-form-control {
 .admin-root .overview-activity-icon.member { background: #E8F0EB; color: #135139; }
 .admin-root .overview-activity-text { min-width: 0; }
 .admin-root .overview-activity-title { font-size: 12.5px; font-weight: 600; color: #161614; overflow-wrap: anywhere; }
-.admin-root .overview-activity-sub { font-size: 11.5px; color: #787368; overflow-wrap: anywhere; }
-.admin-root .overview-activity-empty { margin: 0; font-size: 12px; color: #787368; }
+.admin-root .overview-activity-sub { font-size: 11.5px; color: #5E5950; overflow-wrap: anywhere; }
+.admin-root .overview-activity-empty { margin: 0; font-size: 12px; color: #5E5950; }
 
 .admin-root .overview-skel {
   border-radius: 12px;
@@ -1438,17 +1607,72 @@ textarea.adm-form-control {
   border-bottom-color: #2A2925 !important;
 }
 
+.admin-root.adm-dark .admin-sb-divider,
+.admin-root[data-admin-theme="dark"] .admin-sb-divider,
+.admin-root[data-theme="dark"] .admin-sb-divider,
+.admin-root.adm-dark .admin-footer,
+.admin-root[data-admin-theme="dark"] .admin-footer,
+.admin-root[data-theme="dark"] .admin-footer,
+.admin-root.adm-dark .adm-tabs,
+.admin-root[data-admin-theme="dark"] .adm-tabs,
+.admin-root[data-theme="dark"] .adm-tabs,
+.admin-root.adm-dark .adm-card-head,
+.admin-root[data-admin-theme="dark"] .adm-card-head,
+.admin-root[data-theme="dark"] .adm-card-head,
+.admin-root.adm-dark .adm-modal-header,
+.admin-root[data-admin-theme="dark"] .adm-modal-header,
+.admin-root[data-theme="dark"] .adm-modal-header,
+.admin-root.adm-dark .admin-modal-header,
+.admin-root[data-admin-theme="dark"] .admin-modal-header,
+.admin-root[data-theme="dark"] .admin-modal-header,
+.admin-root.adm-dark .adm-profile-subtabs,
+.admin-root[data-admin-theme="dark"] .adm-profile-subtabs,
+.admin-root[data-theme="dark"] .adm-profile-subtabs,
+.admin-root.adm-dark .adm-profile-details-head,
+.admin-root[data-admin-theme="dark"] .adm-profile-details-head,
+.admin-root[data-theme="dark"] .adm-profile-details-head,
+.admin-root.adm-dark .adm-profile-details-foot,
+.admin-root[data-admin-theme="dark"] .adm-profile-details-foot,
+.admin-root[data-theme="dark"] .adm-profile-details-foot {
+  border-color: #2A2925 !important;
+}
+
+.admin-root.adm-dark .admin-sb-group-label,
+.admin-root[data-admin-theme="dark"] .admin-sb-group-label,
+.admin-root[data-theme="dark"] .admin-sb-group-label,
+.admin-root.adm-dark .admin-sb-sub,
+.admin-root[data-admin-theme="dark"] .admin-sb-sub,
+.admin-root[data-theme="dark"] .admin-sb-sub,
+.admin-root.adm-dark .admin-footer,
+.admin-root[data-admin-theme="dark"] .admin-footer,
+.admin-root[data-theme="dark"] .admin-footer {
+  color: #9E988C !important;
+}
+
 .admin-root.adm-dark .admin-sb-item,
 .admin-root[data-admin-theme="dark"] .admin-sb-item,
-.admin-root[data-theme="dark"] .admin-sb-item {
+.admin-root[data-theme="dark"] .admin-sb-item,
+.admin-root.adm-dark .admin-rail-toggle,
+.admin-root[data-admin-theme="dark"] .admin-rail-toggle,
+.admin-root[data-theme="dark"] .admin-rail-toggle,
+.admin-root.adm-dark .adm-tab,
+.admin-root[data-admin-theme="dark"] .adm-tab,
+.admin-root[data-theme="dark"] .adm-tab {
   color: #B4AEA2 !important;
 }
 
 .admin-root.adm-dark .admin-sb-item:hover,
 .admin-root[data-admin-theme="dark"] .admin-sb-item:hover,
-.admin-root[data-theme="dark"] .admin-sb-item:hover {
+.admin-root[data-theme="dark"] .admin-sb-item:hover,
+.admin-root.adm-dark .admin-rail-toggle:hover,
+.admin-root[data-admin-theme="dark"] .admin-rail-toggle:hover,
+.admin-root[data-theme="dark"] .admin-rail-toggle:hover,
+.admin-root.adm-dark .adm-tab:hover,
+.admin-root[data-admin-theme="dark"] .adm-tab:hover,
+.admin-root[data-theme="dark"] .adm-tab:hover {
   background: #23221F !important;
   color: #F3EFE7 !important;
+  border-color: #36342E !important;
 }
 
 .admin-root.adm-dark .admin-sb-item.is-active,
@@ -1459,184 +1683,272 @@ textarea.adm-form-control {
   color: #F3EFE7 !important;
 }
 
+.admin-root.adm-dark .adm-tab.active,
+.admin-root[data-admin-theme="dark"] .adm-tab.active,
+.admin-root[data-theme="dark"] .adm-tab.active {
+  color: #9EE0BC !important;
+  border-bottom-color: #7CC5A2 !important;
+}
+
 .admin-root.adm-dark .admin-sb-item.is-active .admin-sb-item-icon,
 .admin-root[data-admin-theme="dark"] .admin-sb-item.is-active .admin-sb-item-icon,
-.admin-root[data-theme="dark"] .admin-sb-item.is-active .admin-sb-item-icon {
+.admin-root[data-theme="dark"] .admin-sb-item.is-active .admin-sb-item-icon,
+.admin-root.adm-dark .mc-kpi-ico,
+.admin-root[data-admin-theme="dark"] .mc-kpi-ico,
+.admin-root[data-theme="dark"] .mc-kpi-ico,
+.admin-root.adm-dark .adm-team-post,
+.admin-root[data-admin-theme="dark"] .adm-team-post,
+.admin-root[data-theme="dark"] .adm-team-post,
+.admin-root.adm-dark .adm-profile-field-mono,
+.admin-root[data-admin-theme="dark"] .adm-profile-field-mono,
+.admin-root[data-theme="dark"] .adm-profile-field-mono,
+.admin-root.adm-dark .adm-profile-meta-accent,
+.admin-root[data-admin-theme="dark"] .adm-profile-meta-accent,
+.admin-root[data-theme="dark"] .adm-profile-meta-accent,
+.admin-root.adm-dark .adm-profile-access-heading svg,
+.admin-root[data-admin-theme="dark"] .adm-profile-access-heading svg,
+.admin-root[data-theme="dark"] .adm-profile-access-heading svg {
   color: #7CC5A2 !important;
 }
 
-.admin-root.adm-dark .adm-card,
-.admin-root[data-theme="dark"] .adm-card,
-.admin-root.adm-dark .adm-stat-card,
-.admin-root[data-theme="dark"] .adm-stat-card,
-.admin-root.adm-dark .adm-control-bar,
-.admin-root[data-theme="dark"] .adm-control-bar,
-.admin-root.adm-dark .adm-modal-box,
-.admin-root[data-theme="dark"] .adm-modal-box,
-.admin-root.adm-dark .adm-modal-footer,
-.admin-root[data-theme="dark"] .adm-modal-footer,
-.admin-root.adm-dark .adm-team-card,
-.admin-root[data-theme="dark"] .adm-team-card,
-.admin-root.adm-dark .admin-card,
-.admin-root[data-theme="dark"] .admin-card,
-.admin-root.adm-dark .admin-search-dropdown,
-.admin-root[data-theme="dark"] .admin-search-dropdown,
-.admin-root.adm-dark .admin-modal-card,
-.admin-root[data-theme="dark"] .admin-modal-card,
-.admin-root.adm-dark .overview-panel,
-.admin-root[data-theme="dark"] .overview-panel,
-.admin-root.adm-dark .mc-verdict-card,
-.admin-root[data-theme="dark"] .mc-verdict-card,
-.admin-root.adm-dark .mc-kpi-card,
-.admin-root[data-theme="dark"] .mc-kpi-card,
-.admin-root.adm-dark .mc-kpi-mini,
-.admin-root[data-theme="dark"] .mc-kpi-mini,
-.admin-root.adm-dark .mc-queue-card,
-.admin-root[data-theme="dark"] .mc-queue-card,
-.admin-root.adm-dark .admin-notification-popover,
-.admin-root[data-theme="dark"] .admin-notification-popover,
-.admin-root.adm-dark .admin-toast,
-.admin-root[data-theme="dark"] .admin-toast {
+.admin-root:is(.adm-dark, [data-admin-theme="dark"], [data-theme="dark"]) :is(
+  .adm-card,
+  .adm-stat-card,
+  .adm-control-bar,
+  .adm-modal-box,
+  .adm-modal-footer,
+  .adm-team-card,
+  .admin-card,
+  .admin-utility-strip,
+  .admin-search-dropdown,
+  .admin-modal-card,
+  .overview-panel,
+  .mc-verdict-card,
+  .mc-kpi-card,
+  .mc-kpi-mini,
+  .mc-queue-card,
+  .admin-notification-popover,
+  .admin-toast
+) {
   background: #1A1A18 !important;
   color: #EAE6DE !important;
   border-color: #2C2B27 !important;
   box-shadow: none !important;
 }
 
-.admin-root.adm-dark h1,
-.admin-root[data-theme="dark"] h1,
-.admin-root.adm-dark h2,
-.admin-root[data-theme="dark"] h2,
-.admin-root.adm-dark h3,
-.admin-root[data-theme="dark"] h3,
-.admin-root.adm-dark strong,
-.admin-root[data-theme="dark"] strong,
-.admin-root.adm-dark b,
-.admin-root[data-theme="dark"] b,
-.admin-root.adm-dark .mc-verdict-num,
-.admin-root[data-theme="dark"] .mc-verdict-num,
-.admin-root.adm-dark .adm-stat-value,
-.admin-root[data-theme="dark"] .adm-stat-value {
+.admin-root:is(.adm-dark, [data-admin-theme="dark"], [data-theme="dark"]) :is(
+  h1, h2, h3, strong, b,
+  .mc-verdict-num,
+  .adm-stat-value,
+  .overview-quick-stat-label,
+  .overview-activity-title,
+  .overview-empty-title,
+  .adm-card-title,
+  .adm-team-name,
+  .adm-profile-meta-val,
+  .adm-profile-field-val,
+  .adm-profile-field-address
+) {
   color: #F3EFE7 !important;
 }
 
-.admin-root.adm-dark p,
-.admin-root[data-theme="dark"] p,
-.admin-root.adm-dark small,
-.admin-root[data-theme="dark"] small,
-.admin-root.adm-dark .admin-breadcrumb,
-.admin-root[data-theme="dark"] .admin-breadcrumb {
+.admin-root:is(.adm-dark, [data-admin-theme="dark"], [data-theme="dark"]) :is(
+  p, small,
+  .admin-breadcrumb,
+  .adm-sec-title-wrap p,
+  .admin-section-header p,
+  .adm-stat-label,
+  .mc-verdict-label,
+  .mc-verdict-delta span,
+  .mc-kpi-sub,
+  .mc-kpi-mini > span:last-child,
+  .mc-kpi-mini-head,
+  .mc-ledger-tag,
+  .mc-spark-bar span,
+  .mc-spark-empty,
+  .overview-quick-stat-sub,
+  .overview-activity-sub,
+  .overview-activity-empty,
+  .overview-empty-text,
+  .overview-table-sub,
+  .adm-team-bio,
+  .healthcare-subtext,
+  .adm-profile-field-label,
+  .adm-profile-session-note,
+  .adm-profile-access-copy,
+  .adm-profile-meta-box
+) {
   color: #A8A296 !important;
 }
 
-.admin-root.adm-dark .adm-form-control,
-.admin-root[data-theme="dark"] .adm-form-control,
-.admin-root.adm-dark .adm-search-input,
-.admin-root[data-theme="dark"] .adm-search-input,
-.admin-root.adm-dark .adm-select,
-.admin-root[data-theme="dark"] .adm-select,
-.admin-root.adm-dark .admin-input,
-.admin-root[data-theme="dark"] .admin-input,
-.admin-root.adm-dark .admin-select,
-.admin-root[data-theme="dark"] .admin-select,
-.admin-root.adm-dark .admin-textarea,
-.admin-root[data-theme="dark"] .admin-textarea,
-.admin-root.adm-dark .admin-global-search-input,
-.admin-root[data-theme="dark"] .admin-global-search-input,
-.admin-root.adm-dark .admin-sb-quickjump,
-.admin-root[data-theme="dark"] .admin-sb-quickjump,
-.admin-root.adm-dark .mc-q-act,
-.admin-root[data-theme="dark"] .mc-q-act,
-.admin-root.adm-dark .adm-btn-outline,
-.admin-root[data-theme="dark"] .adm-btn-outline,
-.admin-root.adm-dark .admin-btn-ghost,
-.admin-root[data-theme="dark"] .admin-btn-ghost,
-.admin-root.adm-dark .admin-shortcut-pill,
-.admin-root[data-theme="dark"] .admin-shortcut-pill,
-.admin-root.adm-dark .admin-icon-button,
-.admin-root[data-theme="dark"] .admin-icon-button,
-.admin-root.adm-dark .admin-view-site,
-.admin-root[data-theme="dark"] .admin-view-site,
-.admin-root.adm-dark .admin-button-outline,
-.admin-root[data-theme="dark"] .admin-button-outline {
+.admin-root:is(.adm-dark, [data-admin-theme="dark"], [data-theme="dark"]) :is(
+  .adm-form-group label,
+  .overview-chart-legend,
+  .overview-payment-labels,
+  .mc-mono-cell
+) {
+  color: #DDD7CB !important;
+}
+
+.admin-root:is(.adm-dark, [data-admin-theme="dark"], [data-theme="dark"]) .overview-chart-gridline {
+  stroke: #2E2D29 !important;
+}
+
+.admin-root:is(.adm-dark, [data-admin-theme="dark"], [data-theme="dark"]) :is(.overview-chart-axis-text, .overview-chart-month-text) {
+  fill: #B4AEA2 !important;
+}
+
+.admin-root:is(.adm-dark, [data-admin-theme="dark"], [data-theme="dark"]) :is(
+  .mc-verdict-delta b,
+  .overview-payment-labels strong.online,
+  .adm-profile-status-active
+) {
+  color: #6EE7B7 !important;
+}
+
+.admin-root:is(.adm-dark, [data-admin-theme="dark"], [data-theme="dark"]) :is(
+  .overview-quick-stat-value.danger,
+  .overview-payment-labels strong.cash,
+  .overview-state-error
+) {
+  color: #F28B6B !important;
+}
+
+.admin-root:is(.adm-dark, [data-admin-theme="dark"], [data-theme="dark"]) :is(
+  .adm-form-control,
+  .adm-search-input,
+  .adm-select,
+  .adm-search-box input,
+  .admin-input,
+  .admin-select,
+  .admin-textarea,
+  .admin-global-search-input,
+  .admin-sb-quickjump,
+  .admin-sb-logout-btn,
+  .mc-q-act,
+  .adm-btn-outline,
+  .adm-btn-icon,
+  .admin-btn-ghost,
+  .admin-shortcut-pill,
+  .admin-icon-button,
+  .admin-view-site,
+  .admin-button-outline,
+  .admin-tab-btn,
+  .adm-profile-meta-box
+) {
   background: #22211E !important;
   color: #EAE6DE !important;
   border-color: #36342E !important;
 }
 
-.admin-root.adm-dark .adm-btn-primary,
-.admin-root[data-theme="dark"] .adm-btn-primary,
-.admin-root.adm-dark .admin-btn-primary,
-.admin-root[data-theme="dark"] .admin-btn-primary {
+.admin-root:is(.adm-dark, [data-admin-theme="dark"], [data-theme="dark"]) :is(.admin-search-kbd, .admin-sb-quickjump kbd) {
+  background: #2C2B27 !important;
+  border-color: #3E3C36 !important;
+  color: #C7C2B7 !important;
+}
+
+.admin-root:is(.adm-dark, [data-admin-theme="dark"], [data-theme="dark"]) .admin-search-item {
+  color: #EAE6DE !important;
+}
+
+.admin-root:is(.adm-dark, [data-admin-theme="dark"], [data-theme="dark"]) .admin-search-item:is(.is-selected, :hover),
+.admin-root:is(.adm-dark, [data-admin-theme="dark"], [data-theme="dark"]) button.overview-quick-stat-row:hover {
+  background: #262522 !important;
+  color: #9EE0BC !important;
+}
+
+.admin-root:is(.adm-dark, [data-admin-theme="dark"], [data-theme="dark"]) :is(.adm-btn-primary, .admin-btn-primary, .admin-tab-btn.active) {
   background: #F3EFE7 !important;
   border-color: #F3EFE7 !important;
   color: #161614 !important;
 }
 
-.admin-root.adm-dark .adm-table th,
-.admin-root[data-theme="dark"] .adm-table th,
-.admin-root.adm-dark .admin-table th,
-.admin-root[data-theme="dark"] .admin-table th {
+.admin-root:is(.adm-dark, [data-admin-theme="dark"], [data-theme="dark"]) :is(.adm-btn-primary, .admin-btn-primary):hover {
+  background: #9EE0BC !important;
+  border-color: #9EE0BC !important;
+  color: #141413 !important;
+}
+
+.admin-root:is(.adm-dark, [data-admin-theme="dark"], [data-theme="dark"]) :is(.mc-q-act:hover, .adm-btn-outline:hover, .admin-btn-ghost:hover) {
+  background: #2E2D28 !important;
+  border-color: #4A473F !important;
+  color: #FFFFFF !important;
+}
+
+.admin-root:is(.adm-dark, [data-admin-theme="dark"], [data-theme="dark"]) :is(.adm-table th, .admin-table th) {
   background: #1F1F1C !important;
   color: #A8A296 !important;
   border-color: #2C2B27 !important;
 }
 
-.admin-root.adm-dark .adm-table td,
-.admin-root[data-theme="dark"] .adm-table td,
-.admin-root.adm-dark .admin-table td,
-.admin-root[data-theme="dark"] .admin-table td {
+.admin-root:is(.adm-dark, [data-admin-theme="dark"], [data-theme="dark"]) :is(.adm-table td, .admin-table td) {
   color: #EAE6DE !important;
   border-color: #262522 !important;
 }
 
-.admin-root.adm-dark .adm-table tr:hover td,
-.admin-root[data-theme="dark"] .adm-table tr:hover td,
-.admin-root.adm-dark .admin-table tr:hover td,
-.admin-root[data-theme="dark"] .admin-table tr:hover td {
+.admin-root:is(.adm-dark, [data-admin-theme="dark"], [data-theme="dark"]) :is(.adm-table tr:hover td, .admin-table tr:hover td) {
   background: #23221F !important;
 }
 
-.admin-root.adm-dark .mc-queue-row,
-.admin-root[data-theme="dark"] .mc-queue-row,
-.admin-root.adm-dark .overview-quick-stat-row,
-.admin-root[data-theme="dark"] .overview-quick-stat-row,
-.admin-root.adm-dark .overview-activity-row,
-.admin-root[data-theme="dark"] .overview-activity-row,
-.admin-root.adm-dark .mc-ledger-head,
-.admin-root[data-theme="dark"] .mc-ledger-head {
+.admin-root:is(.adm-dark, [data-admin-theme="dark"], [data-theme="dark"]) :is(
+  .mc-queue-row,
+  .overview-quick-stat-row,
+  .overview-activity-row,
+  .mc-ledger-head
+) {
   border-color: #2A2925 !important;
 }
 
-.admin-root.adm-dark .mc-spark-bar i,
-.admin-root[data-theme="dark"] .mc-spark-bar i {
+.admin-root:is(.adm-dark, [data-admin-theme="dark"], [data-theme="dark"]) :is(.overview-empty-icon, .adm-stat-icon) {
+  background: #262522 !important;
+  color: #7CC5A2 !important;
+}
+
+.admin-root:is(.adm-dark, [data-admin-theme="dark"], [data-theme="dark"]) .mc-spark-bar i {
   background: #2D2C28;
 }
-.admin-root.adm-dark .mc-spark-bar.is-prev i,
-.admin-root[data-theme="dark"] .mc-spark-bar.is-prev i {
+.admin-root:is(.adm-dark, [data-admin-theme="dark"], [data-theme="dark"]) .mc-spark-bar.is-prev i {
   background: #46443D;
 }
-.admin-root.adm-dark .mc-spark-bar.is-latest i,
-.admin-root[data-theme="dark"] .mc-spark-bar.is-latest i {
+.admin-root:is(.adm-dark, [data-admin-theme="dark"], [data-theme="dark"]) .mc-spark-bar.is-latest i {
   background: #D96B46;
 }
 
-.admin-root.adm-dark .admin-badge-green,
-.admin-root[data-theme="dark"] .admin-badge-green,
-.admin-root.adm-dark .adm-badge.green,
-.admin-root[data-theme="dark"] .adm-badge.green {
+.admin-root:is(.adm-dark, [data-admin-theme="dark"], [data-theme="dark"]) :is(
+  .admin-badge-green,
+  .adm-badge.green,
+  .admin-badge-blue,
+  .adm-badge.blue,
+  .mc-queue-pill.is-clear
+) {
   background: rgba(16, 185, 129, 0.16) !important;
   color: #6EE7B7 !important;
   border: 1px solid rgba(52, 211, 153, 0.28) !important;
 }
 
-.admin-root.adm-dark .admin-badge-amber,
-.admin-root[data-theme="dark"] .admin-badge-amber,
-.admin-root.adm-dark .adm-badge.amber,
-.admin-root[data-theme="dark"] .adm-badge.amber {
+.admin-root:is(.adm-dark, [data-admin-theme="dark"], [data-theme="dark"]) :is(
+  .admin-badge-amber,
+  .adm-badge.amber,
+  .adm-badge.yellow
+) {
   background: rgba(245, 158, 11, 0.16) !important;
   color: #FCD34D !important;
   border: 1px solid rgba(251, 191, 36, 0.28) !important;
+}
+
+.admin-root:is(.adm-dark, [data-admin-theme="dark"], [data-theme="dark"]) :is(
+  .adm-badge.red,
+  .mc-queue-pill.is-pending,
+  .adm-btn-danger
+) {
+  background: rgba(184, 74, 39, 0.2) !important;
+  color: #F6A286 !important;
+  border: 1px solid rgba(242, 139, 107, 0.35) !important;
+}
+
+.admin-root:is(.adm-dark, [data-admin-theme="dark"], [data-theme="dark"]) :is(.adm-badge.gray, .adm-badge.purple, .adm-tab-badge) {
+  background: #2A2925 !important;
+  color: #DDD7CB !important;
 }
 
 /* Print Styles for Certificate & Receipt PDF Generation */

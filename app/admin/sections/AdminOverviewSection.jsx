@@ -1,12 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Users,
   HandHeart,
   Megaphone,
   Calendar,
-  GraduationCap,
   HeartPulse,
   Handshake,
   Wallet,
@@ -55,39 +54,65 @@ export default function AdminOverviewSection({ onNavigate, notify }) {
     hospitals: null,
     activeHospitals: null,
     hospitalServers: null,
+    hospitalsError: false,
   });
+  const abortControllerRef = useRef(null);
+  const requestSeqRef = useRef(0);
 
-  const loadOverview = useCallback(async () => {
+  const loadOverview = useCallback(async ({ announce = false } = {}) => {
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+    const seq = ++requestSeqRef.current;
+
     setLoading(true);
     setErrorMsg('');
+
+    const fetchJson = async (url) => {
+      const res = await fetch(url, { cache: 'no-store', signal: controller.signal });
+      const json = await res.json().catch(() => null);
+      return { ok: res.ok, json };
+    };
+
     try {
-      const res = await fetch('/api/admin/overview/', { cache: 'no-store' });
-      const json = await res.json();
-      if (!res.ok || !json.ok) {
-        setErrorMsg(json?.error || 'Unable to load overview analytics.');
+      const [overviewResult, healthResult, partnersResult, hospitalsResult] = await Promise.allSettled([
+        fetchJson('/api/admin/overview/'),
+        fetchJson('/api/admin/healthcare/'),
+        fetchJson('/api/admin/partners/'),
+        fetchJson('/api/admin/hospitals/?pageSize=1'),
+      ]);
+
+      if (controller.signal.aborted || seq !== requestSeqRef.current) return;
+
+      if (overviewResult.status !== 'fulfilled') {
+        const err = overviewResult.reason;
+        if (err?.name === 'AbortError') return;
+        setErrorMsg('Network error loading overview metrics.');
         return;
       }
-      setData(json.overview);
 
-      const [healthResult, partnersResult, hospitalsResult] = await Promise.allSettled([
-        fetch('/api/admin/healthcare/', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)),
-        fetch('/api/admin/partners/', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)),
-        fetch('/api/admin/hospitals/?pageSize=1', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)),
-      ]);
-      const hospStats = hospitalsResult.status === 'fulfilled' ? hospitalsResult.value?.stats : null;
+      const { ok: overviewOk, json: overviewJson } = overviewResult.value;
+      if (!overviewOk || !overviewJson?.ok || !overviewJson.overview) {
+        setErrorMsg(overviewJson?.error || 'Unable to load overview analytics.');
+        return;
+      }
+
+      setData(overviewJson.overview);
+
+      const healthJson = healthResult.status === 'fulfilled' && healthResult.value.ok ? healthResult.value.json : null;
+      const partnersJson = partnersResult.status === 'fulfilled' && partnersResult.value.ok ? partnersResult.value.json : null;
+      const hospOk =
+        hospitalsResult.status === 'fulfilled' &&
+        hospitalsResult.value.ok &&
+        hospitalsResult.value.json?.ok !== false &&
+        hospitalsResult.value.json?.stats &&
+        typeof hospitalsResult.value.json.stats.totalHospitals === 'number';
+      const hospStats = hospOk ? hospitalsResult.value.json.stats : null;
+
       setSummaryCounts({
-        healthCards:
-          healthResult.status === 'fulfilled' && Array.isArray(healthResult.value?.cards)
-            ? healthResult.value.cards.length
-            : null,
-        partners:
-          partnersResult.status === 'fulfilled' && Array.isArray(partnersResult.value?.partners)
-            ? partnersResult.value.partners.length
-            : null,
-        hospitals:
-          hospStats && typeof hospStats.totalHospitals === 'number'
-            ? hospStats.totalHospitals
-            : null,
+        healthCards: Array.isArray(healthJson?.cards) ? healthJson.cards.length : null,
+        partners: Array.isArray(partnersJson?.partners) ? partnersJson.partners.length : null,
+        hospitals: hospStats ? hospStats.totalHospitals : null,
         activeHospitals:
           hospStats && typeof hospStats.activeHospitals === 'number'
             ? hospStats.activeHospitals
@@ -96,16 +121,27 @@ export default function AdminOverviewSection({ onNavigate, notify }) {
           hospStats && typeof hospStats.totalServers === 'number'
             ? hospStats.totalServers
             : null,
+        hospitalsError: !hospOk,
       });
-    } catch {
+
+      if (announce) {
+        notify?.('Overview metrics refreshed.');
+      }
+    } catch (err) {
+      if (err?.name === 'AbortError' || controller.signal.aborted || seq !== requestSeqRef.current) return;
       setErrorMsg('Network error loading overview metrics.');
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted && seq === requestSeqRef.current) {
+        setLoading(false);
+      }
     }
-  }, []);
+  }, [notify]);
 
   useEffect(() => {
     loadOverview();
+    return () => {
+      abortControllerRef.current?.abort();
+    };
   }, [loadOverview]);
 
   const handleShareDonationLink = useCallback(async () => {
@@ -222,10 +258,13 @@ export default function AdminOverviewSection({ onNavigate, notify }) {
     {
       label: 'Empanelled Hospitals',
       value: hospitalsCount ?? '—',
-      sub:
-        summaryCounts.activeHospitals !== null
-          ? `${summaryCounts.activeHospitals} active · ${summaryCounts.hospitalServers ?? 0} servers`
-          : 'Hospital directory',
+      sub: summaryCounts.hospitalsError
+        ? 'Directory stats unavailable'
+        : hospitalsCount === 0
+          ? 'No empanelled hospitals yet'
+          : summaryCounts.activeHospitals !== null
+            ? `${summaryCounts.activeHospitals} active · ${summaryCounts.hospitalServers ?? 0} servers`
+            : 'Hospital directory',
       icon: Building2,
       target: 'hospitals',
     },
@@ -279,8 +318,14 @@ export default function AdminOverviewSection({ onNavigate, notify }) {
     },
     {
       id: 'queue-hospitals',
-      title: `Hospital & Healthcare Network (${hospitalsCount ?? 0} hospitals)`,
-      detail: `${healthCardsCount ?? 0} issued health cards · manage empanelled hospitals, servers & users`,
+      title: summaryCounts.hospitalsError
+        ? 'Hospital & Healthcare Network (directory unavailable)'
+        : `Hospital & Healthcare Network (${hospitalsCount ?? 0} hospital${hospitalsCount === 1 ? '' : 's'})`,
+      detail: summaryCounts.hospitalsError
+        ? 'Hospital counts could not be loaded — open Hospitals to verify or retry'
+        : hospitalsCount === 0
+          ? `${healthCardsCount ?? 0} issued health cards · add your first empanelled hospital`
+          : `${healthCardsCount ?? 0} issued health cards · manage empanelled hospitals, servers & users`,
       cta: 'Manage Hospitals',
       target: 'hospitals',
       urgent: false,
@@ -377,10 +422,7 @@ export default function AdminOverviewSection({ onNavigate, notify }) {
           <button
             type="button"
             className="admin-btn-ghost"
-            onClick={() => {
-              loadOverview();
-              notify?.('Overview metrics refreshed.');
-            }}
+            onClick={() => loadOverview({ announce: true })}
           >
             <RefreshCw size={14} /> Refresh Data
           </button>

@@ -1,7 +1,8 @@
 /* Admin login styles — System 01: Mercury Calm */
 
 body:has(.admin-login-root) {
-  background: #F6F4EF;
+  background: #F6F4EF !important;
+  color: #161614 !important;
   min-height: 100vh;
 }
 
@@ -10,7 +11,8 @@ body:has(.admin-login-root) .portal-wrapper {
   max-width: none;
   margin: 0;
   overflow: clip;
-  background: #F6F4EF;
+  background: #F6F4EF !important;
+  color: #161614 !important;
 }
 
 body:has(.admin-login-root) .site-header,
@@ -116,7 +118,7 @@ body:has(.admin-login-root) #main {
   font-size: 9.5px;
   font-weight: 500;
   letter-spacing: 0.12em;
-  color: #787368;
+  color: #5E5950;
   text-transform: uppercase;
   margin-top: 2px;
 }
@@ -132,7 +134,7 @@ body:has(.admin-login-root) #main {
 
 .admin-login-subtitle {
   font-size: 13px;
-  color: #787368;
+  color: #5E5950;
   margin: 0;
   line-height: 1.45;
 }
@@ -236,7 +238,7 @@ body:has(.admin-login-root) #main {
   background: transparent;
   border: none;
   border-radius: 7px;
-  color: #787368;
+  color: #5E5950;
   cursor: pointer;
   padding: 0;
   transition: color 0.15s ease, background 0.15s ease;
@@ -341,7 +343,7 @@ body:has(.admin-login-root) #main {
 .admin-login-bottom-note {
   margin-top: 16px;
   text-align: center;
-  color: #8A8478;
+  color: #666158;
   font-family: var(--font-mono), ui-monospace, monospace;
   font-size: 10.5px;
   letter-spacing: 0.04em;

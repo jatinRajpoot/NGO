@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { ArrowRight, Heart, ShieldCheck, QrCode } from 'lucide-react';
 import { organization } from '../data/site-data';
 import OnlineDonationModal from './OnlineDonationModal';
@@ -26,6 +26,29 @@ export default function DonationChooser({ compact = false }) {
   const [showOnlineModal, setShowOnlineModal] = useState(false);
   const [paymentMode, setPaymentMode] = useState(PAYMENT_MODES[0]);
   const [customSelected, setCustomSelected] = useState(false);
+
+  // Hydrate pre-selected amount from URL query (e.g. /donate/?amount=1500
+  // from EditorialGiveBand) without tripping SSR hydration mismatches.
+  useEffect(() => {
+    try {
+      const rawAmount = new URLSearchParams(window.location.search).get('amount');
+      if (!rawAmount) return;
+      const parsed = Number(rawAmount);
+      if (!Number.isInteger(parsed) || parsed < MIN_CUSTOM_AMOUNT || parsed > MAX_CUSTOM_AMOUNT) {
+        return;
+      }
+      if (amounts.includes(parsed)) {
+        setAmount(parsed);
+        setCustom('');
+        setCustomSelected(false);
+      } else {
+        setCustom(String(parsed));
+        setCustomSelected(true);
+      }
+    } catch {
+      // Ignore malformed query strings and keep default amount.
+    }
+  }, []);
 
   const isCustom = custom !== '';
   const isCustomSelected = isCustom || customSelected;
@@ -354,6 +377,7 @@ export default function DonationChooser({ compact = false }) {
           purpose={purpose}
           donorName={donorName}
           donorEmail={donorEmail}
+          initialPaymentMethod={paymentMode === 'Bank Transfer' ? 'bank' : 'upi'}
           onClose={() => setShowOnlineModal(false)}
         />
       )}

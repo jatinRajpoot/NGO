@@ -130,7 +130,7 @@ export default function AdminProfileSection({ notify, onGoToSecurity }) {
       </div>
 
       {/* Navigation Sub-Tabs */}
-      <div style={{ display: 'flex', gap: '10px', marginBottom: '20px', borderBottom: '1px solid #e2e8f0', paddingBottom: '12px' }}>
+      <div className="adm-profile-subtabs">
         <button
           type="button"
           className={`adm-btn adm-btn-sm ${activeSubTab === 'profile' ? 'adm-btn-primary' : 'adm-btn-outline'}`}
@@ -148,26 +148,10 @@ export default function AdminProfileSection({ notify, onGoToSecurity }) {
       </div>
 
       {activeSubTab === 'profile' ? (
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(280px, 340px) minmax(0, 1fr)', gap: '20px' }}>
+        <div className="adm-profile-layout">
           {/* Left Profile Avatar Card */}
-          <div className="adm-card" style={{ padding: '28px', textAlign: 'center' }}>
-            <div
-              style={{
-                width: '96px',
-                height: '96px',
-                margin: '0 auto 12px',
-                borderRadius: '50%',
-                background: 'linear-gradient(135deg, #1e40af, #3b82f6)',
-                color: '#ffffff',
-                display: 'grid',
-                placeItems: 'center',
-                fontSize: '32px',
-                fontWeight: 800,
-                overflow: 'hidden',
-                boxShadow: '0 8px 20px rgba(37, 99, 235, 0.25)',
-                border: '3px solid #ffffff',
-              }}
-            >
+          <div className="adm-card adm-profile-avatar-card">
+            <div className="adm-profile-avatar-circle">
               {profile.photoSrc ? (
                 <img
                   src={profile.photoSrc}
@@ -194,32 +178,31 @@ export default function AdminProfileSection({ notify, onGoToSecurity }) {
               {profile.photoSrc && (
                 <button
                   type="button"
-                  className="adm-btn adm-btn-sm adm-btn-outline"
-                  style={{ color: '#dc2626', borderColor: '#fca5a5' }}
+                  className="adm-btn adm-btn-sm adm-btn-danger"
                   onClick={handleRemovePhoto}
                 >
                   Remove Photo
                 </button>
               )}
             </div>
-            <h3 style={{ margin: '0 0 4px', fontSize: '18px', fontWeight: 700, color: '#0f172a' }}>
+            <h3 className="adm-profile-display-name">
               {profile.name}
             </h3>
             <span className="adm-badge blue" style={{ marginBottom: '16px' }}>
               {profile.role}
             </span>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '12px', color: '#64748b', textAlign: 'left', background: '#f8fafc', padding: '14px', borderRadius: '10px' }}>
+            <div className="adm-profile-meta-box">
               <div>
-                Username: <strong style={{ color: '#0f172a' }}>{profile.username}</strong>
+                Username: <strong>{profile.username}</strong>
               </div>
               <div>
-                Status: <strong style={{ color: '#059669' }}>Active &amp; Authenticated</strong>
+                Status: <strong className="adm-profile-status-active">Active &amp; Authenticated</strong>
               </div>
               <div>
-                Session: <span style={{ color: '#0f172a' }}>{profile.lastLogin}</span>
+                Session: <span className="adm-profile-meta-val">{profile.lastLogin}</span>
               </div>
               <div>
-                Authorization: <span style={{ color: '#1e40af', fontWeight: 600 }}>Level 0 (Full Control)</span>
+                Authorization: <span className="adm-profile-meta-accent">Level 0 (Full Control)</span>
               </div>
             </div>
 
@@ -235,9 +218,9 @@ export default function AdminProfileSection({ notify, onGoToSecurity }) {
           </div>
 
           {/* Right Info Details Card */}
-          <div className="adm-card" style={{ padding: '28px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #f1f5f9', paddingBottom: '12px', marginBottom: '18px' }}>
-              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>
+          <div className="adm-card adm-profile-details-card">
+            <div className="adm-profile-details-head">
+              <h3>
                 Foundation &amp; Contact Information
               </h3>
               <button className="adm-btn adm-btn-sm adm-btn-outline" onClick={() => setIsEditing(true)}>
@@ -245,41 +228,41 @@ export default function AdminProfileSection({ notify, onGoToSecurity }) {
               </button>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '18px', fontSize: '13px' }}>
+            <div className="adm-profile-details-grid">
               <div>
-                <span style={{ fontSize: '11px', color: '#64748b', textTransform: 'uppercase', display: 'block' }}>
+                <span className="adm-profile-field-label">
                   Legal Organization
                 </span>
-                <strong style={{ color: '#0f172a' }}>{profile.organization}</strong>
+                <strong className="adm-profile-field-val">{profile.organization}</strong>
               </div>
               <div>
-                <span style={{ fontSize: '11px', color: '#64748b', textTransform: 'uppercase', display: 'block' }}>
+                <span className="adm-profile-field-label">
                   Corporate CIN
                 </span>
-                <strong style={{ fontFamily: 'monospace', color: '#1e40af' }}>{profile.cin}</strong>
+                <strong className="adm-profile-field-mono">{profile.cin}</strong>
               </div>
               <div>
-                <span style={{ fontSize: '11px', color: '#64748b', textTransform: 'uppercase', display: 'block' }}>
+                <span className="adm-profile-field-label">
                   Primary Official Email
                 </span>
-                <strong style={{ color: '#0f172a' }}>{profile.email}</strong>
+                <strong className="adm-profile-field-val">{profile.email}</strong>
               </div>
               <div>
-                <span style={{ fontSize: '11px', color: '#64748b', textTransform: 'uppercase', display: 'block' }}>
+                <span className="adm-profile-field-label">
                   Official Phone
                 </span>
-                <strong style={{ color: '#0f172a' }}>{profile.phone}</strong>
+                <strong className="adm-profile-field-val">{profile.phone}</strong>
               </div>
               <div style={{ gridColumn: '1 / -1' }}>
-                <span style={{ fontSize: '11px', color: '#64748b', textTransform: 'uppercase', display: 'block' }}>
+                <span className="adm-profile-field-label">
                   Registered Head Office
                 </span>
-                <span style={{ color: '#334155' }}>{profile.address}</span>
+                <span className="adm-profile-field-address">{profile.address}</span>
               </div>
             </div>
 
-            <div style={{ marginTop: '24px', paddingTop: '16px', borderTop: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: '12px', color: '#64748b' }}>
+            <div className="adm-profile-details-foot">
+              <span className="adm-profile-session-note">
                 Cryptographic session window: <strong>8 Hours</strong> &bull; Scrypt key verification
               </span>
               <button className="adm-btn adm-btn-sm adm-btn-primary" onClick={onGoToSecurity}>
@@ -290,16 +273,16 @@ export default function AdminProfileSection({ notify, onGoToSecurity }) {
         </div>
       ) : (
         /* Single configured administrator credential */
-        <div className="adm-card" style={{ padding: '28px', maxWidth: '720px' }}>
-          <h3 style={{ margin: '0 0 12px', fontSize: '15px', fontWeight: 700, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <ShieldCheck size={16} color="#2563eb" /> Single-Administrator Authentication
+        <div className="adm-card adm-profile-access-card">
+          <h3 className="adm-profile-access-heading">
+            <ShieldCheck size={16} aria-hidden="true" /> Single-Administrator Authentication
           </h3>
-          <p style={{ margin: '0 0 10px', fontSize: '13px', color: '#475569', lineHeight: 1.6 }}>
+          <p className="adm-profile-access-copy">
             Authentication uses the single configured Super Administrator credential. This panel
             operates one administrator account — there are no sub-admin accounts to provision,
             suspend, or activate here, and no role-based operator list is managed in the browser.
           </p>
-          <p style={{ margin: '0 0 18px', fontSize: '13px', color: '#475569', lineHeight: 1.6 }}>
+          <p className="adm-profile-access-copy" style={{ marginBottom: '18px' }}>
             Administrator access is controlled server-side through the configured credential and
             an 8-hour session. Rotate the password from Security settings when needed; expired
             sessions redirect to admin sign-in.
