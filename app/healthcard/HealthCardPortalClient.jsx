@@ -35,14 +35,14 @@ const TABS = [
 const FAMILY_RELATIONS = ['Father', 'Mother', 'Child 1', 'Child 2'];
 
 const inputStyle = {
-  width: '100%', minHeight: 42, padding: '9px 10px', color: 'var(--gsdd-text-body)',
-  background: '#fff', border: '1px solid #CCD3DD', borderRadius: 5, fontSize: 14,
+  width: '100%', minHeight: 42, padding: '9px 11px', color: '#141413',
+  background: '#FFFFFF', border: '1px solid #C5BBA8', borderRadius: 4, fontSize: 14,
 };
-const labelStyle = { display: 'grid', gap: 5, color: '#0f172a', fontSize: 14, fontWeight: 600, textAlign: 'left' };
-const fieldsetStyle = { display: 'grid', gap: 12, minWidth: 0, padding: 0, margin: '0 0 18px', border: 0 };
+const labelStyle = { display: 'grid', gap: 5, color: '#141413', fontSize: 13.5, fontWeight: 600, textAlign: 'left' };
+const fieldsetStyle = { display: 'grid', gap: 12, minWidth: 0, padding: 0, margin: '0 0 20px', border: 0 };
 const legendStyle = {
-  width: '100%', padding: '0 0 8px', marginBottom: 4, color: 'var(--gsdd-navy-dark)',
-  borderBottom: '1px solid #E8E9EB', fontFamily: 'var(--display)', fontSize: 14, fontWeight: 800,
+  width: '100%', padding: '0 0 8px', marginBottom: 4, color: '#141413',
+  borderBottom: '1px solid #D8D0C2', fontFamily: 'var(--em-ui-display, var(--display))', fontSize: 14, fontWeight: 700,
 };
 const grid2 = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: 12 };
 const grid3 = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))', gap: 10 };
@@ -488,12 +488,12 @@ export default function HealthCardPortalClient({ initialTab = 'apply' }) {
             aria-selected={tab === id}
             onClick={() => switchTab(id)}
             style={{
-              display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 44, padding: '10px 16px', borderRadius: 8,
-              cursor: 'pointer', transition: 'all 0.2s', textAlign: 'left',
-              border: tab === id ? '1px solid var(--gsdd-navy-dark)' : '1px solid #D5CEBE',
-              background: tab === id ? 'var(--gsdd-navy-dark)' : '#fff',
-              color: tab === id ? '#fff' : 'var(--gsdd-navy-dark)',
-              fontSize: 14, fontWeight: 700, lineHeight: 1.25,
+              display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 42, padding: '9px 18px', borderRadius: 999,
+              cursor: 'pointer', transition: 'all 0.16s', textAlign: 'left',
+              border: tab === id ? '1px solid #141413' : '1px solid #C5BBA8',
+              background: tab === id ? '#141413' : '#FAF8F4',
+              color: tab === id ? '#F3EFE7' : '#141413',
+              fontSize: 13.5, fontWeight: 600, lineHeight: 1.25,
             }}
           >
             <Icon size={16} aria-hidden="true" style={{ flex: '0 0 16px' }} />
@@ -525,21 +525,21 @@ export default function HealthCardPortalClient({ initialTab = 'apply' }) {
                       onClick={() => choosePlan(id)}
                       aria-pressed={planType === id}
                       style={{
-                        textAlign: 'left', padding: 18, borderRadius: 10, cursor: 'pointer', transition: 'all 0.2s',
-                        border: planType === id ? '2px solid var(--gsdd-blue-primary)' : '1px solid #D5CEBE',
-                        background: planType === id ? '#E9F0FB' : '#fff',
+                        textAlign: 'left', padding: 18, borderRadius: 6, cursor: 'pointer', transition: 'all 0.16s',
+                        border: planType === id ? '2px solid #135139' : '1px solid #D8D0C2',
+                        background: planType === id ? '#E8F0EB' : '#FFFFFF',
                       }}
                     >
                       <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-                        <span style={{ fontFamily: 'var(--display)', fontSize: 16, fontWeight: 800, color: 'var(--gsdd-navy-dark)' }}>{meta.label}</span>
+                        <span style={{ fontFamily: 'var(--em-ui-display, var(--display))', fontSize: 15.5, fontWeight: 700, color: '#141413' }}>{meta.label}</span>
                         {id === 'family' && (
-                          <span style={{ display: 'inline-flex', padding: '2px 9px', borderRadius: 999, background: '#ecfdf5', border: '1px solid #a7f3d0', color: '#065f46', fontSize: 11, fontWeight: 800 }}>Best Value</span>
+                          <span style={{ display: 'inline-flex', padding: '2px 9px', borderRadius: 999, background: '#135139', color: '#FFFFFF', fontSize: 10.5, fontWeight: 700, letterSpacing: '0.04em' }}>Best Value</span>
                         )}
                       </span>
-                      <span style={{ display: 'block', marginTop: 4, fontSize: 24, fontWeight: 800, color: id === 'family' ? '#047857' : '#0f2957', fontFamily: 'var(--display)' }}>
-                        ₹{meta.feeRs} <span style={{ fontSize: 13, color: '#475569', fontWeight: 600 }}>/ {meta.validity}</span>
+                      <span style={{ display: 'block', marginTop: 6, fontSize: 28, fontWeight: 400, color: '#135139', fontFamily: 'var(--em-serif, Georgia, serif)', lineHeight: 1.05 }}>
+                        ₹{meta.feeRs} <span style={{ fontSize: 12.5, color: '#6B665C', fontFamily: 'var(--em-mono, monospace)', fontWeight: 500 }}>/ {meta.validity}</span>
                       </span>
-                      <span style={{ display: 'block', marginTop: 6, fontSize: 13, color: '#475569', lineHeight: 1.45 }}>{meta.members}</span>
+                      <span style={{ display: 'block', marginTop: 6, fontSize: 13, color: '#6B665C', lineHeight: 1.45 }}>{meta.members}</span>
                     </button>
                   ))}
                 </div>

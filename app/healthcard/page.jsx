@@ -19,12 +19,12 @@ export default function HealthCardPage() {
         actionLabel="View Healthcare Partners"
         actionHref="/healthcare-partners/"
       />
-      <section className="section-pad" style={{ background: '#FAF9F6' }}>
+      <section className="section-pad">
         <div className="container">
           <HealthCardPortalClient />
-          <p className="no-print" style={{ marginTop: 26, fontSize: 12.5, color: '#64748B' }}>
+          <p className="no-print" style={{ marginTop: 26, fontSize: 13, color: '#6B665C' }}>
             Prefer to book a visit first?{' '}
-            <Link href="/healthcare-partners/" style={{ color: 'var(--gsdd-blue-primary)', fontWeight: 700, textDecoration: 'none' }}>
+            <Link href="/healthcare-partners/" style={{ color: '#135139', fontWeight: 700, textDecoration: 'none' }}>
               Browse the Healthcare Partner Network <ArrowRight size={13} aria-hidden="true" style={{ verticalAlign: '-2px' }} />
             </Link>
           </p>

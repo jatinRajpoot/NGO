@@ -1,4 +1,4 @@
-import { Inter, Plus_Jakarta_Sans, Noto_Sans_Devanagari, Newsreader } from 'next/font/google';
+import { Inter, Plus_Jakarta_Sans, Noto_Sans_Devanagari, Newsreader, Instrument_Serif, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 import './mobile-layout.css';
 import './public-pages.css';
@@ -38,6 +38,21 @@ const newsreader = Newsreader({
   weight: ['500', '600', '700'],
   display: 'swap',
   variable: '--font-editorial',
+});
+
+const instrumentSerif = Instrument_Serif({
+  subsets: ['latin'],
+  weight: ['400'],
+  style: ['normal', 'italic'],
+  display: 'swap',
+  variable: '--font-instrument-serif',
+});
+
+const jetBrainsMono = JetBrains_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+  display: 'swap',
+  variable: '--font-mono',
 });
 
 const organizationSchema = {
@@ -101,7 +116,7 @@ export default function RootLayout({ children }) {
     <html
       lang="en"
       data-scroll-behavior="smooth"
-      className={`${inter.variable} ${plusJakartaSans.variable} ${notoSansDevanagari.variable} ${newsreader.variable}`}
+      className={`${inter.variable} ${plusJakartaSans.variable} ${notoSansDevanagari.variable} ${newsreader.variable} ${instrumentSerif.variable} ${jetBrainsMono.variable}`}
     >
       <body>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema).replace(/</g, '\\u003c') }} />

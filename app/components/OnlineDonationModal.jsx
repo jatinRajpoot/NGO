@@ -8,8 +8,10 @@ import {
 import { organization } from '../data/site-data';
 import QRCodeSvg from './QRCodeSvg';
 
-export default function OnlineDonationModal({ amount, frequency, purpose, donorName, donorEmail, campaignId, onClose }) {
-  const [activePaymentMethod, setActivePaymentMethod] = useState('upi');
+export default function OnlineDonationModal({ amount, frequency, purpose, donorName, donorEmail, campaignId, initialPaymentMethod = 'upi', onClose }) {
+  const [activePaymentMethod, setActivePaymentMethod] = useState(
+    initialPaymentMethod === 'bank' ? 'bank' : 'upi'
+  );
   const [nameInput, setNameInput] = useState(donorName || '');
   const [emailInput, setEmailInput] = useState(donorEmail || '');
   const [utrNumber, setUtrNumber] = useState('');
