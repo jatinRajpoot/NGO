@@ -5,9 +5,9 @@ import dynamic from 'next/dynamic';
 import {
   LayoutGrid, Globe, Users, UserCog, Award, HandHeart, CalendarClock,
   MessageSquare, CalendarCheck, TrendingUp, User, Lock, LogOut,
-  Loader2, Menu, X, ArrowUpRight, Bell, ChevronRight, Check,
+  Loader2, Menu, X, ArrowUpRight, ArrowRight, Bell, ChevronRight, Check,
   FileText, Newspaper, Cake, QrCode, ScrollText, Settings, Briefcase, FolderKanban, HeartHandshake,
-  HeartPulse, Handshake, KeyRound, Building2, PanelLeftClose, PanelLeftOpen, Search
+  HeartPulse, Handshake, KeyRound, Building2, PanelLeftClose, PanelLeftOpen, Search, Sparkles
 } from 'lucide-react';
 
 import './sections/admin-sections.css';
@@ -15,7 +15,7 @@ import { AdminUtilityHeader, AdminBottomQuickBar } from './sections/AdminChromeB
 import WebsiteManagement from './sections/WebsiteManagement';
 
 const SectionFallback = () => (
-  <div style={{ padding: '48px 24px', textAlign: 'center', color: '#787368', fontSize: 13 }}>
+  <div style={{ padding: '48px 24px', textAlign: 'center', color: '#676B78', fontSize: 13 }}>
     Loading module…
   </div>
 );
@@ -41,7 +41,7 @@ const PartnersGuidanceSection = dynamic(() => import('./sections/PartnersGuidanc
 const DocumentsCommunitySection = dynamic(() => import('./sections/DocumentsCommunitySection'), { loading: SectionFallback });
 const RoleAccountsSection = dynamic(() => import('./sections/RoleAccountsSection'), { loading: SectionFallback });
 
-// Mercury Calm grouped sidebar navigation. Keys remain unchanged for full
+// Contra Editorial grouped sidebar navigation. Keys remain unchanged for full
 // hash-routing compatibility (#overview, #gallery, #healthcare, #hospitals, …).
 const NAV_GROUPS = [
   {
@@ -247,18 +247,17 @@ export default function AdminDashboard() {
         />
       )}
 
-      {/* Mercury Calm Collapsible Stone Sidebar Rail */}
+      {/* Contra Obsidian Sidebar Rail */}
       <aside className={`admin-sidebar${menuOpen ? ' admin-sidebar-open' : ''}`}>
         <div className="admin-sidebar-card">
           <div className="admin-sb-head">
             <div className="admin-sb-org">
               <span className="admin-sb-logo-wrap" aria-hidden="true">
-                <img className="admin-sb-logo" src="/logo.png" alt="" width={26} height={26} />
+                <img className="admin-sb-logo" src="/logo.png" alt="" width={24} height={24} />
               </span>
               {!railCollapsed && (
                 <span className="admin-sb-org-copy">
-                  <strong className="admin-sb-title">GSDD Admin</strong>
-                  <small className="admin-sb-sub">Section 8 Suite</small>
+                  <strong className="admin-sb-title">gsdd</strong>
                 </span>
               )}
             </div>
@@ -270,9 +269,39 @@ export default function AdminDashboard() {
               aria-label={railCollapsed ? 'Expand navigation rail' : 'Collapse navigation rail'}
               title={railCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             >
-              {railCollapsed ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />}
+              {railCollapsed ? <PanelLeftOpen size={14} /> : <PanelLeftClose size={14} />}
             </button>
           </div>
+
+          {/* Workspace Profile Header (Contra style) */}
+          <div className="admin-sb-profile">
+            <span className="admin-sb-avatar">GF</span>
+            {!railCollapsed && (
+              <div className="admin-sb-user-text">
+                <strong>Super Admin</strong>
+                <small>GSDD Foundation</small>
+              </div>
+            )}
+          </div>
+
+          <hr className="admin-sb-divider" />
+
+          {/* Featured Public Website Shortcut */}
+          <a
+            href="/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="admin-sb-featured"
+            title={railCollapsed ? 'Open Public Website' : undefined}
+          >
+            <span className="admin-sb-featured-left">
+              <span className="admin-sb-featured-dot" aria-hidden="true">
+                <Sparkles size={10} />
+              </span>
+              {!railCollapsed && <span>Public Website</span>}
+            </span>
+            {!railCollapsed && <ArrowRight size={14} aria-hidden="true" />}
+          </a>
 
           {!railCollapsed && (
             <button
@@ -309,7 +338,7 @@ export default function AdminDashboard() {
                       title={railCollapsed ? item.label : undefined}
                       onClick={() => selectSection(item.key)}
                     >
-                      <Icon size={16} strokeWidth={1.85} className="admin-sb-item-icon" />
+                      <Icon size={16} strokeWidth={1.75} className="admin-sb-item-icon" />
                       {!railCollapsed && <span className="admin-sb-item-label">{item.label}</span>}
                     </button>
                   );
@@ -320,17 +349,14 @@ export default function AdminDashboard() {
 
           <hr className="admin-sb-divider" />
 
-          {/* Workspace info & Logout */}
+          {/* Bottom Sign Out Strip */}
           <div className="admin-sb-user-box">
-            <div className="admin-sb-user-main">
-              <span className="admin-sb-avatar">GF</span>
-              {!railCollapsed && (
-                <div className="admin-sb-user-text">
-                  <strong>GSDD Foundation</strong>
-                  <small>Super Administrator</small>
-                </div>
-              )}
-            </div>
+            {!railCollapsed && (
+              <div className="admin-sb-suite-meta">
+                <strong>Section 8 Suite</strong>
+                <small>Raniganj HQ</small>
+              </div>
+            )}
             <button
               type="button"
               className="admin-sb-logout-btn"
@@ -340,7 +366,7 @@ export default function AdminDashboard() {
               aria-label="Sign out"
             >
               {loggingOut ? (
-                <Loader2 size={15} style={{ animation: 'spin 1s linear infinite' }} />
+                <Loader2 size={15} className="spin" />
               ) : (
                 <LogOut size={15} />
               )}
@@ -349,11 +375,11 @@ export default function AdminDashboard() {
         </div>
       </aside>
 
-      {/* Main Content Area */}
+      {/* Main Porcelain Workspace */}
       <main className="admin-main">
         <h1 className="sr-only">Admin Dashboard</h1>
 
-        {/* Calm Sticky Topbar */}
+        {/* Clean Contra Sticky Topbar */}
         <header className="admin-topbar">
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
             <button
@@ -365,9 +391,21 @@ export default function AdminDashboard() {
               {menuOpen ? <X size={18} /> : <Menu size={18} />}
             </button>
             <div className="admin-breadcrumb">
-              <span>GSDD Admin</span>
-              <ChevronRight size={13} />
-              <strong>{currentNav.label}</strong>
+              {activeKey === 'overview' ? (
+                <strong className="admin-topbar-page-title">Dashboard</strong>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className="admin-crumb-link"
+                    onClick={() => selectSection('overview')}
+                  >
+                    Dashboard
+                  </button>
+                  <ChevronRight size={13} />
+                  <strong>{currentNav.label}</strong>
+                </>
+              )}
             </div>
           </div>
 
@@ -376,6 +414,16 @@ export default function AdminDashboard() {
           </div>
 
           <div className="admin-topbar-actions">
+            <button
+              type="button"
+              className="ct-verified-pill"
+              onClick={() => selectSection('donations')}
+              title="Open 80G Donations & Receipts"
+            >
+              <Sparkles size={13} className="ct-verified-spark" aria-hidden="true" />
+              <span>80G Verified</span>
+            </button>
+
             <div className="admin-notification-wrap" ref={notificationWrapRef}>
               <button
                 className="admin-icon-button admin-bell"
@@ -427,7 +475,7 @@ export default function AdminDashboard() {
             >
               {loggingOut ? (
                 <>
-                  <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} />
+                  <Loader2 size={14} className="spin" />
                   <span>Signing out…</span>
                 </>
               ) : (
@@ -446,9 +494,9 @@ export default function AdminDashboard() {
             <div
               className="admin-preview-banner"
               role="alert"
-              style={{ borderColor: '#F2C3B3', background: '#FDECE6', color: '#9A3412', marginBottom: 20 }}
+              style={{ borderColor: '#FECDD3', background: '#FFF1F2', color: '#9F1239', marginBottom: 20 }}
             >
-              <span className="admin-preview-symbol" style={{ background: '#B84A27', color: '#fff' }}>!</span>
+              <span className="admin-preview-symbol" style={{ background: '#E11D48', color: '#fff' }}>!</span>
               <p><strong>Sign out notice</strong><span>{logoutError}</span></p>
             </div>
           )}
