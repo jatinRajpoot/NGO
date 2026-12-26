@@ -4,13 +4,10 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
-  Building2,
+  ArrowUpRight,
   ChevronLeft,
   ChevronRight,
   FileText,
-  Heart,
-  IdCard,
-  ShieldCheck,
 } from 'lucide-react';
 
 const OFFICIAL_NOTICES = [
@@ -318,33 +315,42 @@ export default function HomePortalBoard({ initialNews = [], initialEvents = [] }
           )}
         </div>
 
-        {/* Right Column: Quick Links + GSDD Calendar */}
+        {/* Right Column: Direct Citizen Services + Embedded 80G Donate Strip + GSDD Calendar */}
         <aside className="gp-portal-sidebar" aria-label="Quick services and upcoming calendar">
-          <div className="gp-card" aria-labelledby="gp-quick-links-title">
-            <div className="gp-card-head" style={{ marginBottom: '14px' }}>
-              <h2 id="gp-quick-links-title">Quick Links</h2>
+          <div className="gp-card fr-services-panel" aria-labelledby="gp-quick-links-title">
+            <div className="gp-card-head" style={{ marginBottom: '16px' }}>
+              <h2 id="gp-quick-links-title">Direct Citizen Services</h2>
+              <Link className="gp-card-view-all" href="/transparency/" prefetch={false}>
+                All portals <ArrowUpRight size={14} aria-hidden="true" />
+              </Link>
             </div>
-            <div className="gp-quick-grid">
-              <Link className="gp-quick-tile" href="/healthcard/" prefetch={false}>
-                <Heart size={16} fill="currentColor" aria-hidden="true" />
-                <span>Apply Health Card</span>
+            <div className="gp-quick-grid fr-quick-grid">
+              <Link className="gp-quick-tile fr-quick-btn" href="/healthcard/" prefetch={false}>
+                <span>Health Card</span>
+                <ArrowUpRight size={15} aria-hidden="true" />
               </Link>
-              <Link className="gp-quick-tile" href="/id-card/" prefetch={false}>
-                <IdCard size={16} aria-hidden="true" />
-                <span>Member ID Card</span>
+              <Link className="gp-quick-tile fr-quick-btn" href="/id-card/" prefetch={false}>
+                <span>Member ID</span>
+                <ArrowUpRight size={15} aria-hidden="true" />
               </Link>
-              <Link className="gp-quick-tile" href="/healthcare-partners/" prefetch={false}>
-                <Building2 size={16} aria-hidden="true" />
+              <Link className="gp-quick-tile fr-quick-btn" href="/healthcare-partners/" prefetch={false}>
                 <span>Hospital Network</span>
+                <ArrowUpRight size={15} aria-hidden="true" />
               </Link>
-              <Link className="gp-quick-tile" href="/verify/" prefetch={false}>
-                <ShieldCheck size={16} aria-hidden="true" />
-                <span>Verify Document</span>
+              <Link className="gp-quick-tile fr-quick-btn" href="/verify/" prefetch={false}>
+                <span>Verify QR / Cert</span>
+                <ArrowUpRight size={15} aria-hidden="true" />
               </Link>
             </div>
-            <Link className="gp-quick-cta" href="/get-involved/" prefetch={false}>
-              Support Our Work / Volunteer <ArrowRight size={16} aria-hidden="true" />
-            </Link>
+            <div className="fr-obsidian-donate-strip">
+              <div>
+                <small>80G TAX-EXEMPT &middot; OPEN LEDGER</small>
+                <strong>Support grassroots impact in Bihar</strong>
+              </div>
+              <Link className="fr-donate-pill-white" href="/donate/?amount=1500" prefetch={false}>
+                Donate ₹1,500 <ArrowRight size={14} aria-hidden="true" />
+              </Link>
+            </div>
           </div>
 
           <div className="gp-card" aria-labelledby="gp-calendar-title">

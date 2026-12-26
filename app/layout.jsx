@@ -1,10 +1,11 @@
-import { Inter, Plus_Jakarta_Sans, Noto_Sans_Devanagari, Newsreader, Instrument_Serif, JetBrains_Mono } from 'next/font/google';
+import { Inter, Plus_Jakarta_Sans, DM_Sans, Noto_Sans_Devanagari, Newsreader, Instrument_Serif, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 import './mobile-layout.css';
 import './public-pages.css';
 import './classic-portal.css';
 import './redesign.css';
 import './portal-redesign.css';
+import './frontify-redesign.css';
 import SiteHeader from './components/SiteHeader';
 import SiteFooter from './components/SiteFooter';
 import LanguageProvider from './components/LanguageProvider';
@@ -23,6 +24,13 @@ const plusJakartaSans = Plus_Jakarta_Sans({
   weight: ['600', '700', '800'],
   display: 'swap',
   variable: '--font-display',
+});
+
+const dmSans = DM_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  display: 'swap',
+  variable: '--font-dm-sans',
 });
 
 const notoSansDevanagari = Noto_Sans_Devanagari({
@@ -116,7 +124,7 @@ export default function RootLayout({ children }) {
     <html
       lang="en"
       data-scroll-behavior="smooth"
-      className={`${inter.variable} ${plusJakartaSans.variable} ${notoSansDevanagari.variable} ${newsreader.variable} ${instrumentSerif.variable} ${jetBrainsMono.variable}`}
+      className={`${inter.variable} ${plusJakartaSans.variable} ${dmSans.variable} ${notoSansDevanagari.variable} ${newsreader.variable} ${instrumentSerif.variable} ${jetBrainsMono.variable}`}
     >
       <body>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema).replace(/</g, '\\u003c') }} />
